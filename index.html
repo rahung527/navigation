@@ -45,6 +45,7 @@ button{border:0;background:none;cursor:pointer;min-height:44px;touch-action:mani
 .near [aria-pressed=true]{background:var(--sign);color:#fff}
 #list input{width:100%;height:46px;margin:4px 0;border:1px solid var(--line);border-radius:10px;padding:0 12px}
 #list img{width:100%;border-radius:10px;background:var(--fill)}
+.keys{display:grid;gap:8px;margin:8px 0}.keyrow{display:grid;gap:4px;font-size:14px;color:var(--soft)}.keyrow input{font-size:16px}
 #list .help{margin:6px 0 10px}#list .help ol{margin:4px 0;padding-left:22px}
 #list .warn{color:var(--stop);font-weight:600}
 #list a{display:block;padding:12px 0;color:var(--route);font-weight:600}
@@ -1374,12 +1375,13 @@ const CCTV = Object.keys(CITY).filter(c => c !== 'MiaoliCounty');
 
 let cred = null, token = null, liveOn = false; const cache = {};
 try { cred = JSON.parse(localStorage.getItem('nav-tdx')); } catch {}
-async function tdx(path, ttl) {
-  if (cache[path]?.until > Date.now()) return cache[path].v;
-  if (!token || token.until < Date.now()) {
+async function tdxToken() {
     const t = await getJSON(API.tdxToken, { method: 'POST', body: new URLSearchParams({ grant_type: 'client_credentials', client_id: cred.id, client_secret: cred.secret }) });
     token = { v: t.access_token, until: Date.now() + (t.expires_in - 60) * 1000 };
-  }
+}
+async function tdx(path, ttl) {
+  if (cache[path]?.until > Date.now()) return cache[path].v;
+  if (!token || token.until < Date.now()) await tdxToken();
   const d = await getJSON(`${API.tdx}/${path}?$format=JSON`, { headers: { authorization: 'Bearer ' + token.v } });
   const v = Array.isArray(d) ? d : Object.values(d).find(Array.isArray) || [];
   cache[path] = { v, until: Date.now() + ttl }; return v;
@@ -1390,23 +1392,40 @@ function areas(allowed) {   // 路線或畫面附近的縣市，加上國道與�
   for (const p of pts) allowed.map(c => [meters(p, CITY[c]), c]).sort((a, b) => a[0] - b[0]).slice(0, 2).forEach(x => x[0] < 60000 && set.add(x[1]));
   return ['Freeway', 'Highway', ...[...set].map(c => 'City/' + c)];
 }
+/* 金鑰表單：用標準帳號密碼欄位，iPhone「密碼」與 Chrome 可以儲存並自動填入 */
+function keyInput(name, label, type, auto) {
+  const w = el('label', 'keyrow', label), i = el('input'); Object.assign(i, { name, type, id: 'k-' + name, autocomplete: auto, required: true }); i.autocapitalize = 'off'; i.spellcheck = false; w.append(i); return [w, i];
+}
+function keyBox(title, link, url, fields, save) {
+  const f = el('form', 'keys'), a = el('a', '', link), b = el('button', 'row', '儲存並測試'); f.method = 'post'; f.action = '#'; b.type = 'submit'; a.href = url; a.target = '_blank'; a.rel = 'noopener';
+  f.append(el('b', '', title), a, ...fields.map(x => x[0]), b);
+  f.onsubmit = async e => {
+    e.preventDefault(); const v = fields.map(x => x[1].value.trim()); if (v.some(x => !x)) return toast('欄位都要填');
+    b.disabled = true; b.textContent = '測試中…'; const bad = await save(...v); b.disabled = false; b.textContent = '儲存並測試'; if (bad) return toast(bad, 7000);
+    navigator.storage?.persist?.().catch(() => {});   // 請瀏覽器不要自動清除
+    f.remove(); toast('金鑰可以使用，已記在這個瀏覽器', 4000); back(); setLive(true); drawLive();
+  };
+  return f;
+}
+const KEYTIP = '金鑰只存在這個瀏覽器，並只傳給該服務。瀏覽器問你要不要儲存密碼時請按「儲存」，之後就算資料被清掉，點欄位就能自動填入。';
 function keyForm(note) {
   show('go', false); searchReq++;
-  const id = el('input'), sec = el('input'), save = el('button', 'row', '儲存金鑰'), a = el('a', '', '到 TDX 申請免費會員');
-  id.placeholder = 'Client Id'; sec.placeholder = 'Client Secret'; sec.type = 'password'; id.autocomplete = sec.autocomplete = 'off';
-  a.href = 'https://tdx.transportdata.tw/'; a.target = '_blank'; a.rel = 'noopener';
-  save.onclick = () => {
-    if (!id.value.trim() || !sec.value.trim()) return toast('兩個欄位都要填');
-    cred = { id: id.value.trim(), secret: sec.value.trim() }; token = null;
-    try { localStorage.setItem('nav-tdx', JSON.stringify(cred)); } catch {}
-    toast('已存在這台裝置的瀏覽器'); back();
-  };
-  const kids = [el('p', '', note || '路況可用 TomTom 或交通部 TDX，監視器只有 TDX 有。金鑰只存在這台裝置，並只傳給該服務。兩個都填時，以 TomTom 為主、TDX 補充。'), a, id, sec, save];
-  if (cred) kids.push(row('刪除已存的金鑰', '', () => { cred = token = null; setLive(false); try { localStorage.removeItem('nav-tdx'); } catch {} back(); }));
-  const tt = el('input'), ts = el('button', 'row', '儲存 TomTom 金鑰'), ta = el('a', '', '到 TomTom 申請免費金鑰'); tt.placeholder = ttKey ? '已儲存，貼上新的可更換' : 'TomTom API Key'; tt.type = 'password'; tt.autocomplete = 'off'; ta.href = 'https://developer.tomtom.com/'; ta.target = '_blank'; ta.rel = 'noopener';
-  ts.onclick = () => { const v = tt.value.trim(); if (!v) return toast('請先貼上金鑰'); ttKey = v; ttCache.clear(); try { localStorage.setItem('nav-tomtom', v); } catch {} back(); setLive(true); toast('已儲存，讀取路況中…'); drawLive(); };
-  kids.splice(1, 0, ta, tt, ts, ...(ttKey ? [row('刪除 TomTom 金鑰', '', () => { ttKey = ''; ttCache.clear(); setLive(false); try { localStorage.removeItem('nav-tomtom'); } catch {} back(); })] : []));
-  kids.push(row('返回', '', back)); $('list').replaceChildren(...kids);
+  const f = keyBox('交通部 TDX', '到 TDX 申請免費會員', 'https://tdx.transportdata.tw/', [keyInput('username', 'Client Id', 'text', 'username'), keyInput('password', 'Client Secret', 'password', 'current-password')], async (id, secret) => {
+    const old = [cred, token]; cred = { id, secret }; token = null;
+    try { await tdxToken(); for (const k in offUntil) delete offUntil[k]; } catch (e) { [cred, token] = old; return /^HTTP 40[013]$/.test(e.message) ? 'TDX 不接受這組金鑰，請檢查是否貼完整' : '連不到 TDX：' + why(e); }
+    try { localStorage.setItem('nav-tdx', JSON.stringify(cred)); } catch { return '這個瀏覽器不允許儲存，可能是無痕模式。這次仍可使用'; }
+  });
+  $('list').replaceChildren(el('p', '', note || (cred ? 'TDX 金鑰已儲存，不用重新輸入。要更換才需要填。' : KEYTIP)), f,
+    ...(cred ? [row('刪除已存的 TDX 金鑰', '', () => { cred = token = null; setLive(false); try { localStorage.removeItem('nav-tdx'); } catch {} keyForm(); })] : []),
+    row(ttKey ? 'TomTom 金鑰（已儲存）' : '改用或加上 TomTom 金鑰', '可以不填。兩個都有時，以 TomTom 為主、TDX 補充', ttForm), row('返回', '', back));
+}
+function ttForm() {
+  const user = keyInput('username', '名稱（不用改）', 'text', 'username'); user[1].value = 'TomTom'; user[1].readOnly = true;
+  const f = keyBox('TomTom', '到 TomTom 申請免費金鑰', 'https://developer.tomtom.com/', [user, keyInput('password', 'API Key', 'password', 'current-password')], async (_, k) => {
+    try { const q = await fetch(`https://api.tomtom.com/traffic/map/4/tile/flow/relative/${TTZ}/${tileOf([121.517, 25.048])}.pbf?key=${encodeURIComponent(k)}`); if (!q.ok) return 'TomTom 不接受這組金鑰（' + q.status + '），請檢查金鑰與網域設定'; } catch { return '連不到 TomTom，請檢查網路'; }
+    ttKey = k; ttCache.clear(); try { localStorage.setItem('nav-tomtom', k); } catch { return '這個瀏覽器不允許儲存，可能是無痕模式。這次仍可使用'; }
+  });
+  $('list').replaceChildren(el('p', '', KEYTIP), f, ...(ttKey ? [row('刪除已存的 TomTom 金鑰', '', () => { ttKey = ''; ttCache.clear(); setLive(false); try { localStorage.removeItem('nav-tomtom'); } catch {} keyForm(); })] : []), row('返回', '', () => keyForm()));
 }
 const back = () => { clearPois(); if (routes[pick]) { listRoutes(); fit(routes[pick].line); } else home(); };
 $('key').onclick = () => keyForm();
