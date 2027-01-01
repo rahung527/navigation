@@ -153,6 +153,7 @@ button{border:0;background:none;cursor:pointer;min-height:44px;touch-action:mani
 @media(max-width:380px){#left{font-size:13.5px}#bar .row1>button{width:46px}}
 @media(orientation:landscape) and (max-height:560px){#left{font-size:16px}}
 .dark #speed{color:#9cc8ff;border-color:#4d94ff}.dark #speed.over{color:#fff;border-color:#fff}.dark #tools #north{color:#8fc0ff}.dark #addvia,.dark .say button:not(.on),.dark #from.mine::placeholder{color:#8fc0ff}
+#list .src{padding:8px 0;border-bottom:1px solid var(--line)}#list .src b{display:block;font-size:15px}#list .src small{display:block;color:var(--soft)}#list a{display:inline-block;padding:8px 16px 8px 0;font-size:14px;color:var(--route)}.dark #list a{color:#8ab8ff}#list>small{display:block;color:var(--soft);font-size:14px}
 @media(max-width:380px){#beam{right:10px}#dist{font-size:37px}#text{font-size:19px}}
 @media(orientation:landscape) and (max-height:560px){
  #sign,#bar{left:10px;right:auto;width:44vw;margin:0}
@@ -285,7 +286,10 @@ function why(e) {
   if (e?.name === 'AbortError') return '等太久沒有回應';
   return '連不上，可能是服務中斷，或被公司網路、瀏覽器外掛擋住';
 }
+const slots = {};   // 公用路線服務規定每秒最多 1 次，各主機排隊送出
 async function getJSON(url, opt = {}, wait = 20000) {
+  const h = /^https:\/\/((?:routing|valhalla1)\.openstreetmap\.de)/.exec(url)?.[1];
+  if (h) { const now = Date.now(), at = slots[h] = Math.max(now, (slots[h] || 0) + 1000); if (at > now) await new Promise(r => setTimeout(r, at - now)); if (opt.signal?.aborted) throw new DOMException('aborted', 'AbortError'); }
   const c = new AbortController(), t = setTimeout(() => c.abort(), wait);
   try {
     const r = await fetch(url, { ...opt, signal: c.signal });
@@ -793,6 +797,23 @@ function listen(which, btn) {
   try { window.speechSynthesis?.cancel(); r.start(); btn.classList.add('on'); toast(which === 'to' ? '請說目的地，或說「從哪裡到哪裡」' : '請說起點', 8000); } catch (e) { ear = null; keys('語音辨識無法啟動，'); }
 }
 for (const b of document.querySelectorAll('[data-say]')) b.onclick = () => listen(b.dataset.say, b);
+function openAbout() {
+  searchReq++; show('go', false); $('list').dataset.v = '';
+  const a = (t, u) => { const x = el('a', '', t); x.href = u; x.target = '_blank'; x.rel = 'noopener'; return x; }, item = (t, ...k) => { const d = el('div', 'src'); d.append(el('b', '', t), ...k); return d; }, s = t => el('small', '', t);
+  const odbl = ['ODbL 授權', 'https://www.openstreetmap.org/copyright'], ogdl = ['政府資料開放授權條款', 'https://data.gov.tw/license'], by = ['CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'];
+  $('list').replaceChildren(el('p', '', '使用前請注意'), s('這是個人製作的免費試用網頁，不是政府或任何地圖公司的官方服務，也沒有獲得它們背書。路線、速限、測速、紅綠燈、車道與路況可能有誤或過時，請以現場標誌、號誌和交通法規為準，行車中請勿操作手機。'),
+    el('p', '', '位置與隱私'), s('這個網頁不會儲存你的位置。規劃路線和搜尋時，起點、終點、經過點與搜尋文字會傳給下列路線與搜尋服務。最近搜尋、喜愛項目與金鑰只存在這台裝置的瀏覽器。'),
+    el('p', '', '資料來源與授權'),
+    item('道路、號誌、速限、地名', s('© OpenStreetMap 貢獻者，部分經 Overture Maps 與 Layercake 整理'), a(...odbl), a('回報地圖錯誤', 'https://www.openstreetmap.org/fixthemap')),
+    item('底圖', s('OpenFreeMap、© OpenMapTiles'), a('openfreemap.org', 'https://openfreemap.org/')),
+    item('路線計算', s('FOSSGIS 的 OSRM 與 Valhalla 公用服務'), a('使用說明', 'https://routing.openstreetmap.de/about.html')),
+    item('地點搜尋', s('komoot 的 Photon、Overpass API'), a('photon.komoot.io', 'https://photon.komoot.io/')),
+    item('店家與地標', s('Overture Maps Foundation'), a('授權說明', 'https://docs.overturemaps.org/attribution/')),
+    item('門牌', s('各縣市政府開放資料，經 OpenAddresses 與 Overture Maps 整理'), a(...by)),
+    item('建物輪廓', s('© OpenStreetMap 貢獻者；Shi 等人的東亞建物資料集。輪廓已簡化，高度多為推估'), a('資料集', 'https://zenodo.org/records/8174931'), a(...by)),
+    item('測速與科技執法', s('內政部警政署及各縣市警察局公開資料，平交道 © OpenStreetMap 貢獻者' + (camDate ? '，資料日期 ' + camDate : '') + '，整理自 tw-speed-cameras'), a(...ogdl), a('整理專案', 'https://github.com/HansChen00021/tw-speed-cameras')),
+    item('即時路況與監視器', s('交通部 TDX 運輸資料流通服務與 TomTom，需使用者自己的金鑰'), a('tdx.transportdata.tw', 'https://tdx.transportdata.tw/')), a('完整說明', 'https://github.com/rahung527/navigation#readme'), row('返回', '', back)); $('list').scrollTop = 0;
+}
 function home() {
   show('go', false);
   const demo = row('試跑示範路線', '台北車站到台北 101，不需要定位', () => {
@@ -801,7 +822,7 @@ function home() {
   });
   const fav = Object.keys(FAV).map(k => row(favs[k] ? '到' + FAV[k] : '設定' + FAV[k], favs[k] ? favs[k].name : '設定後一按就能導航', () => { if (favs[k]) return choose('to', favs[k]); favSet = k; $('to').focus(); toast('請搜尋或點地圖選擇' + FAV[k] + '的位置'); }));
   if (favs.home || favs.work) fav.push(row('清除住家與公司', '', () => { favs = {}; try { localStorage.removeItem('nav-favs'); } catch {} home(); }));
-  $('list').dataset.v = ''; $('list').replaceChildren(...(me && !from ? [] : [hereRow()]), row('★ 喜愛路線與地點', trips.length + spots.length ? trips.length + ' 條路線，' + spots.length + ' 個地點' : '儲存後一按就能規劃', openFavs), ...recents.map(r => row(r.name, r.sub, () => choose('to', r))), ...fav, demo, row('配色：' + LOOKS[look], look === 'auto' ? '依日出日落與隧道自動切換，點一下改成固定' : '點一下切換', () => { nextLook(); home(); }));
+  $('list').dataset.v = ''; $('list').replaceChildren(...(me && !from ? [] : [hereRow()]), row('★ 喜愛路線與地點', trips.length + spots.length ? trips.length + ' 條路線，' + spots.length + ' 個地點' : '儲存後一按就能規劃', openFavs), ...recents.map(r => row(r.name, r.sub, () => choose('to', r))), ...fav, demo, row('配色：' + LOOKS[look], look === 'auto' ? '依日出日落與隧道自動切換，點一下改成固定' : '點一下切換', () => { nextLook(); home(); }), row('資料來源、隱私與免責說明', '', openAbout));
 }
 $('addvia').onclick = () => addVia();
 $('swap').onclick = () => {
@@ -1001,7 +1022,7 @@ function listRoutes() {
     row('★ 儲存這條路線', '下次從「喜愛」一按就能用', saveTrip), row(hasSpot(to) ? '★ 目的地已在喜愛地點' : '☆ 把目的地加入喜愛地點', to.name, () => { toggleSpot(to); listRoutes(); }),
     row('用 Google 地圖對照路況', '會開啟 Google 地圖，並把起點和終點傳過去', () => window.open(googleTrip(r.line[0], to.p), '_blank', 'noopener')),
     ...(mode === 'car' ? [row(calm ? '✓ 一律避開國道與快速道路' : '一律避開國道與快速道路', calm ? '已開啟，點一下關閉' : '開啟後，之後每次都不走國道', () => { calm = !calm; try { localStorage.setItem('nav-calm', calm ? '1' : '0'); } catch {} plan(); }), row('改停在目的地附近的停車場', '', parkNear)] : []),
-    Object.assign(el('small', '', liveNote(r)), { id: 'livenote' }), el('small', '', hazardText(r) + (r.traffic ? '時間已加上目前壅塞的估計延誤。' : '時間未計入即時路況。') + (camData ? '測速資料為 2026-12-30 政府公告，以現場標誌為準。' : '')));
+    Object.assign(el('small', '', liveNote(r)), { id: 'livenote' }), el('small', '', hazardText(r) + (r.traffic ? '時間已加上目前壅塞的估計延誤。' : '時間未計入即時路況。') + (camData ? '測速資料為 ' + camDate + ' 整理的政府公告，以現場標誌為準。' : '')));
   box.dataset.v = 'r'; box.scrollTop = same ? top : 0;
 }
 /* 地圖上的替代路線標籤，可以直接點 */
@@ -1112,11 +1133,11 @@ async function stopsAlong(kind, r, from = 0, max = 350) {
 }
 /* ===== 沿途警示：政府測速資料＋OpenStreetMap 號誌、斑馬線、速限 ===== */
 const KIND = { c: ['固定測速照相', 500], s: ['區間測速', 600], m: ['移動測速路段', 300], r: ['闖紅燈照相', 300], t: ['科技執法', 300], x: ['鐵路平交道', 300], curve: ['急彎，請減速', 250], tunnel: ['隧道，請開頭燈', 300], sig: ['紅綠燈', 200] };
-let camData = null;
+let camData = null, camDate = '';
 const camsReady = (async () => {
   for (const u of ['cameras.json', 'https://rahung527.github.io/navigation/cameras.json']) {
     if (u === 'cameras.json' && location.protocol === 'file:') continue;
-    try { camData = (await getJSON(u)).points; return; } catch (e) { console.warn(u, e); }
+    try { const d = await getJSON(u); camDate = d.updated || ''; camData = d.points; return; } catch (e) { console.warn(u, e); }
   }
 })();
 const turnGap = (a, b) => Math.abs(((a - b) % 360 + 540) % 360 - 180);
