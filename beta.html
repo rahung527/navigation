@@ -294,6 +294,11 @@ body:has(#bar.folded):not(.choosing) #sign:not(.mini) .top{flex-direction:column
 body:has(#bar.folded):not(.choosing) #sign:not(.mini) #next{font-size:15px}body:has(#bar.folded):not(.choosing) #sign:not(.mini) #next svg{width:34px;height:34px}body:has(#bar.folded):not(.choosing) #sign:not(.mini) #lanes span{height:42px;flex:0 1 54px}body:has(#bar.folded):not(.choosing) #sign:not(.mini) #lanes svg{width:33px;height:33px}
 body:has(#bar.folded):not(.choosing) #sign.far:not(.mini) #tile{width:54px}body:has(#bar.folded):not(.choosing) #sign.far:not(.mini) #arrow{width:52px;height:52px}body:has(#bar.folded):not(.choosing) #sign.far:not(.mini) #dist{font-size:36px}body:has(#bar.folded):not(.choosing) #sign.far:not(.mini) #text{font-size:23px}}
 body:has(#alerts:not([hidden])) #forkpic{max-width:calc(100vw - 158px)}
+/* 第 31 版 */
+body.routed #panel #go[hidden]{display:flex!important}body.routed #panel.folded{display:flex;flex-direction:row;align-items:center;padding-bottom:env(safe-area-inset-bottom)}body.routed #panel.folded #fold{flex:1 1 0;min-width:0;padding-bottom:0;padding-right:6px}body.routed #panel.folded>#go{display:flex!important;flex:none;padding:6px 10px 6px 0;position:static}body.routed #panel.folded #go button{min-height:46px;padding:0 12px}body.routed #panel.folded #start small{display:none}
+#start small{display:block;max-width:44vw;margin:1px auto 0;font-size:12.5px;font-weight:500;opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pin{width:0;height:0;z-index:2}.pin.on{z-index:3}.pin .tag{position:absolute;transform:translate(-50%,-50%);border:2px solid #8b98a5}.pin.on .tag{border-color:#fff}.pin i{position:absolute;left:0;top:-1.5px;height:3px;background:#8b98a5;transform-origin:0 50%}.pin.on i{background:var(--route)}.pin u{position:absolute;left:-6px;top:-6px;width:12px;height:12px;border-radius:50%;background:#8b98a5;border:2px solid #fff;box-sizing:border-box}.pin.on u{background:var(--route)}
+@media(max-width:700px),(max-height:700px){body.routed #panel:has(#go[hidden]) .modes{display:none}body.routed #panel:has(#go[hidden]) .strips{display:flex;overflow-x:auto;gap:6px;padding:0 12px;scrollbar-width:none}body.routed #panel:has(#go[hidden]) .strips .near{display:flex;flex:none;padding:10px 0 0}body.routed #panel:has(#go[hidden]) .strips button{flex:none;padding:0 13px}}
 </style>
 </head>
 <body>
@@ -710,7 +715,7 @@ function fit(coords) {
   map.fitBounds(b, { padding: phone ? { top: 130, left: 40, right: 60, bottom: Math.min(innerHeight - 230, innerHeight - $('panel').getBoundingClientRect().top + 24) } : { top: 60, bottom: 60, right: 80, left: 430 }, pitch: 0, bearing: 0, maxZoom: 17 });
 }
 function drawRoutes() {
-  if (!ready) return;
+  goBar(); if (!ready) return;
   const r = routes[pick];
   const tr = r?.traffic?.length ? r.traffic : r ? [[0, r.total, 0]] : [];
   map.getSource('route').setData({ type: 'FeatureCollection', features: tr.map(([a, b, lv]) => ({ ...line(tr.length > 1 ? cut(r, a, b) : r.line), properties: { lv } })) });
@@ -719,7 +724,7 @@ function drawRoutes() {
   map.getSource('hazards').setData({ type: 'FeatureCollection', features: (r?.hazards || []).filter(h => h.kind !== 'tunnel').map(h => {
     const id = h.kind + (h.limit || ''); addPic(id, sign(h.kind, h.limit)); return { type: 'Feature', properties: { img: id, rank: h.kind === 'sig' ? 2 : 1 }, geometry: { type: 'Point', coordinates: h.p } }; }) });
   map.getSource('alts').setData({ type: 'FeatureCollection', features: nav && !nav.choosing ? [] : routes.filter((_, i) => i !== pick).map(r => line(r.line)) });
-  const sig = routes.map(r => (r.uid ||= ++viaNo) + ':' + Math.round(etaOf(r) / 60)).join() + pick + !!nav + !!nav?.choosing; if (sig !== drawRoutes.sig) { drawRoutes.sig = sig; tagRoutes(); }
+  const sig = routes.map(r => (r.uid ||= ++viaNo) + ':' + Math.round(etaOf(r) / 60)).join() + pick + !!nav + !!nav?.choosing; if (sig !== drawRoutes.sig) { drawRoutes.sig = sig; tagRoutes(); tagSoon(); }
 }
 
 /* ===== 事前說明：有疑慮的功能，都先說明用到什麼、傳出什麼，同意才開 ===== */
@@ -1253,7 +1258,7 @@ async function bestRoute(a, b, vs, key) {   // 導航中重新規劃：盡量維
 async function plan() {
   const id = ++routeReq; touched = false; show('go', false); message('正在規劃路線…');
   let a = from?.p; if (!a) { try { a = (await startWatch()).p; } catch (e) { if (id === routeReq) locHelp(e); return; } }
-  routes = []; pick = 0; planning = true;
+  routes = []; pick = 0; planning = true; goBar();
   try {
     for await (const more of candidates(a, to.p, stopsNow().map(v => v.p))) {
       if (id !== routeReq) return; if (!more.length) continue; const was = routes[pick], first = !routes.length; addRoutes(more, was); if (nav) return;
@@ -1301,12 +1306,40 @@ function listRoutes() {
 }
 /* 地圖上的替代路線標籤，可以直接點 */
 let tags = [];
+/* 時間標籤：放在自己的路線旁邊，不蓋住其他路線，用圓點和細線指到自己的路線 */
+const highM = r => r.hiM ??= r.steps.filter(s => /高架/.test((s.name || '') + (s.ref || ''))).reduce((m, s) => m + (s.distance || 0), 0);
+function tagName(r) {
+  const h = hwyOf(r)[0]?.[0] || '', o = routes.filter(q => q !== r && (hwyOf(q)[0]?.[0] || '') === h); if (h && o.some(q => Math.abs(highM(q) - highM(r)) > 2000)) return h + (highM(r) > Math.min(...o.map(highM)) + 2000 ? ' 高架' : ' 平面'); return h;
+}
 function tagRoutes() {
   tags.forEach(m => m.remove()); tags = []; if (nav && !nav.choosing || routes.length < 2) return;
-  routes.forEach((r, i) => {
-    let at = r.total / 2, far = -1; for (let k = 3; k < 18; k++) { const p = pointAt(r.line, r.cum, r.total * k / 20), d = Math.min(...routes.filter(q => q !== r).map(q => { let m = 1e9; for (let j = 0; j < q.line.length; j += Math.ceil(q.line.length / 300)) m = Math.min(m, meters(p, q.line[j])); return m; })); if (d > far) { far = d; at = r.total * k / 20; } }
-    const b = el('button', 'tag' + (i === pick ? ' on' : ''), fmtTime(etaOf(r))); if (hwyOf(r)[0]) b.append(el('small', '', hwyOf(r)[0][0])); b.onclick = e => { e.stopPropagation(); pickRoute(i); }; tags.push(new maplibregl.Marker({ element: b }).setLngLat(pointAt(r.line, r.cum, at)).addTo(map));
-  });
+  const box = $('map').getBoundingClientRect(), W = box.width, H = box.height, wide = innerWidth > 700, pan = $(nav ? 'bar' : 'panel').getBoundingClientRect(), L = wide && !nav ? pan.right + 8 : 8, B = wide && !nav ? H - 8 : Math.min(H, pan.top) - 6, T = nav ? 12 : 60, used = [];
+  for (const id of ['locate', 'sign']) { const e = $(id); if (e && !e.hidden) { const q = e.getBoundingClientRect(); if (q.width) used.push([q.left, q.top, q.right, q.bottom]); } }
+  for (const m of document.querySelectorAll('.maplibregl-ctrl-group,.maplibregl-ctrl-attrib')) { const q = m.getBoundingClientRect(); used.push([q.left, q.top, q.right, q.bottom]); }
+  for (const p of [routes[0].line[0], routes[0].line.at(-1)]) { const q = map.project(p); used.push([q.x - 16, q.y - 42, q.x + 16, q.y + 4]); }
+  const P = routes.map(r => Array.from({ length: 161 }, (_, k) => { const q = map.project(pointAt(r.line, r.cum, r.total * k / 160)); return [q.x, q.y]; }));
+  const order = routes.map((_, i) => i).sort((a, b) => (b === pick) - (a === pick));
+  for (const i of order) {
+    const r = routes[i], name = tagName(r), b = el('button', 'tag' + (i === pick ? ' on' : ''), fmtTime(etaOf(r))); if (name) b.append(el('small', '', name));
+    const w = Math.max(74, fmtTime(etaOf(r)).length * 11 + 24), h = name ? 44 : 34, gap = 20; let best = null;
+    for (let k = 6; k <= 154; k += 2) {
+      const [x, y] = P[i][k]; if (x < L || x > W - 8 || y < T || y > B) continue; let sep = 1e9; for (let j = 0; j < P.length; j++) if (j !== i) for (const q of P[j]) sep = Math.min(sep, Math.hypot(q[0] - x, q[1] - y));
+      for (const [ux, uy] of [[0, -1], [0, 1], [1, 0], [-1, 0], [.75, -.75], [-.75, -.75], [.75, .75], [-.75, .75]]) {
+        const cx = x + ux * (gap + w / 2), cy = y + uy * (gap + h / 2), R = [cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2]; let c = -Math.min(sep, 45) * 1.5 + Math.abs(k - 80) * .08;
+        if (R[0] < L || R[2] > W - 4 || R[1] < T || R[3] > B) c += 400; for (const u of used) if (R[0] < u[2] + 4 && R[2] > u[0] - 4 && R[1] < u[3] + 4 && R[3] > u[1] - 4) c += 400;
+        for (let j = 0; j < P.length; j++) for (const q of P[j]) if (q[0] > R[0] - 5 && q[0] < R[2] + 5 && q[1] > R[1] - 5 && q[1] < R[3] + 5) c += j === i ? 4 : 9;
+        if (!best || c < best.c) best = { c, k, x, y, cx, cy, R };
+      }
+    }
+    if (!best) continue; used.push(best.R); const dx = best.cx - best.x, dy = best.cy - best.y, pin = el('div', 'pin' + (i === pick ? ' on' : '')), s = el('i'); s.style.width = Math.hypot(dx, dy) + 'px'; s.style.transform = 'rotate(' + Math.atan2(dy, dx) + 'rad)';
+    b.style.left = dx + 'px'; b.style.top = dy + 'px'; b.onclick = e => { e.stopPropagation(); pickRoute(i); }; b.setAttribute('aria-label', fmtTime(etaOf(r)) + (name ? '，' + name : '')); pin.append(s, el('u'), b); tags.push(new maplibregl.Marker({ element: pin }).setLngLat(pointAt(r.line, r.cum, r.total * best.k / 160)).addTo(map));
+  }
+}
+let tagT = 0; function tagSoon() { clearTimeout(tagT); if (routes.length > 1 && (!nav || nav.choosing)) tagT = setTimeout(tagRoutes, 120); }
+/* 已經規劃好路線時，不管開著哪個面板，都看得到「模擬行駛」和「開始導航」 */
+function goBar() {
+  const r = routes[pick], on = !!(r && to && !nav && $('to').value === to.name); document.body.classList.toggle('routed', on); if (!on) return;
+  const t = '往 ' + to.name; if ($('start').lastChild.textContent !== t) $('start').replaceChildren('開始導航', el('small', '', t));
 }
 function pickRoute(i) { if (nav) return useRoute(routes[i]); pick = i; touched = true; listRoutes(); }
 
@@ -2909,7 +2942,7 @@ function livePanel() {
     liveOn ? row('關閉即時路況', '', () => { setLive(false); back(); }) : '', row('路況金鑰', cred || ttKey ? '已儲存 ' + [cred && 'TDX', ttKey && 'TomTom'].filter(Boolean).join('、') : '', () => keyForm()), row('返回', '路況會繼續開著', back)); $('list').scrollTop = 0; livePaint();
 }
 /* ===== 版本：有新版時提示，導航中不出現，也不會自己重新整理 ===== */
-const VER = 30, BETA = /beta\.html$/.test(location.pathname); let newVer = 0, verAt = 0, verNo = 0;
+const VER = 31, BETA = /beta\.html$/.test(location.pathname); let newVer = 0, verAt = 0, verNo = 0;
 async function checkVer() {
   if (location.protocol === 'file:' || document.hidden) return;
   if (Date.now() - verAt > 3e5) { verAt = Date.now(); try { const d = await getJSON('version.json?t=' + Date.now(), {}, 8000), v = d[BETA ? 'beta' : 'live']; newVer = v > VER ? v : 0; } catch (e) { console.warn('version', e.message); } }
@@ -3186,6 +3219,7 @@ function foldPanel(on) {
   const p = $('panel'); p.classList.toggle('folded', on); const r = routes[pick], b = $('fold'); b.setAttribute('aria-expanded', !on); b.setAttribute('aria-label', on ? '展開面板' : '收起面板');
   b.lastChild.textContent = !on ? '' : r && to ? '往 ' + to.name + '　' + fmtDist(r.total) : '搜尋與路線'; if (r && !nav) fit(r.line);
 }
+map.on('moveend', e => { if (!nav || nav.choosing) tagSoon(); }); $('to').addEventListener('input', goBar); $('to').addEventListener('blur', () => setTimeout(goBar, 300)); $('from').addEventListener('input', goBar);
 $('fold').onclick = () => { document.activeElement?.blur?.(); foldPanel(!$('panel').classList.contains('folded')); };
 document.addEventListener('click', e => { if (e.target.closest?.('.maplibregl-marker') && $('panel').classList.contains('folded') && !nav) setTimeout(() => foldPanel(false), 0); }, true);   // 點地圖上的店家時把內容彈出來
 let barT = 0; function foldBar(on) { clearTimeout(barT); $('bar').classList.toggle('folded', on); $('mini').setAttribute('aria-expanded', !on); $('mini').setAttribute('aria-label', on ? '展開導航選單' : '收起導航選單'); if (!on) barT = setTimeout(() => nav && !nav.choosing && $('sheet').hidden ? foldBar(true) : nav && foldBar(false), 9000); }
