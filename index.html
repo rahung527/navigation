@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#5fa6ea">
+<meta name="theme-color" content="#8ec9d6">
 <title>網頁導航</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@4.7.1/dist/maplibre-gl.css">
 <style>
-:root{--ink:#14201b;--soft:#5a6761;--line:#dfe5e1;--bg:#fff;--fill:#f0f4f1;--sign:#006b4a;--route:#1467e8;--stop:#c8321f;--hud:#16233f;--lane:#2257c9}
-.dark{--ink:#eef3fb;--soft:#a9b6ca;--line:#33415a;--bg:#1a2438;--fill:#27344d;--hud:#0d1526;--lane:#1d3f8f}
+:root{--ink:#14201b;--soft:#56615c;--line:#d9ddd6;--bg:#fff;--fill:#f1f0ea;--pick:#efe8ff;--sign:#00573a;--route:#6a35dc;--stop:#c8321f;--hud:#16233f;--lane:#2257c9}
+.dark{--ink:#f3f5f1;--soft:#aebbb5;--line:#3b4744;--bg:#151a19;--fill:#242c2a;--pick:#35265c;--route:#8450f2;--hud:#0d1526;--lane:#1d3f8f}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{height:100%;margin:0;overflow:hidden}
@@ -72,10 +72,10 @@ button{border:0;background:none;cursor:pointer;min-height:44px;touch-action:mani
 #lanes{display:flex;justify-content:center;margin:7px 0 0;padding-top:7px;border-top:1px solid #ffffff24}
 #lanes span{flex:0 1 52px;height:44px;display:grid;place-content:center;color:#ffffff66}
 #lanes span+span{border-left:1px dashed #ffffff3d}
-#lanes span.ok{background:#1f6bf0;color:#fff}
+#lanes span.ok{background:var(--route);color:#fff}
 #lanes span.l{border-radius:9px 0 0 9px}#lanes span.r{border-radius:0 9px 9px 0}#lanes span.l.r{border-radius:9px}
 #lanes svg{width:34px;height:34px}
-#speed{position:fixed;z-index:4;left:12px;top:calc(var(--signB,110px) + 10px);width:76px;height:76px;border-radius:50%;background:var(--bg);color:#1f6bf0;border:5px solid #1f6bf0;display:grid;place-content:center;text-align:center;line-height:1;box-shadow:0 3px 14px #0004}
+#speed{position:fixed;z-index:4;left:12px;top:calc(var(--signB,110px) + 10px);width:76px;height:76px;border-radius:50%;background:var(--bg);color:var(--route);border:5px solid var(--route);display:grid;place-content:center;text-align:center;line-height:1;box-shadow:0 3px 14px #0004}
 #speed b{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums}#speed small{font-size:12px}
 #speed.over{background:#d5281d;border-color:#fff;color:#fff}
 #alerts{position:fixed;z-index:4;left:98px;top:calc(var(--signB,110px) + 14px);display:grid;gap:8px;justify-items:start;max-width:calc(100vw - 142px)}
@@ -106,7 +106,7 @@ button{border:0;background:none;cursor:pointer;min-height:44px;touch-action:mani
 #tools svg{width:23px;height:23px;margin-bottom:1px}
 #tools b{font-size:20px}
 #tools .off{color:#c8321f}
-#tools #north{color:#1f6bf0}
+#tools #north{color:var(--route)}
 #road{position:fixed;z-index:3;left:50%;transform:translateX(-50%);bottom:calc(var(--barH,90px) + 14px);max-width:54vw;display:flex;align-items:center;gap:8px;background:var(--bg);color:var(--ink);border-radius:22px;padding:5px 15px;min-height:42px;font-size:17px;font-weight:700;box-shadow:0 2px 10px #0003;white-space:nowrap}
 #road span:last-child{overflow:hidden;text-overflow:ellipsis}
 #road .lim{width:34px;height:34px;border-width:4px;font-size:14px;margin-left:-9px}
@@ -122,23 +122,23 @@ button{border:0;background:none;cursor:pointer;min-height:44px;touch-action:mani
 #bar:has(#recenter:not([hidden])) #recenter{flex:1}
 #simbar{display:flex;align-items:center;gap:8px;padding:4px 4px 2px}
 #simbar span{flex:none;background:#ffd23f;color:#3b2c00;border-radius:14px;padding:5px 10px;font-size:13px;font-weight:700}
-#simpos{flex:1;height:34px;accent-color:#1f6bf0}
+#simpos{flex:1;height:34px;accent-color:var(--route)}
 #simbar button{flex:none;border-radius:16px;padding:0 13px;min-height:44px;background:var(--fill);font-size:15px;font-weight:700}
-#simbar #pause{background:#1f6bf0;color:#fff}
+#simbar #pause{background:var(--route);color:#fff}
 #sheet{max-height:52dvh;overflow-y:auto;padding:8px 4px 4px;border-top:1px solid var(--line);margin-top:6px}
 #sheet h3{font-size:15px;margin:6px 4px;color:var(--soft);font-weight:600}
 #sheet .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 #sheet .grid button{border-radius:12px;background:var(--fill);font-size:15px;font-weight:600;min-height:50px;padding:0 2px;line-height:1.2}
-#sheet .grid button[aria-pressed=true]{background:#1f6bf0;color:#fff}
+#sheet .grid button[aria-pressed=true]{background:var(--route);color:#fff}
 #sheet .row{display:block;width:100%;text-align:left;padding:10px 8px;border-bottom:1px solid var(--line)}
 #sheet .row small{display:block;color:var(--soft);font-size:14px}
 /* 路線方案、經過點、喜愛 */
 .side{display:flex;flex-direction:column;justify-content:center;gap:4px}#addvia{border-radius:10px;font-size:20px;line-height:1;color:var(--route);padding:0}#addvia small{display:block;font-size:11px;font-weight:600}
 #vias{display:grid;gap:8px}#vias:empty{display:none}.fields .via input{padding-right:94px;border-left:4px solid #e08a00}.say.via button{color:var(--soft)}.say.via .up{right:44px}
-.rt{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.rt em{font-style:normal;font-size:12px;font-weight:700;background:#e3efff;color:#1257c9;border-radius:6px;padding:2px 7px}.dark .rt em{background:#21427a;color:#dbe8ff}
+.rt{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.rt em{font-style:normal;font-size:12px;font-weight:700;background:#ece3ff;color:#5524bb;border-radius:6px;padding:2px 7px}.dark .rt em{background:#46308a;color:#ece3ff}
 .route .bad{color:var(--stop)!important;font-weight:600}
 .del{display:flex}.del .row{flex:1}.del>button:last-child{flex:none;width:44px;color:var(--soft)}
-.tag{z-index:2;min-height:34px;padding:3px 10px;border-radius:12px;background:var(--bg);color:var(--ink);font-size:14px;font-weight:700;line-height:1.15;box-shadow:0 2px 8px #0005;white-space:nowrap}.tag small{display:block;font-size:11px;font-weight:600;color:var(--soft)}.tag.on{background:var(--route);color:#fff;z-index:3}.tag.on small{color:#dbe8ff}
+.tag{z-index:2;min-height:34px;padding:3px 10px;border-radius:12px;background:var(--bg);color:var(--ink);font-size:14px;font-weight:700;line-height:1.15;box-shadow:0 2px 8px #0005;white-space:nowrap}.tag small{display:block;font-size:11px;font-weight:600;color:var(--soft)}.tag.on{background:var(--route);color:#fff;z-index:3}.tag.on small{color:#ece3ff}
 #sheet .route{border:2px solid var(--line);border-radius:12px;margin:5px 0;padding:8px 12px}#sheet .route[aria-pressed=true]{border-color:var(--route)}#sheet p{margin:8px 4px;color:var(--soft)}
 /* 提示放在左側一直欄，不壓到前方道路 */
 #alerts{left:10px;top:calc(var(--signB,110px) + 94px);width:80px;max-width:none;gap:6px;justify-items:stretch}#alerts.right{left:auto;right:42px;top:calc(var(--signB,110px) + 10px)}
@@ -152,8 +152,8 @@ button{border:0;background:none;cursor:pointer;min-height:44px;touch-action:mani
 @media(max-height:700px){#panel{overflow-y:auto}#panel>*{flex:none}#panel #list{overflow:visible;max-height:none;min-height:auto}.go{position:sticky;bottom:0;background:var(--bg)}}
 @media(max-width:380px){#left{font-size:13.5px}#bar .row1>button{width:46px}}
 @media(orientation:landscape) and (max-height:560px){#left{font-size:16px}}
-.dark #speed{color:#9cc8ff;border-color:#4d94ff}.dark #speed.over{color:#fff;border-color:#fff}.dark #tools #north{color:#8fc0ff}.dark #addvia,.dark .say button:not(.on),.dark #from.mine::placeholder{color:#8fc0ff}
-#list .src{padding:8px 0;border-bottom:1px solid var(--line)}#list .src b{display:block;font-size:15px}#list .src small{display:block;color:var(--soft)}#list a{display:inline-block;padding:8px 16px 8px 0;font-size:14px;color:var(--route)}.dark #list a{color:#8ab8ff}#list>small{display:block;color:var(--soft);font-size:14px}
+.dark #speed{color:#c3abff;border-color:#c3abff}.dark #speed.over{color:#fff;border-color:#fff}.dark #tools #north{color:#c3abff}.dark #addvia,.dark .say button:not(.on),.dark #from.mine::placeholder{color:#c3abff}
+#list .src{padding:8px 0;border-bottom:1px solid var(--line)}#list .src b{display:block;font-size:15px}#list .src small{display:block;color:var(--soft)}#list a{display:inline-block;padding:8px 16px 8px 0;font-size:14px;color:var(--route)}.dark #list a{color:#c3abff}#list>small{display:block;color:var(--soft);font-size:14px}
 @media(max-width:380px){#beam{right:10px}#dist{font-size:37px}#text{font-size:19px}}
 @media(orientation:landscape) and (max-height:560px){
  #sign,#bar{left:10px;right:auto;width:44vw;margin:0}
@@ -170,6 +170,36 @@ button{border:0;background:none;cursor:pointer;min-height:44px;touch-action:mani
  .modes,.near{padding-top:8px}
  #list .row small{font-size:14px}
  .maplibregl-ctrl-bottom-right{bottom:auto;top:calc(66px + env(safe-area-inset-top))}
+}
+/* ===== v16 外觀：台灣路牌綠、黑色柏油、紫色路線 ===== */
+#sign{background:#00573af7;border-radius:10px;padding:12px 14px;box-shadow:inset 0 0 0 3px #00573a,inset 0 0 0 5px #ffffffd9,0 5px 18px #0005}
+.dark #sign{background:#004a32f7;box-shadow:inset 0 0 0 3px #004a32,inset 0 0 0 5px #ffffffb8,0 5px 18px #0007}
+#sign .main{gap:12px}#sign .top{flex-direction:column-reverse;align-items:flex-start;gap:1px}#text{font-size:24px;line-height:1.15;-webkit-line-clamp:1}
+#dist{font-size:33px;color:#ffd400}#dist small{color:#ffd400;font-size:18px}#toward{color:#d6efe3}#toward.tip{color:#ffe27a}
+#tile{width:68px;border-radius:8px;border-right:0}#tile.ramp{background:#ffd400;color:#111}#tile.ramp #arrow{stroke:#111}
+#next{background:none;border-left:2px solid #ffffff66;border-radius:0;color:#d6efe3;width:52px;padding:2px 0 2px 8px}
+#lanes{border-top-color:#ffffff55}#lanes span.ok{background:#ffd400;color:#111}
+#speed{left:12px;top:auto;bottom:calc(var(--barH,90px) + 40px);width:78px;height:70px;border-radius:12px;border:0;background:#0b0c0e;color:#fff;box-shadow:inset 0 0 0 2px #ffffff45,0 3px 14px #0005}
+.dark #speed{color:#fff}#speed b{font-size:34px}#speed.over{background:#d5281d;box-shadow:inset 0 0 0 3px #fff}
+#tools{left:auto;right:12px;bottom:calc(var(--barH,90px) + 40px);background:none;box-shadow:none;border-radius:0;gap:8px;overflow:visible}
+#tools button{width:54px;height:54px;border-radius:50%;background:var(--bg);box-shadow:0 2px 10px #0004;font-size:11px}#tools button+button{border:0}#tools svg{width:20px;height:20px}#tools b{font-size:16px}
+#road{bottom:calc(var(--barH,90px) + 40px);border-radius:8px;background:#00573a;color:#fff;max-width:46vw;box-shadow:inset 0 0 0 2px #ffffffb8,0 2px 10px #0004}
+#beam,.nav #beam{left:14px;right:14px;top:auto;bottom:calc(var(--barH,90px) + 13px);width:auto;height:12px;border-radius:7px;border:2px solid #0b0c0e;background:#12b76a}
+#beam::after{content:none}#beam i{top:0;right:auto;height:auto!important;background:#7f8783;border-radius:5px 0 0 5px}
+#beam u{bottom:auto;top:50%;margin:-14px 0 0 -14px;width:28px;height:28px}#beam s{right:auto;top:auto;bottom:10px;margin:0 0 0 -9px}
+#alerts{top:calc(var(--signB,110px) + 12px)}#alerts.right{right:12px;top:calc(var(--signB,110px) + 12px)}.pill{border-radius:10px}#zone{background:#0b0c0e;border-radius:10px;box-shadow:inset 0 0 0 2px #ffd400}#zone.hot{background:#d5281d}
+.nav .maplibregl-ctrl-bottom-right{bottom:calc(var(--barH,90px) + 112px);right:72px}
+#bar{border-radius:0;max-width:none;border-top:3px solid var(--route)}#bar .row1{max-width:560px;margin:auto}#bar #recenter{border-radius:8px}#simbar,#sheet{max-width:560px;margin-left:auto;margin-right:auto}#simbar span{border-radius:6px}#simbar button{border-radius:8px}
+#panel{border-radius:14px;border-top:5px solid var(--sign)}.fields input{border-radius:6px;background:var(--bg);border:2px solid var(--line)}.fields .say input#from{border-left:5px solid #00a36c}.fields .say input#to{border-left:5px solid var(--stop)}.say #here.on{border-radius:4px}
+.modes{gap:0;margin:0 12px;padding-top:6px;border-bottom:2px solid var(--line)}.modes button{background:none;border-radius:0;font-weight:600;color:var(--soft);border-bottom:4px solid transparent;margin-bottom:-2px}.modes [aria-pressed=true]{background:none;color:var(--ink);border-bottom-color:var(--route)}
+.near button{border-radius:22px;background:var(--fill);border:0}.near [aria-pressed=true]{background:var(--sign);color:#fff}
+#list .route,#sheet .route{border-radius:8px;border-width:0 0 0 6px;background:var(--fill)}#list .route[aria-pressed=true],#sheet .route[aria-pressed=true]{border-color:var(--route);background:var(--pick)}
+.go button{border-radius:8px}.tag{border-radius:7px}
+@media(max-width:380px){#text{font-size:21px}#dist{font-size:29px}#beam{right:14px}}
+@media(orientation:landscape) and (max-height:560px){
+ #text{font-size:20px}#dist{font-size:27px}#bar{border-radius:0}
+ #speed{left:calc(44vw + 14px);top:auto;bottom:38px}#beam,.nav #beam{left:calc(44vw + 14px);right:14px;top:auto;bottom:12px}#tools{left:auto;right:12px;bottom:38px;grid-template-columns:1fr}#tools button+button{border:0}#road{left:74vw;bottom:38px}
+ #alerts{left:calc(44vw + 14px);top:12px}#alerts.right{left:auto;right:76px;top:12px}.nav .maplibregl-ctrl-bottom-right{bottom:24px;right:72px}
 }
 </style>
 </head>
@@ -384,7 +414,7 @@ function speak(text, low) {   // low：警示排在轉彎提示後面，不打�
   u.rate = 1.1; if (!low) speechSynthesis.cancel(); speechSynthesis.speak(u);
 }
 
-const LV = { 0: '#3d7ff5', 1: '#12b76a', 2: '#ffb400', 3: '#f0453a', 4: '#c0241b', 5: '#8f1510', 6: '#4a5060' };
+const LV = { 0: '#8450f2', 1: '#12b76a', 2: '#ffb400', 3: '#f0453a', 4: '#c0241b', 5: '#8f1510', 6: '#4a5060' };
 
 /* ===== 地圖 ===== */
 if (!window.maplibregl) { toast('地圖程式載入失敗，請檢查網路後重新整理', 1e6); throw new Error('maplibre missing'); }
@@ -395,19 +425,38 @@ const EMPTY = { type: 'FeatureCollection', features: [] };
 let clutter = [], styleNo = 0, top = null;
 /* 配色：自動（依所在地的日出日落與隧道）、白天、夜間 */
 let look = 'auto', mapDark = false; try { look = localStorage.getItem('nav-look') || 'auto'; } catch {}
-const LOOKS = { auto: '自動', day: '白天', night: '夜間' };
+const LOOKS = { auto: '自動', light: '光線感應', day: '白天', night: '夜間' };
 function sunHigh(p, t = Date.now()) {   // 太陽仰角（度），誤差約半度以內
   const d = t / 864e5 - 10957.5, g = (357.529 + .98560028 * d) * RAD, q = 280.459 + .98564736 * d, L = (q + 1.915 * Math.sin(g) + .02 * Math.sin(2 * g)) * RAD, e = 23.439 * RAD, ra = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L)), dec = Math.asin(Math.sin(e) * Math.sin(L)), H = (280.46062 + 360.98564737 * d + p[0]) * RAD - ra;
   return Math.asin(Math.sin(p[1] * RAD) * Math.sin(dec) + Math.cos(p[1] * RAD) * Math.cos(dec) * Math.cos(H)) / RAD;
 }
 const isNight = () => sunHigh(nav ? pointAt(nav.r.line, nav.r.cum, nav.at) : me?.p || [121, 23.8]) < 0;
 const inTunnel = () => !!nav && (nav.r.tunnels || []).some(([a, b]) => nav.at > a - 25 && nav.at < b - 10);   // 入口前一點就切換，進洞後可能收不到定位
-const autoLook = () => setTheme(look === 'auto' ? isNight() || inTunnel() : look === 'night');
+const autoLook = () => { if (look === 'light') lightOn(); else lightOff(); setTheme(look === 'auto' ? isNight() || inTunnel() : look === 'light' ? (dim ?? matchMedia('(prefers-color-scheme: dark)').matches) || inTunnel() : look === 'night'); };
+let eyeUntil = 0, dim = null, eye = null, eyeWait = false, lum = null, flips = 0;   // dim：量到的是否昏暗；lum：平滑後的亮度 0 到 255
+const eyeBox = document.createElement('canvas'); eyeBox.width = 32; eyeBox.height = 24; const eyeG = eyeBox.getContext('2d', { willReadFrequently: true });
+function seeLight(v) {   // 亮暗門檻分開，連續三次才切換，避免閃爍
+  lum = lum === null ? v : lum * .5 + v * .5; const want = dim === null ? lum < 75 : lum < 60 ? true : lum > 90 ? false : dim; flips = want === dim ? 0 : flips + 1; if (dim === null || flips >= 3) { dim = want; flips = 0; autoLook(); }
+}
+function lightOff() { if (!eye) return; clearInterval(eye.timer); eye.stream.getTracks().forEach(t => t.stop()); eye.video.srcObject = null; eye = null; dim = lum = null; flips = 0; }
+async function lightOn() {
+  if (eye?.stream.getVideoTracks()[0]?.readyState === 'live' || eyeWait || document.hidden || !nav && Date.now() > eyeUntil) return; lightOff(); eyeWait = true;
+  try {
+    if (!navigator.mediaDevices?.getUserMedia) throw new Error('none');
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 320 }, height: { ideal: 240 }, frameRate: { ideal: 5 } }, audio: false }), video = document.createElement('video');
+    if (look !== 'light' || document.hidden) return stream.getTracks().forEach(t => t.stop());
+    video.muted = video.playsInline = true; video.setAttribute('playsinline', ''); video.srcObject = stream; eye = { stream, video }; await video.play();
+    eye.timer = setInterval(() => { if (!nav && Date.now() > eyeUntil) { const d = dim; lightOff(); dim = d; return; } if (video.readyState < 2 || stream.getVideoTracks()[0].muted) return; eyeG.drawImage(video, 0, 0, 32, 24); const d = eyeG.getImageData(0, 0, 32, 24).data; let t = 0; for (let i = 0; i < d.length; i += 4) t += d[i] * .299 + d[i + 1] * .587 + d[i + 2] * .114; seeLight(t / 768); }, 1000);
+  } catch (e) { console.warn('light', e); lightOff(); if (!document.hidden) { look = 'auto'; try { localStorage.setItem('nav-look', look); } catch {} toast(e.name === 'NotAllowedError' ? '沒有相機權限，已改回自動配色。要用光線感應，請在網址列左邊的選單允許相機' : '無法使用相機量光線，已改回自動配色', 6000); autoLook(); if (!nav && !to) home(); } }
+  finally { eyeWait = false; }
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) { const d = dim; lightOff(); dim = d; } else autoLook(); });
+addEventListener('pagehide', lightOff);
 function setTheme(on) {
-  if (on !== dark) { dark = on; document.body.classList.toggle('dark', on); document.querySelector('meta[name=theme-color]').content = on ? '#0e1830' : '#5fa6ea'; }
+  if (on !== dark) { dark = on; document.body.classList.toggle('dark', on); document.querySelector('meta[name=theme-color]').content = on ? '#05090a' : '#8ec9d6'; }
   if (mapDark !== dark && !(nav && !$('lane').hidden)) { mapDark = dark; ready = false; map.setStyle(dark ? API.night : API.style, { diff: false }); }   // 3D 畫面蓋住地圖時，底圖等看得到再換，進出隧道才不會停頓
 }
-function nextLook() { look = { auto: 'day', day: 'night', night: 'auto' }[look]; try { localStorage.setItem('nav-look', look); } catch {} autoLook(); toast(look === 'auto' ? '自動：依日出日落與隧道切換' : '固定使用' + LOOKS[look] + '配色', 2500); }
+function nextLook() { look = { auto: 'light', light: 'day', day: 'night', night: 'auto' }[look] || 'auto'; eyeUntil = Date.now() + 10000; try { localStorage.setItem('nav-look', look); } catch {} autoLook(); toast(look === 'auto' ? '自動：依日出日落與隧道切換' : look === 'light' ? '光線感應：用後鏡頭量明暗，只在導航時開啟，影像不儲存也不上傳。請別遮住鏡頭' : '固定使用' + LOOKS[look] + '配色', 2500); }
 setInterval(autoLook, 30000);
 const meterWide = m => ['interpolate', ['exponential', 2], ['zoom'], 14, m / 4.33, 20, m * 14.78];   // 以公尺為單位的線寬（台灣緯度）
 const cls = (o, rest) => ['match', ['get', 'class'], ...Object.entries(o).flat(), rest];
@@ -434,14 +483,14 @@ map.on('style.load', () => {
     const wide = plus => ['interpolate', ['exponential', 2], ['zoom'], ...[14, 20].flatMap((z, i) => [z, ['*', ['+', ['case', ['==', ['get', 'ramp'], 1], 6.5, cls(w, 7)], plus], i ? 14.78 : .231]])];
     const add = (id, paint, filter = isRoad, layout = cap) => map.addLayer({ id, type: 'line', source: 'openmaptiles', 'source-layer': 'transportation', minzoom: 15, filter, layout: { ...layout, visibility: nav ? 'visible' : 'none', 'line-sort-key': ['coalesce', ['get', 'layer'], 0] }, paint }, b3);
     const vis = { visibility: nav ? 'visible' : 'none' };
-    map.addLayer({ id: 'nav-ground', type: 'background', minzoom: 15, layout: vis, paint: { 'background-color': dark ? '#131b2b' : '#e1e8f3' } }, b3);
-    map.addLayer({ id: 'nav-park', type: 'fill', source: 'openmaptiles', 'source-layer': 'park', minzoom: 15, layout: vis, paint: { 'fill-color': dark ? '#1a2e2b' : '#cfe6d2' } }, b3);
-    map.addLayer({ id: 'nav-water', type: 'fill', source: 'openmaptiles', 'source-layer': 'water', minzoom: 15, layout: vis, paint: { 'fill-color': dark ? '#1b3a63' : '#a5caf2' } }, b3);
-    add('nav-walk', { 'line-color': dark ? '#5b6a86' : '#ffffff', 'line-width': wide(1.6) });
-    add('nav-road', { 'line-color': dark ? '#2b3750' : '#56627a', 'line-width': wide(0) });
+    map.addLayer({ id: 'nav-ground', type: 'background', minzoom: 15, layout: vis, paint: { 'background-color': dark ? '#27332f' : '#e8e1d1' } }, b3);
+    map.addLayer({ id: 'nav-park', type: 'fill', source: 'openmaptiles', 'source-layer': 'park', minzoom: 15, layout: vis, paint: { 'fill-color': dark ? '#2b4a35' : '#bcd2a6' } }, b3);
+    map.addLayer({ id: 'nav-water', type: 'fill', source: 'openmaptiles', 'source-layer': 'water', minzoom: 15, layout: vis, paint: { 'fill-color': dark ? '#1d5161' : '#8cc4d0' } }, b3);
+    add('nav-walk', { 'line-color': dark ? '#788883' : '#aaa393', 'line-width': wide(1.6) });
+    add('nav-road', { 'line-color': dark ? '#030404' : '#08090a', 'line-width': wide(0) });
     const big = ['all', isRoad, ['match', ['get', 'class'], ['motorway', 'trunk', 'primary', 'secondary'], true, false], ['!=', ['get', 'ramp'], 1]];
-    add('nav-lane', { 'line-color': dark ? '#a9b5ca' : '#ffffff', 'line-width': meterWide(.35), 'line-gap-width': meterWide(7), 'line-dasharray': [9, 11] }, big, {});
-    add('nav-mid', { 'line-color': ['match', ['get', 'class'], ['primary', 'secondary', 'tertiary'], ['case', ['==', ['get', 'oneway'], 1], '#ffffff', '#ffd23f'], '#ffffff'], 'line-width': meterWide(.4), 'line-dasharray': [8, 9] }, ['all', isRoad, ['match', ['get', 'class'], ['service'], false, true]], {});
+    add('nav-lane', { 'line-color': '#ffffff', 'line-width': meterWide(.35), 'line-gap-width': meterWide(7), 'line-dasharray': [9, 11] }, big, {});
+    add('nav-mid', { 'line-color': ['match', ['get', 'class'], ['primary', 'secondary', 'tertiary'], ['case', ['==', ['get', 'oneway'], 1], '#ffffff', '#ffd400'], '#ffffff'], 'line-width': meterWide(.4), 'line-dasharray': [8, 9] }, ['all', isRoad, ['match', ['get', 'class'], ['service'], false, true]], {});
   }
   map.addLayer({ id: 'alts', type: 'line', source: 'alts', layout: cap, paint: { 'line-color': '#8b98a5', 'line-width': 7, 'line-opacity': .8 } }, b3);
   const rw = a => ['interpolate', ['linear'], ['zoom'], 12, a * .7, 16, a, 18, a * 1.5];
@@ -451,22 +500,22 @@ map.on('style.load', () => {
   map.addLayer({ id: 'traffic', type: 'line', source: 'traffic', layout: cap, paint: { 'line-width': 4, 'line-color': ['match', ['get', 'lv'], 1, '#19a55b', 2, '#f2a900', 3, LV[3], 4, LV[4], 5, LV[5], 6, LV[6], '#19a55b'] } }, 'alts');
   addPic('chev', pic(12, 12, g => { g.strokeStyle = '#fff'; g.lineWidth = 2.400; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(4, 2.500); g.lineTo(8.500, 6); g.lineTo(4, 9.500); g.stroke(); }));
   addPic('zebra', pic(28, 14, g => { g.fillStyle = '#fff'; for (let i = 0; i < 7; i++) g.fillRect(i * 4 + .8, 0, 2.400, 14); }));
-  addPic('tip', pic(36, 30, g => { g.beginPath(); g.moveTo(18, 2); g.lineTo(34, 27); g.lineTo(18, 21); g.lineTo(2, 27); g.closePath(); g.fillStyle = '#fff'; g.strokeStyle = '#0b3f94'; g.lineWidth = 2.500; g.lineJoin = 'round'; g.fill(); g.stroke(); }));
+  addPic('tip', pic(36, 30, g => { g.beginPath(); g.moveTo(18, 2); g.lineTo(34, 27); g.lineTo(18, 21); g.lineTo(2, 27); g.closePath(); g.fillStyle = '#ffd400'; g.strokeStyle = '#08090a'; g.lineWidth = 2.500; g.lineJoin = 'round'; g.fill(); g.stroke(); }));
   const flat = { 'icon-rotation-alignment': 'map', 'icon-pitch-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true };
   map.addLayer({ id: 'zebra', type: 'symbol', source: 'zebra', minzoom: 16, layout: { ...flat, visibility: nav ? 'visible' : 'none', 'icon-image': 'zebra', 'icon-rotate': ['get', 'dir'], 'icon-size': ['interpolate', ['exponential', 2], ['zoom'], 16, .36, 19, 2.900] } }, 'alts');
   map.addLayer({ id: 'chev', type: 'symbol', source: 'route', minzoom: 14, layout: { ...flat, 'symbol-placement': 'line', 'symbol-spacing': 60, 'icon-image': 'chev', 'icon-size': ['interpolate', ['linear'], ['zoom'], 14, .6, 18, 1.200] } }, b3);
-  map.addLayer({ id: 'turn-case', type: 'line', source: 'turn', layout: cap, paint: { 'line-color': '#0b3f94', 'line-width': rw(9) } }, b3);
-  map.addLayer({ id: 'turn', type: 'line', source: 'turn', layout: cap, paint: { 'line-color': '#ffffff', 'line-width': rw(6.500) } }, b3);
+  map.addLayer({ id: 'turn-case', type: 'line', source: 'turn', layout: cap, paint: { 'line-color': '#08090a', 'line-width': rw(9) } }, b3);
+  map.addLayer({ id: 'turn', type: 'line', source: 'turn', layout: cap, paint: { 'line-color': '#ffd400', 'line-width': rw(6.500) } }, b3);
   map.addLayer({ id: 'turn-tip', type: 'symbol', source: 'turn', filter: ['==', ['geometry-type'], 'Point'], layout: { ...flat, 'icon-image': 'tip', 'icon-rotate': ['get', 'dir'], 'icon-size': ['interpolate', ['linear'], ['zoom'], 15, .6, 18, 1.100] } });
   map.addLayer({ id: 'hazards', type: 'symbol', source: 'hazards', minzoom: 11, layout: { 'icon-image': ['get', 'img'], 'icon-anchor': 'bottom', 'icon-allow-overlap': ['step', ['zoom'], false, 15, true], 'icon-size': ['interpolate', ['linear'], ['zoom'], 11, .5, 15, .8, 18, 1.100], 'symbol-sort-key': ['get', 'rank'] } });
-  try { map.setSky(dark ? { 'sky-color': '#070c18', 'horizon-color': '#22304d', 'fog-color': '#1a253b', 'fog-ground-blend': .8, 'sky-horizon-blend': .6, 'horizon-fog-blend': .5 } : { 'sky-color': '#5b9de6', 'horizon-color': '#dceafa', 'fog-color': '#e1e8f3', 'fog-ground-blend': .8, 'sky-horizon-blend': .6, 'horizon-fog-blend': .5 }); } catch (e) { console.warn(e); }
+  try { map.setSky(dark ? { 'sky-color': '#030607', 'horizon-color': '#22302e', 'fog-color': '#27332f', 'fog-ground-blend': .8, 'sky-horizon-blend': .6, 'horizon-fog-blend': .5 } : { 'sky-color': '#8ec9d6', 'horizon-color': '#f5ecdb', 'fog-color': '#e8e1d1', 'fog-ground-blend': .8, 'sky-horizon-blend': .6, 'horizon-fog-blend': .5 }); } catch (e) { console.warn(e); }
   ready = true; drawRoutes(); if (nav) { nav.arrowK = -1; roadDetail(true); } if (liveOn) drawLive();
 });
 let mapWarned = false;
 map.on('error', e => { console.warn(e.error); if (!ready && !mapWarned) { mapWarned = true; toast('底圖載入失敗，請檢查網路', 8000); } });
 
 const meEl = el('div', 'me');
-meEl.innerHTML = '<svg viewBox="0 0 96 96"><defs><linearGradient id="cb" x2="1"><stop stop-color="#cfd6e2"/><stop offset=".3" stop-color="#fff"/><stop offset=".75" stop-color="#fff"/><stop offset="1" stop-color="#c3ccda"/></linearGradient></defs><circle cx="48" cy="48" r="42" fill="#2f86ff26" stroke="#4aa3ff" stroke-width="3"/><path d="M48 1 55 12H41Z" fill="#1f6bf0"/><path d="M34 25Q36 15 48 15T62 25L64 46 63 73Q61 82 48 82T33 73L32 46Z" fill="#0003" transform="translate(2 3)"/><path d="M34 25Q36 15 48 15T62 25L64 46 63 73Q61 82 48 82T33 73L32 46Z" fill="url(#cb)" stroke="#8d99ad"/><path d="M36 38Q48 30 60 38L57 47Q48 43 39 47Z" fill="#26334a"/><path d="M38 70Q48 75 58 70L56 63Q48 66 40 63Z" fill="#26334a"/><path d="M35 42 38 49V62L35 67ZM61 42 58 49V62L61 67Z" fill="#3a4963"/><path d="M36 22 41 18M60 22 55 18" stroke="#ffe9a0" stroke-width="3" stroke-linecap="round"/><path d="M35 77 41 80M61 77 55 80" stroke="#ff3b30" stroke-width="3.500" stroke-linecap="round"/></svg>';
+meEl.innerHTML = '<svg viewBox="0 0 96 96"><defs><linearGradient id="cb" x2="1"><stop stop-color="#e06f0c"/><stop offset=".3" stop-color="#ff9a3c"/><stop offset=".75" stop-color="#ff9a3c"/><stop offset="1" stop-color="#d96708"/></linearGradient></defs><path d="M42 20 28 0H68L54 20Z" fill="#fff3b088"/><path d="M34 25Q36 15 48 15T62 25L64 46 63 73Q61 82 48 82T33 73L32 46Z" fill="#0003" transform="translate(2 3)"/><path d="M34 25Q36 15 48 15T62 25L64 46 63 73Q61 82 48 82T33 73L32 46Z" fill="url(#cb)" stroke="#7a3a05"/><path d="M36 38Q48 30 60 38L57 47Q48 43 39 47Z" fill="#26334a"/><path d="M38 70Q48 75 58 70L56 63Q48 66 40 63Z" fill="#26334a"/><path d="M35 42 38 49V62L35 67ZM61 42 58 49V62L61 67Z" fill="#3a4963"/><path d="M36 22 41 18M60 22 55 18" stroke="#ffe9a0" stroke-width="3" stroke-linecap="round"/><path d="M35 77 41 80M61 77 55 80" stroke="#ff3b30" stroke-width="3.500" stroke-linecap="round"/></svg>';
 const meMark = new maplibregl.Marker({ element: meEl, rotationAlignment: 'map', pitchAlignment: 'map' });
 const toMark = new maplibregl.Marker({ color: '#c8321f' }), fromMark = new maplibregl.Marker({ color: '#006b4a' });
 let pois = [];
@@ -802,7 +851,7 @@ function openAbout() {
   const a = (t, u) => { const x = el('a', '', t); x.href = u; x.target = '_blank'; x.rel = 'noopener'; return x; }, item = (t, ...k) => { const d = el('div', 'src'); d.append(el('b', '', t), ...k); return d; }, s = t => el('small', '', t);
   const odbl = ['ODbL 授權', 'https://www.openstreetmap.org/copyright'], ogdl = ['政府資料開放授權條款', 'https://data.gov.tw/license'], by = ['CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'];
   $('list').replaceChildren(el('p', '', '使用前請注意'), s('這是個人製作的免費試用網頁，不是政府或任何地圖公司的官方服務，也沒有獲得它們背書。路線、速限、測速、紅綠燈、車道與路況可能有誤或過時，請以現場標誌、號誌和交通法規為準，行車中請勿操作手機。'),
-    el('p', '', '位置與隱私'), s('這個網頁不會儲存你的位置。規劃路線和搜尋時，起點、終點、經過點與搜尋文字會傳給下列路線與搜尋服務。最近搜尋、喜愛項目與金鑰只存在這台裝置的瀏覽器。'),
+    el('p', '', '位置與隱私'), s('這個網頁不會儲存你的位置。規劃路線和搜尋時，起點、終點、經過點與搜尋文字會傳給下列路線與搜尋服務。最近搜尋、喜愛項目與金鑰只存在這台裝置的瀏覽器。開啟「光線感應」時會使用後鏡頭，只在手機內計算亮度，影像不儲存也不上傳。'),
     el('p', '', '資料來源與授權'),
     item('道路、號誌、速限、地名', s('© OpenStreetMap 貢獻者，部分經 Overture Maps 與 Layercake 整理'), a(...odbl), a('回報地圖錯誤', 'https://www.openstreetmap.org/fixthemap')),
     item('底圖', s('OpenFreeMap、© OpenMapTiles'), a('openfreemap.org', 'https://openfreemap.org/')),
@@ -822,7 +871,7 @@ function home() {
   });
   const fav = Object.keys(FAV).map(k => row(favs[k] ? '到' + FAV[k] : '設定' + FAV[k], favs[k] ? favs[k].name : '設定後一按就能導航', () => { if (favs[k]) return choose('to', favs[k]); favSet = k; $('to').focus(); toast('請搜尋或點地圖選擇' + FAV[k] + '的位置'); }));
   if (favs.home || favs.work) fav.push(row('清除住家與公司', '', () => { favs = {}; try { localStorage.removeItem('nav-favs'); } catch {} home(); }));
-  $('list').dataset.v = ''; $('list').replaceChildren(...(me && !from ? [] : [hereRow()]), row('★ 喜愛路線與地點', trips.length + spots.length ? trips.length + ' 條路線，' + spots.length + ' 個地點' : '儲存後一按就能規劃', openFavs), ...recents.map(r => row(r.name, r.sub, () => choose('to', r))), ...fav, demo, row('配色：' + LOOKS[look], look === 'auto' ? '依日出日落與隧道自動切換，點一下改成固定' : '點一下切換', () => { nextLook(); home(); }), row('資料來源、隱私與免責說明', '', openAbout));
+  $('list').dataset.v = ''; $('list').replaceChildren(...(me && !from ? [] : [hereRow()]), row('★ 喜愛路線與地點', trips.length + spots.length ? trips.length + ' 條路線，' + spots.length + ' 個地點' : '儲存後一按就能規劃', openFavs), ...recents.map(r => row(r.name, r.sub, () => choose('to', r))), ...fav, demo, row('配色：' + LOOKS[look], look === 'auto' ? '依日出日落切換。點一下改用光線感應' : look === 'light' ? '依後鏡頭看到的明暗切換。點一下改成固定' : '點一下切換', () => { nextLook(); home(); }), row('資料來源、隱私與免責說明', '', openAbout));
 }
 $('addvia').onclick = () => addVia();
 $('swap').onclick = () => {
@@ -1267,7 +1316,7 @@ function sign(kind, limit) {
       g.stroke(); return;
     }
     g.fillStyle = '#fff'; blob(g, 0, 0, 40, 40, 11); g.fill();
-    g.fillStyle = { c: '#1467e8', s: '#123f9e', m: '#e07b00', r: '#d5281d', t: '#6a3fc0', tunnel: '#39465a' }[kind]; blob(g, 2, 2, 36, 36, 9); g.fill();
+    g.fillStyle = { c: '#0b0c0e', s: '#00573a', m: '#e07b00', r: '#d5281d', t: '#6a3fc0', tunnel: '#39465a' }[kind]; blob(g, 2, 2, 36, 36, 9); g.fill();
     if (kind === 'tunnel') { g.fillStyle = '#fff'; g.beginPath(); g.arc(20, 21, 12, Math.PI, 0); g.lineTo(32, 31); g.lineTo(8, 31); g.fill(); g.fillStyle = '#39465a'; g.beginPath(); g.arc(20, 23, 7, Math.PI, 0); g.lineTo(27, 31); g.lineTo(13, 31); g.fill(); }
     else if (kind === 'r') light(g, 6.5, 14.500, .9);
     else if (kind === 't') { g.fillStyle = '#fff'; blob(g, 0, 0, 40, 40, 11); g.fill(); g.beginPath(); g.arc(20, 20, 16.5, 0, 7); g.lineWidth = 5; g.strokeStyle = '#d5281d'; g.stroke(); g.fillStyle = '#14201b'; g.font = '800 19px -apple-system,"PingFang TC",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('科', 20, 21); }
@@ -1449,8 +1498,8 @@ function houses(g, P, w, v) {
   for (const [, b, py] of list) {
     const k = Math.min(1, (py - 14) / 40), h = b.h * (.35 + .65 * k), n = b.q.length, lo = b.q.map(p => P(p[0], p[1])), hi = b.q.map(p => P(p[0], p[1], h)); if (lo.some(p => p[2] < 8) || hi.some(p => p[2] < 8)) continue;
     g.globalAlpha = py > 200 ? Math.max(0, (285 - py) / 85) * .9 : .9;
-    for (let i = 0; i < n; i++) { const j = (i + 1) % n, A = lo[i], B = lo[j]; if ((B[0] - A[0]) * (hi[i][1] - A[1]) - (B[1] - A[1]) * (hi[i][0] - A[0]) > 0) continue; const e = Math.abs(Math.sin(Math.atan2(b.q[j][0] - b.q[i][0], b.q[j][1] - b.q[i][1]) - v.look)), t = Math.round(e * 22); g.fillStyle = dark ? `rgb(${44 + t},${58 + t},${90 + t})` : `rgb(${158 + t},${177 + t},${206 + t})`; g.beginPath(); g.moveTo(A[0], A[1]); g.lineTo(B[0], B[1]); g.lineTo(hi[j][0], hi[j][1]); g.lineTo(hi[i][0], hi[i][1]); g.fill(); }
-    g.fillStyle = dark ? '#47587a' : '#f2f6fb'; g.strokeStyle = dark ? '#5b6d92' : '#b9c8dc'; g.beginPath(); hi.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.fill(); g.stroke();
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n, A = lo[i], B = lo[j]; if ((B[0] - A[0]) * (hi[i][1] - A[1]) - (B[1] - A[1]) * (hi[i][0] - A[0]) > 0) continue; const e = Math.abs(Math.sin(Math.atan2(b.q[j][0] - b.q[i][0], b.q[j][1] - b.q[i][1]) - v.look)), t = Math.round(e * 22); g.fillStyle = dark ? `rgb(${56 + t},${68 + t},${64 + t})` : `rgb(${184 + t},${174 + t},${154 + t})`; g.beginPath(); g.moveTo(A[0], A[1]); g.lineTo(B[0], B[1]); g.lineTo(hi[j][0], hi[j][1]); g.lineTo(hi[i][0], hi[i][1]); g.fill(); }
+    g.fillStyle = dark ? '#5a6b65' : '#faf6ec'; g.strokeStyle = dark ? '#73857f' : '#cbc2ae'; g.beginPath(); hi.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.fill(); g.stroke();
   }
   g.globalAlpha = 1;
 }
@@ -1493,16 +1542,16 @@ function routePath(w) {
 }
 function poseAt(w, at) { const m = w.mid; let lo = 1, hi = m.length - 1; while (lo < hi) { const k = lo + hi >> 1; m[k][2] < at ? lo = k + 1 : hi = k; } const a = m[lo - 1], b = m[lo], t = Math.max(0, Math.min(1, (at - a[2]) / ((b[2] - a[2]) || 1))); return { p: mix(a, b, t), h: dirOf(a, b) }; }
 
-const SKIN = { day: { sky: ['#5fa6ea', '#d9ebfb'], land: '#d6e5f5', road: '#101c38', curb: '#8fa0ba', green: '#a3d6b8', park: '#c3e4cf', water: '#a3cbf4', rail: '#8b97ab', mark: '#ffffff', mid: '#ffd23f', text: '#6c7ea0', halo: '#eef5fc', name: '#dbe6ff' }, night: { sky: ['#060a14', '#1c2a47'], land: '#131c2e', road: '#2b3854', curb: '#6d7e9e', green: '#2d5a48', park: '#193229', water: '#1a3a63', rail: '#55617a', mark: '#c8d4ea', mid: '#e0b63a', text: '#8fa0c0', halo: '#0c1322', name: '#dbe6ff' } };
+const SKIN = { day: { sky: ['#8ec9d6', '#f5ecdb'], land: '#e8e1d1', road: '#08090a', curb: '#aaa393', green: '#9dbb86', park: '#bcd2a6', water: '#8cc4d0', rail: '#8a8478', mark: '#ffffff', mid: '#ffd400', text: '#544e40', halo: '#fdfaf2', name: '#ffffff' }, night: { sky: ['#030607', '#22302e'], land: '#27332f', road: '#030404', curb: '#788883', green: '#33603f', park: '#2b4a35', water: '#1d5161', rail: '#64716c', mark: '#ffffff', mid: '#ffd400', text: '#c2d0ca', halo: '#101615', name: '#ffffff' } };
 const d2 = new Map(); function arrow2D(m) { const k = m.type + m.modifier; if (!d2.has(k)) { const s = arrowPath(m); d2.set(k, { p: new Path2D(/ d="([^"]+)"/.exec(s)[1]), flip: s.includes('matrix') }); } return d2.get(k); }
 const signPic = {};
-const laneView = { far: { B: 38, H: 31, T: 19.5 }, near: { B: 30, H: 38, T: 32 }, tight: { B: 18, H: 36, T: 43 }, k: 0, c: 0, x: 0 };
+const laneView = { far: { B: 38, H: 31, T: 19.5 }, near: { B: 28, H: 30, T: 30 }, tight: { B: 11, H: 24, T: 45 }, k: 0, c: 0, x: 0 };
 const isRamp = m => /fork|ramp/.test(m.type);
 function junction(r, at, v) {   // 正在接近或還沒完全通過的路口；near、close 是放大程度
   const S = r.steps, turns = S.turns ||= S.filter((s, i) => i > 0 && turning(s.maneuver)); let k = turns.findIndex(s => s.at > at); if (k < 0) k = turns.length;
-  const last = turns[k - 1], next = turns[k], hold = last && (isRamp(last.maneuver) ? 80 : 34), gone = last ? at - last.at : 1e9, gap = next ? next.at - at : 1e9, fast = Math.max(1, Math.min(2.4, v / 13)), part = (g, a, b) => Math.max(0, Math.min(1, (a - g) / (a - b)));
-  if (gone < hold && gap > 45) return { st: last, gap: -gone, near: 1, close: isRamp(last.maneuver) ? .45 : 1, passed: true };
-  return { st: next, gap, near: part(gap, 200 * fast, 95 * fast), close: next ? part(gap, 85 * fast, 32 * fast) * (isRamp(next.maneuver) ? .45 : 1) : 0, passed: false };
+  const last = turns[k - 1], next = turns[k], hold = last && (isRamp(last.maneuver) ? 80 : 34), gone = last ? at - last.at : 1e9, gap = next ? next.at - at : 1e9, fast = Math.max(1, Math.min(1.6, v / 13)), part = (g, a, b) => Math.max(0, Math.min(1, (a - g) / (a - b)));
+  if (gone < hold && gap > 45) return { st: last, gap: -gone, near: 1, close: isRamp(last.maneuver) ? .7 : 1, passed: true };
+  return { st: next, gap, near: part(gap, 125 * fast, 50 * fast), close: next ? part(gap, 130 * fast, 4) ** 1.15 * (isRamp(next.maneuver) ? .7 : 1) : 0, passed: false };
 }
 let laneT = 0;
 function laneOn() { return !!nav && nav.follow && !nav.north && mode !== 'foot' && mode !== 'bike'; }
@@ -1539,15 +1588,15 @@ function paintLane(now, at, free) {
   fill(C.green, () => w.green.forEach(add));
   const hitR = (fn, c) => fill(c, () => { for (const d of w.roads) if (!d.top && fn(d)) strip(d.l, d.w); });
   hitR(() => true, C.road); fill(C.road, () => w.fills.forEach(add));
-  const ontop = w.S.find(s => s.at > at)?.top, bridges = (al) => { if (!w.roads.some(d => d.top)) return; g.globalAlpha = al; fill(dark ? '#8fa0c0' : '#7287a8', () => { for (const d of w.roads) if (d.top) strip(d.l, d.w + 1.7); }); fill(dark ? '#33425f' : '#1a2848', () => { for (const d of w.roads) if (d.top) strip(d.l, d.w); w.topFills.forEach(add); }); g.globalAlpha = 1; };
+  const ontop = w.S.find(s => s.at > at)?.top, bridges = (al) => { if (!w.roads.some(d => d.top)) return; g.globalAlpha = al; fill(dark ? '#9aa8a2' : '#8a8373', () => { for (const d of w.roads) if (d.top) strip(d.l, d.w + 1.7); }); fill(dark ? '#111413' : '#141617', () => { for (const d of w.roads) if (d.top) strip(d.l, d.w); w.topFills.forEach(add); }); g.globalAlpha = 1; };
   bridges(1);
   // 路線：可行駛路面、建議車道
   const lo = at - 60, hi = at + 390; if (w.S.some(s => !s.got)) fill(C.road, () => band(w.left, w.right, lo, hi));
   const tr = r.traffic?.length ? r.traffic.filter(t => t[1] > lo && t[0] < hi) : [[lo, hi, 0]];
-  for (const [a, b, lv] of tr) { g.globalAlpha = .5; fill(lv > 1 ? LV[lv] || LV[5] : lv ? '#00a86f' : '#1f66dd', () => band(w.left, w.right, Math.max(a, lo), Math.min(b, hi))); g.globalAlpha = 1; }
+  for (const [a, b, lv] of tr) { g.globalAlpha = lv > 1 ? .4 : .2; fill(lv > 1 ? LV[lv] || LV[5] : lv ? '#00a86f' : '#8450f2', () => band(w.left, w.right, Math.max(a, lo), Math.min(b, hi))); g.globalAlpha = 1; }
   fill(C.mark, () => { w.white.forEach(add); w.lane.forEach(add); }); fill(C.mid, () => w.yellow.forEach(add));
-  for (const [a, b, lv] of tr) fill(lv > 1 ? LV[lv] || LV[5] : lv ? '#10c479' : '#3f86ff', () => band(w.sl, w.sr, Math.max(a, lo), Math.min(b, hi)));
-  if (w.houses.length) { houses(g, P, w, { at, look: hh, back: B, limX }); g.globalAlpha = .6; for (const [a, b, lv] of tr) fill(lv > 1 ? LV[lv] || LV[5] : lv ? '#10c479' : '#3f86ff', () => band(w.sl, w.sr, Math.max(a, lo), Math.min(b, hi))); g.globalAlpha = 1; }   // 樓房不遮住路線
+  for (const [a, b, lv] of tr) fill(lv > 1 ? LV[lv] || LV[5] : lv ? '#10c479' : '#8450f2', () => band(w.sl, w.sr, Math.max(a, lo), Math.min(b, hi)));
+  if (w.houses.length) { houses(g, P, w, { at, look: hh, back: B, limX }); g.globalAlpha = .6; for (const [a, b, lv] of tr) fill(lv > 1 ? LV[lv] || LV[5] : lv ? '#10c479' : '#8450f2', () => band(w.sl, w.sr, Math.max(a, lo), Math.min(b, hi))); g.globalAlpha = 1; }   // 樓房不遮住路線
   const mine = jn.st && jn.gap < 130 ? w.opp.filter(o => o.step === jn.st) : [], sideFade = Math.max(0, Math.min(1, q * 1.4 - .2));
   if (mine.length && sideFade) { g.globalAlpha = .62 * sideFade; fill('#d8342b', () => mine.forEach(o => add(o.pts))); g.globalAlpha = 1; }
   // 地面車道箭頭：只有路線資料真的有車道資訊才畫
@@ -1572,7 +1621,7 @@ function paintLane(now, at, free) {
     if (line.length > 3) {
       const tip = line.at(-1), bk = line.at(-3), L = hyp(bk, tip) || 1, u = [(tip[0] - bk[0]) / L, (tip[1] - bk[1]) / L], nn = [u[1], -u[0]], hw = 1.15;
       const sh = x => { add([[tip[0] - nn[0] * (2.7 + x) - u[0] * x, tip[1] - nn[1] * (2.5 + x) - u[1] * x], [tip[0] + u[0] * (5 + x * 1.7), tip[1] + u[1] * (5 + x * 1.7)], [tip[0] + nn[0] * (2.5 + x) - u[0] * x, tip[1] + nn[1] * (2.5 + x) - u[1] * x]]); };
-      const s0 = P(line[0][0], line[0][1]), s1 = P(tip[0], tip[1]), body = g.createLinearGradient(s0[0], s0[1], s1[0], s1[1]); body.addColorStop(0, '#ffffff22'); body.addColorStop(.3, '#ffffffe8'); body.addColorStop(1, '#ffffff'); const rim = g.createLinearGradient(s0[0], s0[1], s1[0], s1[1]); rim.addColorStop(0, '#19a7ff00'); rim.addColorStop(.3, '#19a7ff'); rim.addColorStop(1, '#19a7ff');
+      const s0 = P(line[0][0], line[0][1]), s1 = P(tip[0], tip[1]), body = g.createLinearGradient(s0[0], s0[1], s1[0], s1[1]); body.addColorStop(0, '#ffd40022'); body.addColorStop(.3, '#ffd400e8'); body.addColorStop(1, '#ffd400'); const rim = g.createLinearGradient(s0[0], s0[1], s1[0], s1[1]); rim.addColorStop(0, '#08090a00'); rim.addColorStop(.3, '#08090a'); rim.addColorStop(1, '#08090a');
       fill(rim, () => { strip(line, (hw + .45) * 2); sh(.55); }); fill(body, () => { strip(line, hw * 2); sh(0); });
     }
   }
@@ -1585,7 +1634,7 @@ function paintLane(now, at, free) {
     if (n.road && (n.name === here || onRd[n.name] >= 1) || boxes.length > 22) continue; const s = P(...n.p); if (s[2] < 30 || s[2] > 210 || s[1] < top || s[1] > H - 130 || s[0] < 30 || s[0] > W - 30) continue;
     const fs = n.road ? 14 : 13; g.font = `600 ${fs}px -apple-system,"PingFang TC","Noto Sans TC",sans-serif`; const t = n.name.length > 11 ? n.name.slice(0, 10) + '…' : n.name, hw = g.measureText(t).width / 2 + 5, b = [s[0] - hw, s[1] - 11, s[0] + hw, s[1] + 11]; if (b[0] < 2 || b[2] > W - 2 || boxes.some(o => o[0] < b[2] && o[2] > b[0] && o[1] < b[3] && o[3] > b[1])) continue;
     if (!n.road && w.mid.some(m => m[2] > at && m[2] < at + 200 && hyp(m, n.p) < 11)) continue;
-    boxes.push(b); if (n.road) { onRd[n.name] = (onRd[n.name] || 0) + 1; g.fillStyle = '#1b2a4bd9'; blob(g, ...[b[0], b[1], b[2] - b[0], 22, 6]); g.fill(); g.fillStyle = C.name; g.fillText(t, s[0], s[1]); } else { g.lineWidth = 3; g.strokeStyle = C.halo; g.strokeText(t, s[0], s[1]); g.fillStyle = C.text; g.fillText(t, s[0], s[1]); }
+    boxes.push(b); if (n.road) { onRd[n.name] = (onRd[n.name] || 0) + 1; g.fillStyle = '#00573af0'; blob(g, ...[b[0], b[1], b[2] - b[0], 22, 3]); g.fill(); g.fillStyle = C.name; g.fillText(t, s[0], s[1]); } else { g.lineWidth = 3; g.strokeStyle = C.halo; g.strokeText(t, s[0], s[1]); g.fillStyle = C.text; g.fillText(t, s[0], s[1]); }
   }
   // 不能走的車道打叉
   if (st && lanes?.length > 1 && gap < 120 && gap > 8) { const s = w.S.reduce((b, s) => Math.abs(s.at - st.at + 13) < Math.abs(b.at - st.at + 13) ? s : b); lanes.forEach((l, i) => { if (l.valid) return; const x = s.L + (s.R - s.L) * (i + .5) / lanes.length, c = P(s.p[0] + Math.cos(s.h * RAD) * x, s.p[1] - Math.sin(s.h * RAD) * x, .6); if (c[2] < NEAR) return; const e = Math.max(7, Math.min(17, F / c[2] * 1.05)); g.lineCap = 'butt'; for (const [lw, col] of [[e * .62, '#ffffff'], [e * .42, '#f0322b']]) { g.lineWidth = lw; g.strokeStyle = col; g.beginPath(); g.moveTo(c[0] - e, c[1] - e * .8); g.lineTo(c[0] + e, c[1] + e * .8); g.moveTo(c[0] + e, c[1] - e * .8); g.lineTo(c[0] - e, c[1] + e * .8); g.stroke(); } }); }
@@ -1598,7 +1647,7 @@ function paintLane(now, at, free) {
   if (mine.length && sideFade > .3) { const o = mine.reduce((b, o) => Math.abs(o.at - jn.st.at - 27) < Math.abs(b.at - jn.st.at - 27) ? o : b); put(o.p, s => { const e = Math.max(.75, Math.min(1.25, F / s[2] * .075)), y = s[1] - 14 * e; g.globalAlpha = sideFade; g.fillStyle = '#fff'; g.beginPath(); g.arc(s[0], y, 16 * e, 0, 7); g.fill(); g.fillStyle = '#d8342b'; g.beginPath(); g.arc(s[0], y, 13.5 * e, 0, 7); g.fill(); g.fillStyle = '#fff'; g.fillRect(s[0] - 9 * e, y - 2.8 * e, 18 * e, 5.6 * e); g.font = `800 ${13 * e}px -apple-system,"PingFang TC",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 4; g.strokeStyle = '#d8342b'; g.strokeText('對向', s[0], y + 25 * e); g.fillText('對向', s[0], y + 25 * e); g.globalAlpha = 1; }); }
   const other = []; for (const p of w.sig) { if (used.some(u => hyp(u, p) < 42) || other.some(u => hyp(u, p) < 30) || w.mid.some(m => hyp(m, p) < 30)) continue; other.push(p); put(p, lamp(false)); }
   // 藍色轉向牌
-  for (const s of r.steps.filter((s, i) => i > 0 && s.at > at + 18 && s.at < at + 330 && turning(s.maneuver)).slice(0, 2)) { const c = poseAt(w, s.at); put(c.p, sp => { const e = Math.max(.62, Math.min(1, F / sp[2] * .1)), sd = sideOf(s.maneuver) || 1, x = sp[0] - sd * 44 * e, y = sp[1] - 62 * e, a = arrow2D(s.maneuver); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(x + sd * 6 * e, y + 18 * e); g.lineTo(sp[0], sp[1]); g.lineTo(x + sd * 20 * e, y + 4 * e); g.fill(); blob(g, x - 22 * e, y - 22 * e, 44 * e, 44 * e, 10 * e); g.fill(); g.fillStyle = '#1d6bf3'; blob(g, x - 19.5 * e, y - 19.5 * e, 39 * e, 39 * e, 8 * e); g.fill(); g.save(); g.translate(x, y); g.scale(.55 * e * (a.flip ? -1 : 1), .55 * e); g.translate(-30, -30); g.strokeStyle = '#fff'; g.lineWidth = 8; g.lineCap = 'round'; g.stroke(a.p); g.restore(); }); }
+  for (const s of r.steps.filter((s, i) => i > 0 && s.at > at + 18 && s.at < at + 330 && turning(s.maneuver)).slice(0, 2)) { const c = poseAt(w, s.at); put(c.p, sp => { const e = Math.max(.62, Math.min(1, F / sp[2] * .1)), sd = sideOf(s.maneuver) || 1, x = sp[0] - sd * 44 * e, y = sp[1] - 62 * e, a = arrow2D(s.maneuver); g.strokeStyle = '#8b918e'; g.lineWidth = 4 * e; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y + 20 * e); g.lineTo(sp[0], sp[1]); g.stroke(); g.save(); g.translate(x, y); g.rotate(Math.PI / 4); for (const [h, c] of [[23, '#ffffff'], [21.5, '#111111'], [19, '#ffd400']]) { g.fillStyle = c; blob(g, -h * e, -h * e, h * 2 * e, h * 2 * e, 5 * e); g.fill(); } g.restore(); g.save(); g.translate(x, y); g.scale(.55 * e * (a.flip ? -1 : 1), .55 * e); g.translate(-30, -30); g.strokeStyle = '#111'; g.lineWidth = 8.5; g.lineCap = 'round'; g.stroke(a.p); g.restore(); }); }
   if (r.total - at < 300) put(w.loc(r.line.at(-1)), s => { const e = Math.max(.6, Math.min(1.1, F / s[2] * .09)); g.fillStyle = '#e5281d'; g.beginPath(); g.arc(s[0], s[1] - 34 * e, 17 * e, Math.PI * .85, Math.PI * .15); g.lineTo(s[0], s[1]); g.fill(); g.fillStyle = '#fff'; g.font = `800 ${16 * e}px -apple-system,sans-serif`; g.fillText('終', s[0], s[1] - 33 * e); });
   up.sort((a, b) => b.s[2] - a.s[2]).forEach(u => u.fn(u.s));
   paintRider(g, P, pose, F, hh);
@@ -1609,9 +1658,7 @@ function paintRider(g, P, pose, F, view) {
   const s0 = Math.sin(pose.h * RAD), k0 = Math.cos(pose.h * RAD), c = pose.p, E = (x, y, z = 0) => P(c[0] + k0 * x + s0 * y, c[1] - s0 * x + k0 * y, z), R = 5.4;
   const ringPts = r => [...Array(40)].map((_, i) => P(c[0] + Math.sin(i * Math.PI / 20) * r, c[1] + Math.cos(i * Math.PI / 20) * r));
   const path = pts => { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); };
-  path(ringPts(R)); g.fillStyle = '#2f9bff2e'; g.fill(); g.strokeStyle = '#6cc4ffcc'; g.lineWidth = 2; g.stroke();
-  g.font = '800 15px -apple-system,"PingFang TC",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  for (const [t, a] of [['北', 0], ['東', 90], ['南', 180], ['西', 270]]) { const p = P(c[0] + Math.sin(a * RAD) * R * 1.12, c[1] + Math.cos(a * RAD) * R * 1.12); g.lineWidth = 3.5; g.strokeStyle = '#fff'; g.strokeText(t, p[0], p[1]); g.fillStyle = t === '北' ? '#e5281d' : '#1b2a4b'; g.fillText(t, p[0], p[1]); }
+  const beam = g.createRadialGradient(...E(0, 0).slice(0, 2), 4, ...E(0, 0).slice(0, 2), 120); beam.addColorStop(0, '#fff6c8b0'); beam.addColorStop(1, '#fff6c800'); path([E(-.7, 1.5), E(-3.2, 11), E(3.2, 11), E(.7, 1.5)]); g.fillStyle = beam; g.fill();
   const at = E(0, 0), moto = mode === 'moto', turn = Math.round((((pose.h * RAD - view) / RAD % 360 + 540) % 360 - 180) / 4) * 4, size = Math.max(96, Math.min(138, F / at[2] * 10)), pic = riderPic(moto, turn);
   g.drawImage(pic, at[0] - size / 2, at[1] - size * .56, size, size);
 }
@@ -1637,10 +1684,10 @@ function riderPic(moto, deg) {   // 從車後上方看的立體車身，依相�
     } else {
       for (const x of [-.86, .86]) { wheel(x, 1.42, .34, .12); wheel(x, -1.38, .34, .12); }
       const body = [[-2.3, .78, .34, .86], [-2.24, .9, .27, .98], [-1.9, .95, .24, 1.04], [-1.2, .97, .22, 1.02], [0, .97, .22, .98], [1, .96, .22, .95], [1.6, .94, .24, .87], [2.05, .88, .28, .74], [2.28, .72, .36, .58]];
-      loft(body.map(b => ring(...b, 4)), () => [240, 244, 250]); loft([ring(-2.3, .78, .34, .86, 4), ring(-2.31, .01, .58, .62, 4)], () => [226, 232, 241]);
+      loft(body.map(b => ring(...b, 4)), () => [255, 138, 31]); loft([ring(-2.3, .78, .34, .86, 4), ring(-2.31, .01, .58, .62, 4)], () => [244, 122, 20]);
       const cab = [[-1.95, .74, .98, 1.03], [-1.35, .74, .98, 1.3], [-.75, .73, .96, 1.47], [-.1, .73, .95, 1.5], [.35, .73, .95, 1.42], [1.12, .76, .93, .98]]; const R2 = cab.map(b => ring(...b, 2.9));
-      loft(R2, (i, j) => (i === 3 || i === 4) && j > 3 && j < 10 ? [238, 243, 250] : [44, 58, 86]);
-      for (const x of [-1, 1]) { face([[x * .86, -2.27, .8], [x * .86, -2.27, .9], [x * .28, -2.335, .9], [x * .28, -2.335, .82]], [236, 38, 30], 1); ball(x * 1.05, .78, 1.0, .12, [236, 240, 247], .7); }
+      loft(R2, (i, j) => (i === 3 || i === 4) && j > 3 && j < 10 ? [255, 150, 48] : [30, 34, 38]);
+      for (const x of [-1, 1]) { face([[x * .86, -2.27, .8], [x * .86, -2.27, .9], [x * .28, -2.335, .9], [x * .28, -2.335, .82]], [236, 38, 30], 1); ball(x * 1.05, .78, 1.0, .12, [255, 138, 31], .7); }
       face([[-.28, -2.335, .83], [-.28, -2.335, .88], [.28, -2.335, .88], [.28, -2.335, .83]], [255, 92, 80], 1); face([[-.27, -2.34, .52], [-.27, -2.34, .68], [.27, -2.34, .68], [.27, -2.34, .52]], [255, 255, 255], 1); face([[-.72, -2.3, .3], [-.78, -2.3, .42], [.78, -2.3, .42], [.72, -2.3, .3]], [52, 60, 76], 1);
     }
     faces.sort((p, q) => q.d - p.d).forEach(f => { g.beginPath(); f.v.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.fillStyle = g.strokeStyle = f.c; g.lineWidth = .8; g.fill(); g.stroke(); });
@@ -2028,13 +2075,13 @@ function carAlerts(s, speed) {
 function beamMarks() {
   if (!nav) return; const r = nav.r, b = $('beam'), pct = a => (a / r.total * 100).toFixed(2) + '%';
   const seg = r.traffic?.length ? r.traffic : [[0, r.total, 0]];
-  b.style.background = 'linear-gradient(to top,' + seg.map(([a, z, v]) => `${LV[v] || LV[5]} ${pct(a)},${LV[v] || LV[5]} ${pct(z)}`).join(',') + ')';
+  b.style.background = 'linear-gradient(to right,' + seg.map(([a, z, v]) => `${LV[v] || LV[5]} ${pct(a)},${LV[v] || LV[5]} ${pct(z)}`).join(',') + ')';
   const marks = []; let prev = -1e9;
-  for (const h of r.hazards || []) if ('csxr'.includes(h.kind) && h.at - prev > r.total * .07) { prev = h.at; const m = el('s'); m.style.bottom = pct(h.at); m.style.backgroundImage = `url(${urlOf(h.kind)})`; marks.push(m); }
-  const car = el('u'); car.innerHTML = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#1467e8" stroke="#fff" stroke-width="2"/><path d="M12 5 17 17 12 14.500 7 17Z" fill="#fff"/></svg>';
+  for (const h of r.hazards || []) if ('csxr'.includes(h.kind) && h.at - prev > r.total * .07) { prev = h.at; const m = el('s'); m.style.left = pct(h.at); m.style.backgroundImage = `url(${urlOf(h.kind)})`; marks.push(m); }
+  const car = el('u'); car.innerHTML = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.500" fill="#ff8a1f" stroke="#0b0c0e" stroke-width="2"/><path d="M19 12 7.500 17 10 12 7.500 7Z" fill="#0b0c0e"/></svg>';
   b.replaceChildren(el('i'), ...marks, car); beamAt(nav.at);
 }
-function beamAt(at) { const b = $('beam'), p = at / nav.r.total * 100 + '%'; if (!b.firstChild) return; b.firstChild.style.height = p; b.lastChild.style.bottom = p; }
+function beamAt(at) { const b = $('beam'), p = at / nav.r.total * 100 + '%'; if (!b.firstChild) return; b.firstChild.style.width = p; b.lastChild.style.left = p; }
 /* 地圖上的轉彎箭頭 */
 function guideArrow(k) {
   const n = nav; if (!ready || n.arrowK === k && n.arrowMap === styleNo) return; n.arrowK = k; n.arrowMap = styleNo;
@@ -2065,7 +2112,7 @@ function animate(now) {
   if (!n.follow || n.hold) { cam = null; return; }   // 手指按著時先停鏡頭，才拖得動地圖
   if (lane) { if (now - (n.synced || 0) < 900 || n.syncP && meters(n.syncP, p) < 45) return; n.synced = now; n.syncP = p; }   // 底圖只需偶爾跟上，供載入前方圖磚
   const st = r.steps.find((x, i) => i > 0 && x.at > (n.shown ?? 0)), gap = st ? st.at - (n.shown ?? 0) : 999, big = false, jn = junction(r, n.shown ?? 0, 10);
-  const want = { b: n.north ? 0 : n.face, z: (mode === 'foot' ? 18 : gap < 600 || jn.passed ? 17.5 : 17) + jn.near * .5 + jn.close * .7, t: n.north ? 0 : 66, y: n.north ? 0 : Math.min(innerHeight * .5, innerHeight * (big ? .46 : .32)) };
+  const want = { b: n.north ? 0 : n.face, z: (mode === 'foot' ? 18 : gap < 600 || jn.passed ? 17.5 : 17) + jn.near * .4 + jn.close * 1.3, t: n.north ? 0 : 66, y: n.north ? 0 : Math.min(innerHeight * .5, innerHeight * (big ? .46 : .32)) };
   if (lane) { cam = null; map.jumpTo({ center: p, bearing: n.face, pitch: 50, zoom: 16.2, padding: { top: innerHeight * .3, bottom: 0, left: 0, right: 0 } }); return; }
   cam ||= { b: map.getBearing(), z: map.getZoom(), t: map.getPitch(), y: 0 };
   cam.b += (((want.b - cam.b + 540) % 360 + 360) % 360 - 180) * .1; for (const q of ['z', 't', 'y']) cam[q] = ease(cam[q], want[q], .05);
