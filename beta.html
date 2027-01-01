@@ -470,7 +470,7 @@ const TURN = { left: '左轉', right: '右轉', 'slight left': '靠左前方行�
 function say(step) {
   const m = step.maneuver, mod = m.modifier || 'straight', road = step.name || step.ref || '';
   const side = mod.includes('left') ? '靠左' : mod.includes('right') ? '靠右' : '直行';
-  const into = road ? '，進入' + road : '';
+  const into = (step.fwy ? '，往' + fwyText(step) : '') + (road ? '，進入' + road : '');
   switch (m.type) {
     case 'depart': return road ? '沿' + road + '出發' : '出發';
     case 'arrive': return (step.stop ? '抵達經過點' : '抵達目的地') + (mod.includes('left') ? '，在左側' : mod.includes('right') ? '，在右側' : '');
@@ -672,7 +672,7 @@ map.on('style.load', () => {
   }
   top = layers[layers.reduce((n, l, i) => l.type === 'symbol' ? n : i, -1) + 1]?.id;   // 放在所有道路之上、文字之下
   const cap = { 'line-cap': 'round', 'line-join': 'round' }, geo = id => map.addSource(id, { type: 'geojson', data: EMPTY });
-  ['alts', 'route', 'done', 'traffic', 'hazards', 'zebra', 'turn', 'bridge'].forEach(geo);
+  ['alts', 'route', 'done', 'traffic', 'hazards', 'zebra', 'turn', 'bridge', 'rampsign'].forEach(geo);
   // 導航時改畫成有人行道、柏油路面和車道線的馬路
   clutter = layers.filter(l => l.type === 'symbol' && ['poi', 'transportation'].includes(l['source-layer'])).map(l => l.id);
   const b3 = layers.find(l => l.type === 'fill-extrusion')?.id || top;
@@ -704,6 +704,7 @@ map.on('style.load', () => {
   const flat = { 'icon-rotation-alignment': 'map', 'icon-pitch-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true };
   map.addLayer({ id: 'zebra', type: 'symbol', source: 'zebra', minzoom: 16, layout: { ...flat, visibility: nav ? 'visible' : 'none', 'icon-image': 'zebra', 'icon-rotate': ['get', 'dir'], 'icon-size': ['interpolate', ['exponential', 2], ['zoom'], 16, .36, 19, 2.900] } }, 'alts');
   map.addLayer({ id: 'chev', type: 'symbol', source: 'route', minzoom: 14, layout: { ...flat, 'symbol-placement': 'line', 'symbol-spacing': 60, 'icon-image': 'chev', 'icon-size': ['interpolate', ['linear'], ['zoom'], 14, .6, 18, 1.200] } }, b3);
+  map.addLayer({ id: 'rampsign', type: 'symbol', source: 'rampsign', minzoom: 13.5, layout: { 'icon-image': ['get', 'id'], 'icon-padding': 4, 'symbol-sort-key': ['get', 'k'], 'icon-size': ['interpolate', ['linear'], ['zoom'], 13.5, .7, 17, 1], 'icon-anchor': ['case', ['==', ['get', 'k'], 0], 'left', 'right'], 'icon-offset': ['case', ['==', ['get', 'k'], 0], ['literal', [26, 0]], ['literal', [-26, 0]]] } });
   map.addLayer({ id: 'turn-case', type: 'line', source: 'turn', layout: cap, paint: { 'line-color': '#08090a', 'line-width': rw(9) } }, b3);
   map.addLayer({ id: 'turn', type: 'line', source: 'turn', layout: cap, paint: { 'line-color': '#ffd400', 'line-width': rw(6.500) } }, b3);
   map.addLayer({ id: 'turn-tip', type: 'symbol', source: 'turn', filter: ['==', ['geometry-type'], 'Point'], layout: { ...flat, 'icon-image': 'tip', 'icon-rotate': ['get', 'dir'], 'icon-size': ['interpolate', ['linear'], ['zoom'], 15, .6, 18, 1.100] } });
@@ -732,7 +733,7 @@ function drawRoutes() {
   const r = routes[pick];
   const tr = r?.traffic?.length ? r.traffic : r ? [[0, r.total, 0]] : [];
   map.getSource('route').setData({ type: 'FeatureCollection', features: tr.map(([a, b, lv]) => ({ ...line(tr.length > 1 ? cut(r, a, b) : r.line), properties: { lv } })) });
-  map.getSource('done').setData(EMPTY); bridge2D(r);
+  map.getSource('done').setData(EMPTY); bridge2D(r); ramp2D(r);
   map.getSource('zebra').setData({ type: 'FeatureCollection', features: (r?.zebra || []).map(z => ({ type: 'Feature', properties: { dir: z.dir }, geometry: { type: 'Point', coordinates: z.p } })) });
   map.getSource('hazards').setData({ type: 'FeatureCollection', features: (r?.hazards || []).filter(h => h.kind !== 'tunnel').map(h => {
     const id = h.kind + (h.limit || ''); addPic(id, sign(h.kind, h.limit)); return { type: 'Feature', properties: { img: id, rank: h.kind === 'sig' ? 2 : 1 }, geometry: { type: 'Point', coordinates: h.p } }; }) });
@@ -1074,7 +1075,7 @@ function openAbout() {
   searchReq++; show('go', false); $('list').dataset.v = '';
   const a = (t, u) => { const x = el('a', '', t); x.href = u; x.target = '_blank'; x.rel = 'noopener'; return x; }, item = (t, ...k) => { const d = el('div', 'src'); d.append(el('b', '', t), ...k); return d; }, s = t => el('small', '', t);
   const odbl = ['ODbL 授權', 'https://www.openstreetmap.org/copyright'], ogdl = ['政府資料開放授權條款', 'https://data.gov.tw/license'], by = ['CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'];
-  $('list').replaceChildren(el('p', '', '使用前請注意'), s('這是個人製作的免費試用網頁，不是政府或任何地圖公司的官方服務，也沒有獲得它們背書。路線、速限、測速、紅綠燈、車道與路況可能有誤或過時。畫面上的中央線、邊線和護欄是依道路等級與車道數推估，橋的外型是示意，不能當成能否跨越或迴轉的依據。請以現場標誌、號誌和交通法規為準，行車中請勿操作手機。'),
+  $('list').replaceChildren(el('p', '', '使用前請注意'), s('這是個人製作的免費試用網頁，不是政府或任何地圖公司的官方服務，也沒有獲得它們背書。路線、速限、測速、紅綠燈、車道與路況可能有誤或過時。畫面上的中央線、邊線和護欄是依道路等級與車道數推估，橋的外型和國道跨越處的高度是示意，不能當成能否跨越或迴轉的依據。匝道的北上、南下是依開放街圖的道路走向推算，請以現場標誌為準。請以現場標誌、號誌和交通法規為準，行車中請勿操作手機。'),
     el('p', '', '位置與隱私'), s('這個網頁不會把你的位置和車速存到伺服器。查詢別人回報的路況時，會送出附近約 2 公里的方格編號，不會儲存。紅綠燈倒數要你同意才會開啟，車速只在手機裡判斷，不會傳出去。語音輸入由瀏覽器的語音辨識服務處理，本網頁不錄音。「軌跡與去過的地方」預設關閉，開啟後也只存在這台手機。規劃路線和搜尋時，起點、終點、經過點與搜尋文字會傳給下列路線與搜尋服務。天氣資料是整份下載到手機再比對，不會送出你的位置。最近搜尋、喜愛項目與金鑰只存在這台裝置的瀏覽器。開啟「光線感應」時會使用後鏡頭，只在手機內計算亮度，影像不儲存也不上傳，也不收聲音。分享連結裡只有你選的地點；「用我的位置」當起點時不會附上你的位置。'), ...(shareUrl ? [s('共用回報：你同意後，才會把紅綠燈的路口、方向、燈色與時間，或事故的種類與地點，連同一組隨機代碼傳到本站的 Cloudflare 資料庫。不含姓名、起訖點與軌跡。紅綠燈紀錄保留 30 天，事故過期一天後刪除。回報內容未經查證。'), row(shareSay === 'yes' ? '✓ 已同意分享回報，點一下關閉' : '目前不分享回報，點一下開啟', '', () => { shareSay = shareSay === 'yes' ? 'no' : 'yes'; try { localStorage.setItem('nav-share', shareSay); } catch {} openAbout(); })] : [s('紅綠燈的按鈕紀錄只存在這台手機。')]), s('AI 規劃（選用）：同意並填入自己的 Google 金鑰後，你寫的那句話會直接傳給 Google Gemini，不經過本站，也不附上你的位置。免費金鑰的內容，Google 會用來改進產品，也可能有真人查看。'), s('網頁版本 ' + VER + (BETA ? '（測試版）' : '') + '。有新版本時會跳出提示，不會自己重新整理。'),
     el('p', '', '資料來源與授權'),
     row('重新看一次使用前說明', '可以改變是否使用定位', () => notice('start', () => useMe())),
@@ -1593,7 +1594,7 @@ async function loadHazards(r) {
   try {
     const pts = []; for (let a = 0; a < r.total; a += 700) pts.push(pointAt(r.line, r.cum, a)); pts.push(r.line.at(-1));
     const data = await packsFor('road', cellsAlong(pts, .0035));
-    highRuns(r, data); markUp(r); bridgesOf(r); r.osm = []; r.zebra = []; const ways = new Map(), put = (k, w) => { ways.has(k) ? ways.get(k).push(w) : ways.set(k, [w]); }, cell = p => Math.floor(p[0] * 500) + ',' + Math.floor(p[1] * 500);
+    highRuns(r, data); markUp(r); bridgesOf(r); rampsOf(r); r.osm = []; r.zebra = []; const ways = new Map(), put = (k, w) => { ways.has(k) ? ways.get(k).push(w) : ways.set(k, [w]); }, cell = p => Math.floor(p[0] * 500) + ',' + Math.floor(p[1] * 500);
     for (const [k, d] of data) {
       for (let i = 0; i < (d.s?.length || 0); i += 2) { const p = unpack(k, d.s[i], d.s[i + 1]), s = onRoute(r, p, 24); if (s) r.osm.push({ kind: 'sig', osm: true, at: s.at, p, limit: 0 }); }
       for (let i = 0; i < (d.z?.length || 0); i += 3) {
@@ -1693,7 +1694,7 @@ function pace(now) {   // 畫面變慢就降低解析度
   const d = now - prev; prev = now; if (d <= 0 || d > 400 || nav.choosing) return; slow = slow * .95 + (d > 26) * .05; fast = slow < .05 ? fast + 1 : 0; if (slow > .5 && dprMax > 1) { dprMax = Math.max(1, dprMax - .34); slow = .1; } else if (fast > 1500 && dprMax < 2 && !ups) { ups++; dprMax = Math.min(2, dprMax + .34); fast = 0; }
 }
 function work(r, at, now) {   // 先在背景算好前方的路面，算完才換上
-  if (!job && ready) { const v = (nav.sim ? (nav.v || 0) * nav.rate : 0), far = world && Math.abs(at - world.at) > 95; if (!world || world.r !== r || far || world.style !== styleNo || world.stale && now - world.born > 1500) job = { r, gen: worldParts(r, Math.min(r.total, at + Math.min(70, v * .8))) }; }
+  if (!job && ready) { const v = (nav.sim ? (nav.v || 0) * nav.rate : 0), mid = at + Math.min(70, v * .8) + ((laneView.off || 0) > 60 ? Math.min(190, laneView.off * .75) : 0), far = world && Math.abs(mid - world.at) > 110; if (!world || world.r !== r || far || world.style !== styleNo || world.stale && now - world.born > 1500) job = { r, gen: worldParts(r, Math.min(r.total, mid), at) }; }
   if (!job) return; if (job.r !== r) { job = null; return; }
   const end = performance.now() + (world?.r === r ? 4 : 14); try { do { const q = job.gen.next(); if (q.done) { world = q.value; job = null; return; } } while (performance.now() < end); } catch (e) { console.warn('world', e); job = null; if (world) { world.stale = false; world.at = at; } }
 }
@@ -1719,7 +1720,7 @@ function* liftRoads(w, tick) {
     for (const d of T) { for (let i = 1; i < d.l.length; i++) low(d, i, d.far[i - 1] + d.cum[i] - d.cum[i - 1]); for (let i = d.l.length - 2; i >= 0; i--) low(d, i, d.far[i + 1] + d.cum[i + 1] - d.cum[i]); }
     for (const [a, i, b, j, x] of links) { low(a, i, b.far[j] + x); low(b, j, a.far[i] + x); }
   }
-  for (const d of T) { const top = 12 + Math.min(1, d.lay - 1) * 6; d.z = d.far.map(v => { const t = Math.min(1, v * .105 / top); return top * t * t * (3 - 2 * t); }); }
+  for (const d of T) { const top = d.bank ? 9.5 : 12 + Math.min(1, d.lay - 1) * 6; d.z = d.far.map(v => { const t = Math.min(1, v * .105 / top); return top * t * t * (3 - 2 * t); }); }
   for (const d of T) {   // 畫圖用的點：直的、同高的合併，少畫很多小塊
     const keep = [0]; for (let i = 1; i < d.l.length - 1; i++) { const k = keep.at(-1), flat = Math.abs(d.z[i + 1] - 2 * d.z[i] + d.z[i - 1]) < .08 && Math.abs(d.z[i] - d.z[k] - (d.z[i + 1] - d.z[i])) < .6; if (!flat || turnGap(dirOf(d.l[k], d.l[i]), dirOf(d.l[i], d.l[i + 1])) > 1.5 || d.cum[i + 1] - d.cum[k] > 70) keep.push(i); } keep.push(d.l.length - 1); d.pl = keep.map(i => d.l[i]); d.pz = keep.map(i => d.z[i]);
   }
@@ -1755,7 +1756,7 @@ function forkPic(side, up, other, down) {
   return `<svg viewBox="0 0 200 160" aria-hidden="true"><g${side < 0 ? ' transform="translate(200 0) scale(-1 1)"' : ''}><path d="M70 160L75 104H125L130 160Z" fill="#14161a"/>${not}<path d="M75 160L75 104H125L125 160Z" fill="#14161a"/>${mine}</g>${tag(46, 96, other ? '高架不走' : up ? '平面不走' : '不走', '#c0271b', '#fff')}${tag(154, 122, down ? '下高架' : up ? '上高架' : other ? '走平面' : '走這邊', '#ffd400', '#111')}</svg>`;
 }
 function paintDecks(t, over) {   // over：蓋在路線正上方的高架，畫成半透明
-  const { g, w, lift, P, fill, z0 } = t, list = w.decks.filter(d => !!d.over === over); if (!list.length) return; g.globalAlpha = over ? .26 : 1;
+  const { g, w, lift, P, fill, z0 } = t, list = w.decks.filter(d => over === 2 ? d.cover && !d.over && t.pick(d) : over ? d.over : !d.over && !d.cover); if (!list.length) return; if (over === 2) over = false; g.globalAlpha = over ? .26 : t.alpha || 1;
   const col = dark ? { side: '#5f6a66', wall: '#8f9a95', cap: '#d3dad6', road: '#0b0d0e', pier: '#48534f' } : { side: '#6f6c64', wall: '#a3a198', cap: '#dedcd3', road: '#141618', pier: '#8d8778' };
   const edge = (d, i, k, x) => { const a = d.pl[i - 1], b = d.pl[i], A = d.n2[i - 1], B = d.n2[i]; return [[a[0] + A[0] * k * x, a[1] + A[1] * k * x], [b[0] + B[0] * k * x, b[1] + B[1] * k * x]]; };
   for (const d of list) d.n2 ||= d.pl.map((p, i) => { const h = dirOf(d.pl[Math.max(0, i - 1)], d.pl[Math.min(d.pl.length - 1, i + 1)]) * RAD; return [Math.cos(h), -Math.sin(h)]; });
@@ -1764,9 +1765,11 @@ function paintDecks(t, over) {   // over：蓋在路線正上方的高架，畫�
   for (const lay of [...new Set(list.map(d => d.lay))].sort()) {
     const l = list.filter(d => d.lay === lay);
     if (!over) for (const d of l) { const end = d.cum.at(-1); for (let s = 14; s < end; s += 28) {   // 橋墩
-      const z = zOn(d, s); if (z < 6) continue; let i = 1; while (i < d.l.length - 1 && d.cum[i] < s) i++; const p = mix(d.l[i - 1], d.l[i], (s - d.cum[i - 1]) / ((d.cum[i] - d.cum[i - 1]) || 1)); if (w.S.some(q => !q.z && hyp(q.p, p) < 4.5)) continue; const a = P(p[0], p[1], 0), b = P(p[0], p[1], z - 1.6); if (a[2] < 9 || b[2] < 9 || a[2] > 300) continue;
+      const z = zOn(d, s); if (z < 6 || d.bank && !d.low) continue; let i = 1; while (i < d.l.length - 1 && d.cum[i] < s) i++; const p = mix(d.l[i - 1], d.l[i], (s - d.cum[i - 1]) / ((d.cum[i] - d.cum[i - 1]) || 1)); if (w.S.some(q => !q.z && hyp(q.p, p) < 4.5)) continue; const a = P(p[0], p[1], 0), b = P(p[0], p[1], z - 1.6); if (a[2] < 9 || b[2] < 9 || a[2] > 300) continue;
       const wa = t.F / a[2] * 1.1, wb = t.F / b[2] * 1.5; g.fillStyle = col.pier; g.beginPath(); g.moveTo(a[0] - wa, a[1]); g.lineTo(b[0] - wb, b[1]); g.lineTo(b[0] + wb, b[1]); g.lineTo(a[0] + wa, a[1]); g.fill(); g.fillStyle = '#0002'; g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.lineTo(b[0] + wb, b[1]); g.lineTo(a[0] + wa, a[1]); g.fill(); } }
-    const wall = (c, lo, hi, all) => fill(c, () => each(l, (d, i) => { for (const k of [0, 1]) if (all || d.rail[i - 1][k]) { const [a, b] = edge(d, i, k ? 1 : -1, d.w / 2 + .45), y = d.pz[i - 1], z = d.pz[i]; lift([a, b, b, a], [lo && y < 6 ? 0 : Math.max(0, y + lo), lo && z < 6 ? 0 : Math.max(0, z + lo), z + hi, y + hi]); } }));
+    const wall = (c, lo, hi, all) => fill(c, () => each(l, (d, i) => { for (const k of [0, 1]) if (all || d.rail[i - 1][k]) { const [a, b] = edge(d, i, k ? 1 : -1, d.w / 2 + .45), y = d.pz[i - 1], z = d.pz[i]; const gr = lo && d.bank ? !d.low : 0, lw = d.low ? lo * 1.2 : lo; lift([a, b, b, a], [gr || lo && !d.low && y < 6 ? 0 : Math.max(0, y + lw), gr || lo && !d.low && z < 6 ? 0 : Math.max(0, z + lw), z + hi, y + hi]); } }));
+    for (const d of l) if (d.low) for (const i of [1, d.pl.length - 1]) { const k = i === 1 ? i - 1 : i, [a, b] = edge(d, i, -1, d.w / 2 + .45), [c, e] = edge(d, i, 1, d.w / 2 + .45), A = k ? b : a, B = k ? e : c; fill(dark ? '#2a322f' : '#5b574d', () => lift([A, B, B, A], [0, 0, d.pz[k], d.pz[k]])); }   // 橋台
+    if (l.some(d => d.low)) { const o = col.side; col.side = dark ? '#8d9a94' : '#8f8b80'; col.wall = dark ? '#c3ccc7' : '#c9c5ba'; fill(dark ? '#000a' : '#0007', () => { for (const d of l) if (d.low) for (let i = 1; i < d.pl.length; i++) { const [a, b] = edge(d, i, -1, d.w / 2 + 2), [c, e] = edge(d, i, 1, d.w / 2 + 2); lift([a, b, e, c], 0); } }); }
     wall(col.side, -2.2, 0);
     fill(col.road, () => { each(l, (d, i) => { const [a, b] = edge(d, i, -1, d.w / 2 + .45), [c, e] = edge(d, i, 1, d.w / 2 + .45); lift([a, b, e, c], [d.pz[i - 1], d.pz[i], d.pz[i], d.pz[i - 1]]); }); w.topFills.forEach(p => p.lay === lay && lift(p, p.z)); });
     if (!over) fill(t.C.mark, () => each(l, (d, i) => { for (const k of [0, 1]) if (d.rail[i - 1][k]) { const [a, b] = edge(d, i, k ? 1 : -1, d.w / 2 - .48), [c, e] = edge(d, i, k ? 1 : -1, d.w / 2 - .28), y = d.pz[i - 1] + .02, z = d.pz[i] + .02; lift([a, b, e, c], [y, z, z, y]); } }));
@@ -1796,6 +1799,83 @@ function* islands(w, tick) {   // 沿路每 15 公尺量一次到對向車道的
 }
 /* 橋：名稱、橋型、顏色來自開放資料。沒有登記顏色的一律用淺鋼灰色；拱、桁架、斜張鋼索依橋型畫成示意 */
 let bridgeAll = null, bridgeAsk = null;
+/* ===== 國道匝道：通往哪條國道、哪個方向（由道路資料一路追到匯入主線算出），以及從上方跨過的國道 ===== */
+let rampAll = null, rampAsk = null; const DIRS = { N: '北上', S: '南下', E: '東向', W: '西向', NS: '北上・南下', EW: '東向・西向' };
+function rampsOf(r) {
+  if (r.ramps || mode === 'foot' || mode === 'bike') return; if (!rampAll) { rampAsk ||= fetch('ramps.json').then(q => q.ok ? q.json() : Promise.reject(new Error('HTTP ' + q.status))).then(d => { rampAll = d.r.map(q => ({ ref: q[0], dir: q[1], pts: [2, 4, 6].map(i => [q[i] / 1e5, q[i + 1] / 1e5]) })); const n = nav?.r || routes[pick]; if (n) rampsOf(n); }).catch(() => { setTimeout(() => { rampAsk = null; }, 30000); }); return; }
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const p of r.line) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
+  r.ramps = rampAll.filter(q => { const p = q.pts[0]; return p[0] > x0 - .005 && p[0] < x1 + .005 && p[1] > y0 - .005 && p[1] < y1 + .005; });
+  for (const s of r.steps) { s.fwy = null; if (!/ramp|fork|turn|end of road|new name/.test(s.maneuver.type)) continue;
+    for (const q of r.ramps) { if (meters(q.pts[0], s.maneuver.location || pointAt(r.line, r.cum, s.at)) > 160) continue; const a = q.pts.map(p => onRoute(r, p, 6)); if (a.every(Boolean) && a[2].at > a[0].at && a[0].at > s.at - 25 && a[0].at < s.at + 130 && (!s.fwy || q.dir.length < s.fwy.dir.length)) s.fwy = q; } }
+  if (world) world.stale = true; ramp2D(r);
+}
+function ramp2D(r) {   // 平面地圖上的匝道牌：只標路線會經過的交流道
+  if (!ready || !map.getSource('rampsign')) return; const on = r?.ramps ? r.steps.filter(s => s.fwy) : [], f = [];
+  for (const q of r?.ramps || []) { if (q.dir.length > 1 || !on.some(s => meters(s.fwy.pts[0], q.pts[0]) < 450)) continue; const mine = on.some(s => s.fwy === q), id = 'rs' + q.ref + q.dir + +mine; if (!map.hasImage(id)) addPic(id, pic(84, 32, g => { g.fillStyle = mine ? '#111' : '#fff'; blob(g, 0, 0, 84, 32, 8); g.fill(); g.fillStyle = mine ? '#ffd400' : '#33423c'; blob(g, 2, 2, 80, 28, 7); g.fill(); g.drawImage(plum(q.ref), 4, 2, 28, 28); g.font = '800 17px -apple-system,"PingFang TC","Noto Sans TC",sans-serif'; g.textBaseline = 'middle'; g.fillStyle = mine ? '#111' : '#fff'; g.fillText(DIRS[q.dir], 37, 17); })); f.push({ type: 'Feature', properties: { id, k: mine ? 0 : 1 }, geometry: { type: 'Point', coordinates: mix(q.pts[0], q.pts[1], .35) } }); }
+  map.getSource('rampsign').setData({ type: 'FeatureCollection', features: f });
+}
+const fwyText = s => s?.fwy ? '國道 ' + s.fwy.ref + ' 號' + (s.fwy.dir.length < 2 ? DIRS[s.fwy.dir] : '') : '';
+const plums = new Map();
+function plum(ref) {   // 國道路線編號標誌：梅花形、白底、綠邊、黑字
+  if (!plums.has(ref)) plums.set(ref, pic(44, 44, g => { const five = (R, c) => { g.fillStyle = c; for (let i = 0; i < 5; i++) { const a = (i * 72 - 90) * RAD; g.beginPath(); g.arc(22 + Math.cos(a) * 10.5, 22.6 + Math.sin(a) * 10.5, R, 0, 7); g.fill(); } g.beginPath(); g.arc(22, 22.6, 11, 0, 7); g.fill(); }; five(10.6, '#fff'); five(9.6, '#00704a'); five(7.4, '#fff'); g.fillStyle = '#111'; g.font = `800 ${ref.length > 1 ? 15 : 21}px -apple-system,Arial,"PingFang TC",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ref, 22, 23.6); })); return plums.get(ref);
+}
+/* 國道在平地交流道常是土堤加一小段橋。把橋和前後的路面墊高，才看得出是從上面跨過去 */
+function bankUp(w, r) {
+  const big = d => /motorway|trunk/.test(d.c) && !d.ramp, hw = d => big(d) || d.ramp && /motorway|trunk/.test(d.c), len = l => l.reduce((t, p, i) => i ? t + hyp(l[i - 1], p) : 0, 0), rt = []; for (let a = Math.max(0, w.at - 380); a < Math.min(r.total, w.at + 420); a += 20) rt.push(w.loc(pointAt(r.line, r.cum, a)));
+  const X = (a, b, c, d) => { const q = (b[0] - a[0]) * (d[1] - c[1]) - (b[1] - a[1]) * (d[0] - c[0]); if (Math.abs(q) < 1e-6) return false; const t = ((c[0] - a[0]) * (d[1] - c[1]) - (c[1] - a[1]) * (d[0] - c[0])) / q, u = ((c[0] - a[0]) * (b[1] - a[1]) - (c[1] - a[1]) * (b[0] - a[0])) / q; return t >= 0 && t <= 1 && u >= 0 && u <= 1; };
+  const on = p => w.roads.some(d => big(d) && d.l.some((q, i) => i && Math.abs(q[0] - p[0]) < 900 && footOf(d.l[i - 1], q, p).off < 2)), main = rt.map((p, i) => i ? [p, rt[i - 1]] : 0).filter(x => x && on(x[0]));
+  const low = w.roads.filter(d => d.top && hw(d) && d.lay === 1 && len(d.l) < 220).filter(d => {
+    const A = d.l[0], B = d.l.at(-1), h = dirOf(A, B); if (main.some(([p, q]) => footOf(A, B, p).off < 32 && (g => g < 32 || g > 148)(turnGap(dirOf(q, p), h)))) return false;   // 自己就開在這條國道上，不墊高
+    return w.roads.some(o => !o.top && RANK[o.c] && o.l.some((p, i) => i && X(A, B, o.l[i - 1], p)));
+  });
+  for (const d of low) { d.bank = d.low = true;
+    for (const end of [0, 1]) {
+      let p = end ? d.l.at(-1) : d.l[0], h = end ? dirOf(d.l.at(-2), p) : dirOf(d.l[1], p), left = 96;
+      for (let n = 0; n < 5 && left > 4; n++) {
+        let hit = null; for (const o of w.roads) { if (o === d || !hw(o) || o.bank) continue; for (let i = 1; i < o.l.length; i++) { const f = footOf(o.l[i - 1], o.l[i], p), g = turnGap(dirOf(o.l[i - 1], o.l[i]), h); if (f.off < 2.5 && (g < 25 || g > 155)) { const fw = g < 25, rest = len(fw ? [f.q, ...o.l.slice(i)] : [f.q, ...o.l.slice(0, i).reverse()]); if (rest > 4 && (!hit || f.off < hit.off)) hit = { o, i, q: f.q, fw, rest, off: f.off }; } } }
+        if (!hit || hit.o.top) break; const { o, i, q, fw } = hit, go = fw ? [q, ...o.l.slice(i)] : [q, ...o.l.slice(0, i).reverse()], back = fw ? [...o.l.slice(0, i), q] : [...o.l.slice(i).reverse(), q], take = [go[0]]; let t = 0, j = 1, cut = null;
+        for (; j < go.length; j++) { const L = hyp(go[j - 1], go[j]), m = Math.max(1, Math.ceil(L / 12)); for (let k = 1; k <= m; k++) { const s = L * k / m; if (t + s > left) { cut = mix(go[j - 1], go[j], (left - t) / (L || 1)); break; } take.push(mix(go[j - 1], go[j], k / m)); } if (cut) break; t += L; }
+        if (cut) take.push(cut); const rest = cut ? [cut, ...go.slice(j)] : null, out = l => fw ? l : [...l].reverse(); w.roads.splice(w.roads.indexOf(o), 1, ...[take.length > 1 && { ...o, l: out(take), top: true, lay: 1, bank: true }, rest && len(rest) > 1 && { ...o, l: out(rest) }, len(back) > 1 && { ...o, l: fw ? back : back.reverse() }].filter(Boolean));
+        left = cut ? 0 : left - t; p = take.at(-1); h = dirOf(take.at(-2) || q, p);
+      }
+    }
+  }
+}
+function crossing(w) {   // 哪些高架從路線上方橫越；畫的時候要蓋在路線上面
+  w.cross = []; for (const d of w.decks) { d.crossAt = null; if (d.over) continue; if (d.bank && w.S.some((s, j) => j % 2 && d.pl.some((p, i) => i && footOf(d.pl[i - 1], p, s.p).off < 2 && Math.abs((d.pz[i - 1] + d.pz[i]) / 2 - s.z) < 2.5 && (g => g < 40 || g > 140)(turnGap(dirOf(d.pl[i - 1], p), s.h))))) { d.cover = false; continue; } d.cover = !!d.bank;
+    for (let i = 1; i < d.pl.length; i++) for (let j = 2; j < w.S.length; j += 2) { const s = w.S[j], q = w.S[j - 2], a = d.pl[i - 1], b = d.pl[i], k = (b[0] - a[0]) * (s.p[1] - q.p[1]) - (b[1] - a[1]) * (s.p[0] - q.p[0]); if (Math.abs(k) < 1e-6) continue; const t = ((q.p[0] - a[0]) * (s.p[1] - q.p[1]) - (q.p[1] - a[1]) * (s.p[0] - q.p[0])) / k, u = ((q.p[0] - a[0]) * (b[1] - a[1]) - (q.p[1] - a[1]) * (b[0] - a[0])) / k; if (t < 0 || t > 1 || u < 0 || u > 1 || d.pz[i - 1] + (d.pz[i] - d.pz[i - 1]) * t - s.z < 3.2) continue; d.cover = true; const at = q.at + 6 * u; d.crossAt = at; if (!w.cross.some(c => Math.abs(c.at - at) < 2)) w.cross.push({ at, w: d.w }); } }
+}
+function spanOf(w, st) {   // 岔路前方跨過的國道有多遠，鏡頭才知道要看到哪裡
+  const k = 'span' + Math.round(st.at); if (w[k] !== undefined) return w[k]; if (!w.signs.length || !isRamp(st.maneuver)) return w[k] = 0; const o = poseAt(w, st.at).p, h = poseAt(w, Math.max(w.a0, st.at - 25)).h, c = Math.cos(h * RAD), s = Math.sin(h * RAD); let best = 0;
+  for (const d of w.decks) if (d.low) { const m = mix(d.l[0], d.l.at(-1), .5), x = m[0] - o[0], y = m[1] - o[1], f = x * s + y * c, e = Math.abs(x * c - y * s); if (f > 45 && f < 300 && e < f * .55 && (!best || f < best)) best = f; }
+  return w[k] = best;
+}
+function signsOf(w, r) {
+  w.signs = []; for (const q of r.ramps || []) { const pts = q.pts.map(w.loc); if (Math.hypot(...pts[1]) > 360) continue; const near = pts[2], h = dirOf(pts[1], pts[2]); let z = 0; for (const s of w.around(pts[1], 1)) if (s.d.top && s.d.ramp && turnGap(s.h, h) < 40 && footOf(s.a, s.b, pts[1]).off < 3) z = zOn(s.d, s.d.cum[s.i - 1] + s.L * footOf(s.a, s.b, pts[1]).t);
+    w.signs.push({ ref: q.ref, dir: q.dir, pts, z, mine: w.S.some(s => hyp(s.p, near) < 6 && turnGap(s.h, h) < 40) && w.S.some(s => hyp(s.p, pts[1]) < 6) }); }
+}
+function oversOf(w) {   // 上方那條國道的編號
+  w.overs = []; const low = w.decks.filter(d => d.low); if (!low.length) return; const L = tileLines('transportation_name', q => q.class === 'motorway' && /^(\d+甲?)$/.test(q.ref || '')).map(([l, q]) => [l.map(w.loc), q.ref]);
+  for (const d of low) { const m = mix(d.l[0], d.l.at(-1), .5), h = dirOf(d.l[0], d.l.at(-1)); if (w.overs.some(o => hyp(o.p, m) < 90)) continue; let best = null; for (const [l, ref] of L) for (let i = 1; i < l.length; i++) { const f = footOf(l[i - 1], l[i], m), g = turnGap(dirOf(l[i - 1], l[i]), h); if (f.off < 30 && (g < 25 || g > 155) && (!best || f.off < best.off)) best = { off: f.off, ref }; } if (best) w.overs.push({ p: m, ref: best.ref, z: zOn(d, d.cum.at(-1) / 2) }); }
+}
+/* 匝道牌：梅花標誌加方向，要走的是黃底，不走的是深色底加禁行記號 */
+function rampSigns(t, at, jn, arms, lim) {
+  const { g, w, P, F } = t, out = [], box = []; let armDone = false; if (!w.signs.length || !jn.st) return { armDone }; const close = isRamp(jn.st.maneuver) && jn.gap < 430 || w.signs.some(s => s.mine && s.dir.length); if (!close) return { armDone };
+  const me = poseAt(w, at), fw = [Math.sin(me.h * RAD), Math.cos(me.h * RAD)], ahead = p => (p[0] - me.p[0]) * fw[0] + (p[1] - me.p[1]) * fw[1];
+  const list = w.signs.map(s => ({ s, arm: !s.mine && arms.some(o => hyp(o.p, s.pts[1]) < 7 || hyp(o.p, s.pts[2]) < 7), d: hyp(s.pts[1], me.p) })).filter(q => q.d < 340 && ahead(q.s.pts[1]) > 4 && (q.s.dir.length < 2 || q.s.mine)).sort((a, b) => b.s.mine - a.s.mine || b.arm - a.arm || a.d - b.d);
+  for (const { s, arm } of list) { const q = P(s.pts[1][0], s.pts[1][1], s.z), e = Math.max(.72, Math.min(1.25, F / q[2] * .16)), txt = DIRS[s.dir], H = 34 * e, f = 17 * e; if (q[2] < 9 || q[2] > 420) continue; g.font = `800 ${f}px -apple-system,"PingFang TC","Noto Sans TC",sans-serif`;
+    const W = g.measureText(txt).width + 46 * e + (arm ? 24 * e : 0); let side = s.mine ? 1 : -1, pos = null;
+    for (const [dx, dy] of [[1, 30], [1, 62], [1, 4], [-1, 30], [-1, 66], [0, 92]].map(([k, y]) => [k * side * (W / 2 + 22 * e), y])) { const x = Math.max(W / 2 + 6, Math.min(lim.W - W / 2 - 6, q[0] + dx)), y = q[1] - dy * e, b = [x - W / 2 - 3, y - H / 2 - 3, x + W / 2 + 3, y + H / 2 + 3]; if (Math.abs(x - q[0]) > W + 20 || b[1] < lim.top || b[3] > lim.bottom || [...box, ...lim.boxes].some(o => o[0] < b[2] && o[2] > b[0] && o[1] < b[3] && o[3] > b[1])) continue; pos = [x, y, b]; break; }
+    if (!pos || q[0] < -10 || q[0] > lim.W + 10) continue; box.push(pos[2]); if (arm) armDone = true; out.push({ q, x: pos[0], y: pos[1], W, H, e, f, s, arm, txt }); }
+  const ov = []; for (const o of w.overs || []) { const q = P(o.p[0], o.p[1], o.z + 1); if (hyp(o.p, me.p) > 540 || ahead(o.p) < 25 || q[2] < 60 || q[2] > 560) continue; g.font = '800 14px -apple-system,"PingFang TC","Noto Sans TC",sans-serif'; const txt = '國道在上方', W = g.measureText(txt).width + 42;
+    for (const [dx, dy] of [[0, 24], [60, -20], [-70, -20], [80, 24], [-80, 24], [120, 20], [-120, 20], [0, 48], [120, -18], [-120, -18]]) { const x = Math.max(W / 2 + 6, Math.min(lim.W - W / 2 - 6, q[0] + dx)), y = q[1] - dy, b = [x - W / 2 - 2, y - 15, x + W / 2 + 2, y + 15]; if (b[1] < lim.top - 6 || [...box, ...lim.boxes].some(k => k[0] < b[2] && k[2] > b[0] && k[1] < b[3] && k[3] > b[1])) continue; box.push(b); ov.push({ q, x, y, W, txt, ref: o.ref }); break; } }
+  return { armDone, box, draw() { for (const o of ov) { g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.moveTo(o.x, o.y); g.lineTo(o.q[0], o.q[1]); g.stroke(); g.fillStyle = '#fff'; blob(g, o.x - o.W / 2 - 1.5, o.y - 14.5, o.W + 3, 29, 8); g.fill(); g.fillStyle = '#00573a'; blob(g, o.x - o.W / 2, o.y - 13, o.W, 26, 7); g.fill(); g.drawImage(plum(o.ref), o.x - o.W / 2 + 3, o.y - 13, 26, 26); g.font = '800 14px -apple-system,"PingFang TC","Noto Sans TC",sans-serif'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText(o.txt, o.x - o.W / 2 + 33, o.y + 1); g.textAlign = 'center'; }
+    for (const { q, x, y, W, H, e, f, s, arm, txt } of out.reverse()) {
+    g.strokeStyle = '#fff'; g.lineWidth = 3.4 * e; g.beginPath(); g.moveTo(x, y); g.lineTo(q[0], q[1]); g.stroke(); g.strokeStyle = s.mine ? '#111' : '#3d4a45'; g.lineWidth = 1.8 * e; g.stroke(); g.fillStyle = s.mine ? '#ffd400' : arm ? '#d8342b' : '#fff'; g.beginPath(); g.arc(q[0], q[1], 4 * e, 0, 7); g.fill();
+    g.fillStyle = s.mine ? '#111' : '#fff'; blob(g, x - W / 2 - 2, y - H / 2 - 2, W + 4, H + 4, 9 * e); g.fill(); g.fillStyle = s.mine ? '#ffd400' : arm ? '#a3271f' : '#33423c'; blob(g, x - W / 2, y - H / 2, W, H, 8 * e); g.fill();
+    g.drawImage(plum(s.ref), x - W / 2 + 3 * e, y - 16 * e, 32 * e, 32 * e); g.font = `800 ${f}px -apple-system,"PingFang TC","Noto Sans TC",sans-serif`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = s.mine ? '#111' : '#fff'; g.fillText(txt, x - W / 2 + 38 * e, y + e);
+    if (arm) { const cx = x + W / 2 - 15 * e; g.beginPath(); g.arc(cx, y, 10 * e, 0, 7); g.fill(); g.fillStyle = '#d8342b'; g.beginPath(); g.arc(cx, y, 8.4 * e, 0, 7); g.fill(); g.fillStyle = '#fff'; g.fillRect(cx - 5.4 * e, y - 1.7 * e, 10.8 * e, 3.4 * e); } g.textAlign = 'center'; } } };
+}
 function bridgesOf(r) {
   if (r.bridges || mode === 'foot') return; if (!bridgeAll) { bridgeAsk ||= fetch('bridges.json').then(q => q.ok ? q.json() : Promise.reject(new Error('HTTP ' + q.status))).then(d => { bridgeAll = d.b; const n = nav?.r || routes[pick]; if (n) bridgesOf(n); }).catch(() => { setTimeout(() => { bridgeAsk = null; }, 30000); }); return; }
   let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const p of r.line) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); } const out = [], brs = (r.high || []).filter(q => q.br), cell = new Map(), key = (x, y) => Math.floor(x * 50) + ',' + Math.floor(y * 50);
@@ -1853,9 +1933,9 @@ function paintIsles(t, top) {
   fill(c[0], () => { for (const x of l) { wall(x.p.a, x.q.a, x.p.z, x.q.z); wall(x.p.d, x.q.d, x.p.z, x.q.z); if (x.head) wall(x.p.a, x.p.d, x.p.z, x.p.z); if (x.tail) wall(x.q.a, x.q.d, x.q.z, x.q.z); } });
   fill(c[1], () => l.forEach(x => flat(x, 'a', 'd'))); fill(c[2], () => l.forEach(x => { flat(x, 'a', 'b'); flat(x, 'c', 'd'); }));
 }
-function* worldParts(r, at) {
+function* worldParts(r, at, me = at) {
   const o = pointAt(r.line, r.cum, at), kx = Math.cos(o[1] * RAD) * 111195, loc = p => [(p[0] - o[0]) * kx, (p[1] - o[1]) * 111195];
-  const w = { r, at, o, loc, style: styleNo, roads: [], green: [], white: [], yellow: [], topWhite: [], topYellow: [], isles: [], decks: [], curbs: [], fills: [], topCurbs: [], topFills: [], names: [], water: [], park: [], rails: [], born: performance.now() };
+  const w = { r, at, me, o, loc, style: styleNo, roads: [], green: [], white: [], yellow: [], topWhite: [], topYellow: [], isles: [], decks: [], curbs: [], fills: [], topCurbs: [], topFills: [], names: [], water: [], park: [], rails: [], born: performance.now() };
   const tick = (() => { let c = 0; return n => ++c % n === 0; })();
   const seen = new Set(), inside = p => Math.abs(p[0]) < VIEW && Math.abs(p[1]) < VIEW;
   const clip = (l, fn) => { let cur = []; for (let i = 0; i < l.length; i++) { const near = inside(l[i]) || i && inside(l[i - 1]) || i < l.length - 1 && inside(l[i + 1]); if (near) { if (!cur.length || hyp(cur.at(-1), l[i]) > .15) cur.push(l[i]); } else { if (cur.length > 1) fn(cur); cur = []; } } if (cur.length > 1) fn(cur); };
@@ -1870,7 +1950,7 @@ function* worldParts(r, at) {
   const area = (layer, ok, out) => { let fs = []; try { fs = map.querySourceFeatures('openmaptiles', { sourceLayer: layer }); } catch {} for (const f of fs) if (ok(f.properties)) for (const g of f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : []) { const q = g[0].map(loc); if (q.some(inside) || q.length < 9) out.push(q); } };
   yield; area('water', () => true, w.water); yield; area('park', () => true, w.park); yield; area('landcover', q => /grass|wood/.test(q.class), w.park);
 
-  yield* buildingParts(w, tick); yield; if (r.high) liftFork(w, r);
+  yield* buildingParts(w, tick); yield; if (r.high) liftFork(w, r); bankUp(w, r); yield;
   // 格子索引
   const grid = new Map(), G = 40, segs = [];
   for (const d of w.roads) { if (tick(40)) yield; d.cum = [0]; for (let i = 1; i < d.l.length; i++) { const a = d.l[i - 1], b = d.l[i], L = hyp(a, b); d.cum.push(d.cum[i - 1] + L); const s = { a, b, d, i, L, h: dirOf(a, b) }; segs.push(s); for (let x = Math.floor(Math.min(a[0], b[0]) / G); x <= Math.floor(Math.max(a[0], b[0]) / G); x++) for (let y = Math.floor(Math.min(a[1], b[1]) / G); y <= Math.floor(Math.max(a[1], b[1]) / G); y++) { const k = x + ',' + y; grid.has(k) ? grid.get(k).push(s) : grid.set(k, [s]); } } }
@@ -1961,7 +2041,7 @@ function* worldParts(r, at) {
   yield; let fs = []; try { fs = map.querySourceFeatures('openmaptiles', { sourceLayer: 'poi' }); } catch {}
   for (const f of fs) { if (f.geometry.type !== 'Point' || /bus|railway|entrance/.test(f.properties.class)) continue; const name = f.properties['name:zh-Hant'] || f.properties['name:zh'] || f.properties.name, p = name && near(f.geometry.coordinates); if (p && !w.names.some(n => n.name === name)) w.names.push({ p, name, rank: f.properties.rank || 99 }); }
   w.names.sort((a, b) => !!b.road - !!a.road || (a.rank || 0) - (b.rank || 0)); w.names = [...w.names.filter(n => n.road), ...w.names.filter(n => !n.road).slice(0, 60)];
-  yield; routePath(w); yield* clearWay(w, tick); return w;
+  yield; routePath(w); crossing(w); yield; signsOf(w, r); oversOf(w); yield* clearWay(w, tick); return w;
 }
 /* 3D 樓房：隨網站附的全台建物輪廓，壓低到不擋視線 */
 function* buildingParts(w, tick) {
@@ -2001,7 +2081,7 @@ function nearPacks(o) { const out = []; for (const k of cellsAlong([o], .0035)) 
 function validOf(st) { return mode === 'car' || mode === 'moto' ? st?.intersections?.[0]?.lanes : null; }
 const sideOf = m => /left/.test(m?.modifier || '') ? -1 : /right/.test(m?.modifier || '') ? 1 : 0;
 function routePath(w) {
-  const { r, loc } = w, a0 = Math.max(0, w.at - 70), a1 = Math.min(r.total, w.at + 400), pt = a => loc(pointAt(r.line, r.cum, Math.max(0, Math.min(r.total, a)))), S = [];
+  const { r, loc } = w, a0 = Math.max(0, Math.min(w.at, w.me) - 70), a1 = Math.min(r.total, w.at + 400), pt = a => loc(pointAt(r.line, r.cum, Math.max(0, Math.min(r.total, a)))), S = [];
   // 轉角
   const corners = [];
   for (let i = 1; i < r.line.length - 1; i++) { const at = r.cum[i]; if (at < a0 || at > a1) continue; const h0 = dirOf(pt(at - 10), pt(at - 1)), h1 = dirOf(pt(at + 1), pt(at + 10)), g = turnGap(h0, h1); if (g < 28) continue; const last = corners.at(-1); if (last && at - last.at < 14) { if (g > last.g) corners[corners.length - 1] = { at, g }; } else corners.push({ at, g }); }
@@ -2057,7 +2137,7 @@ function junction(r, at, v) {   // 正在接近或還沒完全通過的路口；
 /* 放大鏡頭：越接近路口越往路口移、越放越大，過了路口再回到車輛。k 是放大程度，D 是鏡頭停在路口前幾公尺 */
 function closeUp(r, at, v, jn) {
   const st = jn.st; if (!st || st.maneuver.type === 'arrive') return { k: 0, off: 0 }; const ramp = isRamp(st.maneuver), fast = ramp && (st.fast || highAt(r, st.at - 12)?.c < 4), D = fast ? 14 : ramp ? 16 : 20, see = fast ? 50 : ramp ? 36 : 24, from = fast ? 320 : Math.max(130, Math.min(190, v * 11)), full = fast ? 140 : Math.max(55, Math.min(80, v * 4.5));
-  let k = jn.passed ? 1 - (-jn.gap - (ramp ? 30 : 12)) / (ramp ? 45 : 20) : (from - jn.gap) / (from - full); k = Math.max(0, Math.min(1, k)); k = k * k * (3 - 2 * k); return { k, see, off: k * Math.max(-at, st.at - D - at) };
+  let k = jn.passed ? 1 - (-jn.gap - (ramp ? 30 : 12)) / (ramp ? 45 : 20) : (from - jn.gap) / (from - full); k = Math.max(0, Math.min(1, k)); k = k * k * (3 - 2 * k); const span = fast && !jn.passed && world && !(innerWidth > innerHeight && innerHeight <= 560) ? spanOf(world, st) : 0, far = span ? Math.max(0, Math.min(1, (jn.gap - 90) / 60)) : 0; if (span) { k = Math.max(0, Math.min(1, (360 - jn.gap) / 110)); k = k * k * (3 - 2 * k); } return { k, see: see + (span + 24 - see) * far, far, off: k * Math.max(-at, st.at - D - at) };
 }
 let laneT = 0;
 function laneOn() { return !!nav && nav.follow && !nav.north && mode !== 'foot' && mode !== 'bike'; }
@@ -2077,7 +2157,7 @@ function paintLane(now, at, free) {
   const fz = forkZoom(); laneView.w = (laneView.w || 0) + (fz - (laneView.w || 0)) * (fz < (laneView.w || 0) ? glide * .5 : glide); laneView.m = (laneView.m || 0) + ((jn.wide ? 1 : 0) - (laneView.m || 0)) * glide;
   const q = laneView.k * (1 - laneView.m), q2 = laneView.c * (1 - laneView.m), z0k = k => { const a = laneView.far[k] + (laneView.near[k] - laneView.far[k]) * q; return a + (laneView.tight[k] - a) * q2; }, z = k => z0k(k) * (1 - laneView.m) + (laneView.far[k] + (laneView.fork[k] - laneView.far[k]) * laneView.w) * laneView.m, climb = (() => { const a = w.high && !free && !(jn.wide && (jn.passed || jn.gap < 420)) ? Math.min(1, Math.max(Math.abs(zRoute(w, at + 70) - zRoute(w, at)), Math.abs(zRoute(w, at + 130) - zRoute(w, at)) * .8) / 9) : 0; return laneView.up = (laneView.up || 0) + (a - (laneView.up || 0)) * glide; })(), zu = zoomU ** (1 - Math.max(q, q2, laneView.w * laneView.m)), B0 = z('B') / zu + 8 * climb, H0 = z('H') / zu * (1 - .42 * climb), T0 = (z('T') * (1 - .38 * climb)) * RAD;
   const wide = W > H && H <= 560, F = H * (wide ? 1.15 : .8), carY = Math.min(H * (wide ? .74 : .69), H - (wide ? 90 : ($('sheet').hidden ? $('bar').offsetHeight : 130) + 118));
-  const Tj = (wide ? 46 : 53) * RAD, yc = Math.min(H * .42, carY - 60), top0 = nav.topY || 84, yj = wide ? H * .4 : top0 + (carY - top0) * .42, cot = a => 1 / Math.tan(a), cb = cot(Tj + Math.atan((carY - yc) / F)), Hj = (laneView.D || 30) / Math.max(.2, cot(Tj - Math.atan((yc - yj) / F)) - cb), mixJ = (a, b) => a + (b - a) * J;
+  laneView.fr = (laneView.fr || 0) + ((cu.far || 0) - (laneView.fr || 0)) * g2; const Tj = ((wide ? 46 : 53) - 30 * laneView.fr) * RAD, yc = Math.min(H * .42, carY - 60), top0 = nav.topY || 84, yj = wide ? H * .4 : top0 + (carY - top0) * (.42 - .3 * laneView.fr), cot = a => 1 / Math.tan(a), cb = cot(Tj + Math.atan((carY - yc) / F)), Hj = (laneView.D || 30) / Math.max(.2, cot(Tj - Math.atan((yc - yj) / F)) - cb), mixJ = (a, b) => a + (b - a) * J;
   const B = mixJ(B0, Hj * cb), HT = mixJ(H0, Hj), T = mixJ(T0, Tj), ct = Math.cos(T), sn = Math.sin(T), hh = (nav.look + laneView.x * 14) * RAD, cs = Math.cos(hh), ss = Math.sin(hh), ox = eye.p[0], oy = eye.p[1], cx = (wide ? W * .72 : W / 2) - laneView.x * W * (wide ? .08 : .15) * (1 - .6 * J), cy = carY - F * (HT * ct - B * sn) / (B * ct + HT * sn), hy = cy - F * Math.tan(T), NEAR = 5, FAR = 420;
   const z0 = free ? 0 : zRoute(w, va);   // 自己在高架上時，地面往下降
   const P = (x, y, zz = 0) => { const dx = x - ox, dy = y - oy, px = dx * cs - dy * ss, py = dx * ss + dy * cs + B, up = zz - z0 - HT, zc = py * ct - up * sn; return [cx + F * px / zc, cy - F * (py * sn + up * ct) / zc, zc]; };
@@ -2145,12 +2225,16 @@ function paintLane(now, at, free) {
       const s0 = P(line[0][0], line[0][1], zRoute(w, line[0][2])), s1 = P(tip[0], tip[1], zRoute(w, tip[2])), body = g.createLinearGradient(s0[0], s0[1], s1[0], s1[1]); body.addColorStop(0, '#ffd40022'); body.addColorStop(.3, '#ffd400e8'); body.addColorStop(1, '#ffd400'); const rim = g.createLinearGradient(s0[0], s0[1], s1[0], s1[1]); rim.addColorStop(0, '#08090a00'); rim.addColorStop(.3, '#08090a'); rim.addColorStop(1, '#08090a');
       fill(rim, () => { strip(line, (hw + .45) * 2); sh(.55); }); fill(body, () => { strip(line, hw * 2); sh(0); });
   }
+  // 從上方橫越的國道蓋在路線上；開到橋下時變透明，被遮住的路線用淡色補上
+  base = 0; const under = d => d.crossAt !== null && Math.abs(d.crossAt - at) < 40; ink.pick = d => !under(d); paintDecks(ink, 2); ink.alpha = Math.max(.3, Math.min(1, (Math.min(...w.cross.map(c => Math.abs(c.at - at))) - 14) / 26)); ink.pick = under; paintDecks(ink, 2); ink.alpha = 1; ink.pick = null; base = level;
+  for (const c of w.cross) if (c.at > at - 30 && c.at < hi) { g.globalAlpha = .42; fill('#a98bff', () => { for (let t = c.at - c.w / 2 - 6; t < c.at + c.w / 2 + 6; t += 6) band(w.sl, w.sr, t, t + 1.5); }); g.globalAlpha = 1; }
   // 遠處淡出
   const fog = g.createLinearGradient(0, Math.max(0, hy), 0, Math.max(0, hy) + H * .16); fog.addColorStop(0, C.land); fog.addColorStop(1, C.land + '00'); if (hy > -H * .1) { g.globalAlpha = Math.max(0, 1 - q); g.fillStyle = fog; g.fillRect(0, Math.max(0, hy), W, H * .16); g.globalAlpha = 1; }
   // 文字
-  g.textAlign = 'center'; g.textBaseline = 'middle'; const boxes = [[cx - 60, carY - 70, cx + 60, carY + 60], ...(nav.boxes || [])], here = nav.here, onRd = J > .3 ? { [jn.st?.name]: 1 } : {}, top = Math.max(hy + H * .05, nav.topY || 0);
+  g.textAlign = 'center'; g.textBaseline = 'middle'; const boxes = [[cx - 60, carY - 70, cx + 60, carY + 60], ...(nav.boxes || []), ...(J > .3 && !jn.passed ? [[nav.boxes?.[0]?.[0] ?? 4, (nav.boxes?.[0]?.[1] || carY + 40) - 62, (nav.boxes?.[0]?.[0] ?? 4) + 104, nav.boxes?.[0]?.[1] || carY + 40]] : [])], here = nav.here, onRd = J > .3 ? { [jn.st?.name]: 1 } : {}, top = Math.max(hy + H * .05, nav.topY || 0);
   for (const s of r.steps.filter((s, i) => i > 0 && s.at > at + 18 && s.at < at + 330 && turning(s.maneuver)).slice(0, 2)) { const c = poseAt(w, s.at), q = P(...c.p, c.z), x = q[0] - (sideOf(s.maneuver) || 1) * 40; if (q[2] > NEAR) boxes.push([x - 24, q[1] - 86, x + 24, q[1] - 36]); }
   if (J > .3) for (let t = Math.max(at, va - 20); t < va + 90; t += 7) { const c = poseAt(w, t), q = P(...c.p, c.z); if (q[2] > NEAR) boxes.push([q[0] - 20, q[1] - 12, q[0] + 20, q[1] + 12]); }   // 路名不壓在要走的路上
+  const tagsR = rampSigns({ g, w, P, F }, at, jn, arms, { W, top: top + 4, bottom: carY - 8, boxes: [...(nav.boxes || [])] }); if (tagsR.box) boxes.push(...tagsR.box);
   const few = boxes.length + 22; for (const n of w.names) {
     if (n.road && (n.name === here || onRd[n.name] >= 1) || boxes.length > few) continue; const s = P(...n.p); if (s[2] < 30 || s[2] > 210 || s[1] < top || s[1] > H - 130 || s[0] < 30 || s[0] > W - 30) continue;
     const fs = n.road ? 14 : 13; g.font = `600 ${fs}px -apple-system,"PingFang TC","Noto Sans TC",sans-serif`; const t = n.name.length > 11 ? n.name.slice(0, 10) + '…' : n.name, hw = g.measureText(t).width / 2 + 5, b = [s[0] - hw, s[1] - 11, s[0] + hw, s[1] + 11]; if (b[0] < 2 || b[2] > W - 2 || boxes.some(o => o[0] < b[2] && o[2] > b[0] && o[1] < b[3] && o[3] > b[1])) continue;
@@ -2172,14 +2256,14 @@ function paintLane(now, at, free) {
   if (arms.length && !jn.passed) { const z = Math.max(...arms.map(o => o.z)), mine = Math.max(...[40, 70, 100].map(t => zRoute(w, jn.st.at + t))); if (z > mine + 2.5) jn.st.otherUp = true; }
   if (jn.st && jn.st.fast && (jn.st.up || jn.st.down || jn.st.otherUp) && jn.gap < 330 && !jn.passed) { const c = poseAt(w, Math.min(r.total, jn.st.at + 52)); put(c.p, plate(jn.st.up ? '上高架' : jn.st.down ? '下高架' : '走平面', '#ffd400', '#111'), c.z); }
   function plate(t, c, f) { return s => { const e = Math.max(.9, Math.min(1.9, F / s[2] * .11)), x = s[0], y = s[1] - 30 * e, w1 = (t.length * 18 + 30) * e; g.fillStyle = '#111'; blob(g, x - w1 / 2 - 2 * e, y - 16 * e, w1 + 4 * e, 32 * e, 7 * e); g.fill(); g.fillStyle = c; blob(g, x - w1 / 2, y - 14 * e, w1, 28 * e, 6 * e); g.fill(); g.fillStyle = f; const u = t[0] === '上' ? -1 : 1; g.beginPath(); g.moveTo(x - w1 / 2 + 6 * e, y - 5 * u * e); g.lineTo(x - w1 / 2 + 20 * e, y - 5 * u * e); g.lineTo(x - w1 / 2 + 13 * e, y + 7 * u * e); g.fill(); g.font = `800 ${18 * e}px -apple-system,"PingFang TC",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, x + 9 * e, y + e); }; }
-  if (arms.length && jn.gap < 330) { const o = arms.reduce((b, o) => Math.abs(o.t - (J > .5 ? 22 : 40)) < Math.abs(b.t - (J > .5 ? 22 : 40)) ? o : b); put(o.p, s => { const e = Math.max(.8, Math.min(1.5, F / s[2] * .085)), y = s[1] - 16 * e; g.fillStyle = '#fff'; g.beginPath(); g.arc(s[0], y, 16 * e, 0, 7); g.fill(); g.fillStyle = '#d8342b'; g.beginPath(); g.arc(s[0], y, 13.5 * e, 0, 7); g.fill(); g.fillStyle = '#fff'; g.fillRect(s[0] - 9 * e, y - 2.8 * e, 18 * e, 5.6 * e); g.font = `800 ${14 * e}px -apple-system,"PingFang TC",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 4; g.strokeStyle = '#d8342b'; const no = jn.st.up ? '平面 不走' : jn.st.otherUp || jn.st.down ? '高架 不走' : '不走'; g.strokeText(no, s[0], y + 26 * e); g.fillText(no, s[0], y + 26 * e); }, o.z); }
+  if (arms.length && jn.gap < 330 && !tagsR.armDone) { const o = arms.reduce((b, o) => Math.abs(o.t - (J > .5 ? 22 : 40)) < Math.abs(b.t - (J > .5 ? 22 : 40)) ? o : b); put(o.p, s => { const e = Math.max(.8, Math.min(1.5, F / s[2] * .085)), y = s[1] - 16 * e; g.fillStyle = '#fff'; g.beginPath(); g.arc(s[0], y, 16 * e, 0, 7); g.fill(); g.fillStyle = '#d8342b'; g.beginPath(); g.arc(s[0], y, 13.5 * e, 0, 7); g.fill(); g.fillStyle = '#fff'; g.fillRect(s[0] - 9 * e, y - 2.8 * e, 18 * e, 5.6 * e); g.font = `800 ${14 * e}px -apple-system,"PingFang TC",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 4; g.strokeStyle = '#d8342b'; const no = jn.st.up ? '平面 不走' : jn.st.otherUp || jn.st.down ? '高架 不走' : '不走'; g.strokeText(no, s[0], y + 26 * e); g.fillText(no, s[0], y + 26 * e); }, o.z); }
   function slopeTag(rise) { return s => { const e = Math.max(.7, Math.min(1.25, F / s[2] * .085)), W1 = 74 * e, H1 = 30 * e, x = s[0], y = s[1] - 46 * e; g.strokeStyle = '#8b918e'; g.lineWidth = 3.5 * e; g.beginPath(); g.moveTo(x, y); g.lineTo(x, s[1]); g.stroke(); g.fillStyle = '#111'; blob(g, x - W1 / 2, y - H1 / 2, W1, H1, 5 * e); g.fill(); g.fillStyle = '#ffd400'; blob(g, x - W1 / 2 + 2 * e, y - H1 / 2 + 2 * e, W1 - 4 * e, H1 - 4 * e, 4 * e); g.fill(); g.fillStyle = '#111'; const d = rise ? 1 : -1; g.beginPath(); g.moveTo(x - 30 * e, y + 7 * e); g.lineTo(x - 10 * e, y + 7 * e); g.lineTo(x - 20 * e + d * 10 * e, y - 8 * e); g.closePath(); g.fill(); g.font = `800 ${15 * e}px -apple-system,"PingFang TC",sans-serif`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(rise ? '上坡' : '下坡', x - 4 * e, y + e); g.textAlign = 'center'; }; }
   // 藍色轉向牌
-  for (const s of r.steps.filter((s, i) => i > 0 && s.at > at + 18 && s.at < at + 330 && turning(s.maneuver)).slice(0, 2)) { const c = poseAt(w, s.at); put(c.p, sp => { const e = Math.max(.62, Math.min(1, F / sp[2] * .1)), sd = sideOf(s.maneuver) || 1, x = sp[0] - sd * 44 * e, y = sp[1] - 62 * e, a = arrow2D(s.maneuver); g.strokeStyle = '#8b918e'; g.lineWidth = 4 * e; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y + 20 * e); g.lineTo(sp[0], sp[1]); g.stroke(); g.save(); g.translate(x, y); g.rotate(Math.PI / 4); for (const [h, c] of [[23, '#ffffff'], [21.5, '#111111'], [19, '#ffd400']]) { g.fillStyle = c; blob(g, -h * e, -h * e, h * 2 * e, h * 2 * e, 5 * e); g.fill(); } g.restore(); g.save(); g.translate(x, y); g.scale(.55 * e * (a.flip ? -1 : 1), .55 * e); g.translate(-30, -30); g.strokeStyle = '#111'; g.lineWidth = 8.5; g.lineCap = 'round'; g.stroke(a.p); g.restore(); }, c.z); }
+  for (const s of r.steps.filter((s, i) => i > 0 && s.at > at + 18 && s.at < at + 330 && turning(s.maneuver) && !(s === jn.st && arms.length && jn.gap < 330)).slice(0, 2)) { const c = poseAt(w, s.at); put(c.p, sp => { const e = Math.max(.62, Math.min(1, F / sp[2] * .1)), sd = sideOf(s.maneuver) || 1, x = sp[0] - sd * 44 * e, y = sp[1] - 62 * e, a = arrow2D(s.maneuver); g.strokeStyle = '#8b918e'; g.lineWidth = 4 * e; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y + 20 * e); g.lineTo(sp[0], sp[1]); g.stroke(); g.save(); g.translate(x, y); g.rotate(Math.PI / 4); for (const [h, c] of [[23, '#ffffff'], [21.5, '#111111'], [19, '#ffd400']]) { g.fillStyle = c; blob(g, -h * e, -h * e, h * 2 * e, h * 2 * e, 5 * e); g.fill(); } g.restore(); g.save(); g.translate(x, y); g.scale(.55 * e * (a.flip ? -1 : 1), .55 * e); g.translate(-30, -30); g.strokeStyle = '#111'; g.lineWidth = 8.5; g.lineCap = 'round'; g.stroke(a.p); g.restore(); }, c.z); }
   if (r.total - at < 300) put(w.loc(r.line.at(-1)), s => { const e = Math.max(.6, Math.min(1.1, F / s[2] * .09)); g.fillStyle = '#e5281d'; g.beginPath(); g.arc(s[0], s[1] - 34 * e, 17 * e, Math.PI * .85, Math.PI * .15); g.lineTo(s[0], s[1]); g.fill(); g.fillStyle = '#fff'; g.font = `800 ${16 * e}px -apple-system,sans-serif`; g.fillText('終', s[0], s[1] - 33 * e); }, zRoute(w, r.total));
   up.sort((a, b) => b.s[2] - a.s[2]).forEach(u => u.fn(u.s));
-  paintDecks(ink, true); const zr = free ? 0 : zRoute(w, at), me2 = P(pose.p[0], pose.p[1], zr); if (me2[2] > NEAR + 2 && me2[1] < H + 60) paintRider(g, (x, y, z = 0) => P(x, y, z + zr), pose, F, hh, J);
-  if (J > .3 && !jn.passed && (me2[2] <= NEAR + 2 || me2[1] > carY + 78)) { const t = '你的車在後方，' + fmtDist(Math.max(10, jn.gap)) + '後到路口'; g.font = '700 15px -apple-system,"PingFang TC","Noto Sans TC",sans-serif'; const tw = g.measureText(t).width + 46, x = (wide ? W * .68 : W / 2) - tw / 2, y = carY - (wide ? 62 : 6); g.globalAlpha = Math.min(1, (J - .3) * 3); g.fillStyle = '#111c'; blob(g, x, y, tw, 32, 16); g.fill(); g.fillStyle = '#ff8a1e'; g.beginPath(); g.moveTo(x + 14, y + 12); g.lineTo(x + 28, y + 12); g.lineTo(x + 21, y + 21); g.fill(); g.fillStyle = '#fff'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(t, x + 34, y + 17); g.textAlign = 'center'; g.globalAlpha = 1; }
+  paintDecks(ink, true); tagsR.draw?.(); const zr = free ? 0 : zRoute(w, at), me2 = P(pose.p[0], pose.p[1], zr); if (me2[2] > NEAR + 2 && me2[1] < H + 60) paintRider(g, (x, y, z = 0) => P(x, y, z + zr), pose, F, hh, J);
+  if (J > .3 && !jn.passed && (me2[2] <= NEAR + 2 || me2[1] > carY + 78)) { const a = '車在後方', b = fmtDist(Math.max(10, jn.gap)), x = (nav.boxes?.[0]?.[0] ?? 4) + 6, y = (nav.boxes?.[0]?.[1] || carY + 40) - 58; g.globalAlpha = Math.min(1, (J - .3) * 3); g.fillStyle = '#111d'; blob(g, x, y, 92, 50, 12); g.fill(); g.fillStyle = '#ff8a1e'; g.beginPath(); g.moveTo(x + 9, y + 11); g.lineTo(x + 21, y + 11); g.lineTo(x + 15, y + 20); g.fill(); g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.textAlign = 'left'; g.font = '600 14px -apple-system,"PingFang TC","Noto Sans TC",sans-serif'; g.fillText(a, x + 26, y + 16); g.font = '800 17px -apple-system,"PingFang TC","Noto Sans TC",sans-serif'; g.textAlign = 'center'; g.fillText(b, x + 46, y + 36); g.globalAlpha = 1; }
   w.stale = w.stale || false; nav.fps = (nav.fps || 0) + 1; return true;
 }
 /* 自己的車：方位圈＋立體車身（機車模式畫機車） */
@@ -2597,7 +2681,7 @@ function placeProgress(s, speed) {
   const nth = atLight && d < 600 && turning(step.maneuver) ? lights.length : 0;
   const multi = (world?.S || []).some(x => x.n > 1 && Math.abs(x.at - s.at) < 20), hint = turning(m) && side && !lanes?.length && d < 500 && d > 30 && multi ? (mode === 'moto' && /^(sharp )?left$/.test(m.modifier || '') ? '左轉請留意兩段式左轉標誌' : '請提前' + (side < 0 ? '靠左' : '靠右')) : '';
   const lift1 = step.fast && d < 1500 ? step.down ? '下高架' : step.up ? '上高架' : step.otherUp ? '走平面，不上高架' : '' : '';
-  const toward = lift1 ? (side < 0 ? '靠左' : '靠右') + lift1 : [nth ? (nth > 1 ? '第 ' + nth + ' 個紅綠燈' : '下一個紅綠燈') : '', step.destinations ? '去往 ' + step.destinations.split(/[,:]\s*/).slice(0, 2).join('、') : '', hint].filter(Boolean).join('　');
+  const toward = lift1 ? (side < 0 ? '靠左' : '靠右') + lift1 : [fwyText(step) ? '往' + fwyText(step) : '', nth ? (nth > 1 ? '第 ' + nth + ' 個紅綠燈' : '下一個紅綠燈') : '', !step.fwy && step.destinations ? '去往 ' + step.destinations.split(/[,:]\s*/).slice(0, 2).join('、') : '', hint].filter(Boolean).join('　');
   $('sign').classList.toggle('far', d > 400 && !ramp); show('toward', !!toward); $('toward').textContent = toward; $('toward').classList.toggle('tip', !!hint && !lift1); $('toward').classList.toggle('up', !!lift1);
   $('arrow').innerHTML = arrowPath(step.maneuver);
   const soon = after && after.at - step.at < 350 && d < 1200; show('next', !!soon); if (soon) $('next').lastChild.innerHTML = arrowPath(after.maneuver);
@@ -3023,7 +3107,7 @@ function livePanel() {
     liveOn ? row('關閉即時路況', agreed('live') === '1' ? '這次先關掉，下次打開會再自動載入' : '', () => { setLive(false); back(); }) : '', row('路況金鑰', cred || ttKey ? '已儲存 ' + [cred && 'TDX', ttKey && 'TomTom'].filter(Boolean).join('、') : '', () => keyForm()), row('返回', '路況會繼續開著', back)); $('list').scrollTop = 0; livePaint();
 }
 /* ===== 版本：有新版時提示，導航中不出現，也不會自己重新整理 ===== */
-const VER = 37, BETA = /beta\.html$/.test(location.pathname); let newVer = 0, verAt = 0, verNo = 0;
+const VER = 38, BETA = /beta\.html$/.test(location.pathname); let newVer = 0, verAt = 0, verNo = 0;
 async function checkVer() {
   if (location.protocol === 'file:' || document.hidden) return;
   if (Date.now() - verAt > 3e5) { verAt = Date.now(); try { const d = await getJSON('version.json?t=' + Date.now(), {}, 8000), v = d[BETA ? 'beta' : 'live']; newVer = v > VER ? v : 0; } catch (e) { console.warn('version', e.message); } }
