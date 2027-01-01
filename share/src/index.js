@@ -10,7 +10,12 @@ const SETUP = [
   'CREATE TABLE IF NOT EXISTS event (id TEXT PRIMARY KEY, cell TEXT NOT NULL, kind TEXT NOT NULL, x REAL NOT NULL, y REAL NOT NULL, head INTEGER NOT NULL, who TEXT NOT NULL, born INTEGER NOT NULL, seen INTEGER NOT NULL, ends INTEGER NOT NULL, yes INTEGER NOT NULL DEFAULT 1)',
   'CREATE INDEX IF NOT EXISTS event_cell ON event (cell, ends)', 'CREATE INDEX IF NOT EXISTS event_ends ON event (ends)',
   'CREATE TABLE IF NOT EXISTS gone (id TEXT NOT NULL, who TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (id, who))',
-  'CREATE TABLE IF NOT EXISTS used (who TEXT NOT NULL, slot INTEGER NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (who, slot))'];
+  'CREATE TABLE IF NOT EXISTS used (who TEXT NOT NULL, slot INTEGER NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (who, slot))',
+  'CREATE TABLE IF NOT EXISTS note (id TEXT PRIMARY KEY, kind TEXT NOT NULL, body TEXT NOT NULL, x REAL, y REAL, ver TEXT NOT NULL, dev TEXT NOT NULL, at INTEGER NOT NULL)'];
+export const NOTES = { place: '店家或地點', route: '路線或路標', park: '停車場', cam: '監視器', idea: '功能建議', other: '其他' }, NOTE_KEEP = 180 * DAY;
+const BOX = '4b5e66b0d7b0bd127b4d93316ddea4fc1536c369cd6986db6c011a02a0c17ee2';   // 站長代碼的雜湊值；代碼本身不在這裡，用它推不回去
+const owner = async k => ok(k, /^[0-9a-f]{32}$/) && [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(k)))].map(x => x.toString(16).padStart(2, '0')).join('') === (owner.test || BOX);
+export const testOwner = h => { owner.test = h; };
 let ready = null;
 const setup = db => ready ||= db.batch(SETUP.map(q => db.prepare(q))).catch(e => { ready = null; throw e; });
 
@@ -27,7 +32,7 @@ async function allow(db, who, max, now) {   // 每個隨機代碼每 10 分鐘�
 
 export async function handle(req, db, now = Date.now()) {
   const url = new URL(req.url), path = url.pathname;
-  if (req.method === 'GET' && path === '/') return [200, { ok: true, name: 'navigation-share', v: 1 }];
+  if (req.method === 'GET' && path === '/') return [200, { ok: true, name: 'navigation-share', v: 2 }];
   if (req.method === 'GET' && path === '/open') return openShort(url.searchParams.get('u') || '');
   await setup(db);
   if (req.method === 'GET' && path === '/near') {
@@ -45,6 +50,18 @@ export async function handle(req, db, now = Date.now()) {
   if (!b || !ok(b.who, /^[a-z0-9]{12,32}$/)) return [400, { error: 'who' }];
   if (!await allow(db, b.who, 60, now)) return [429, { error: 'busy' }];
 
+  if (path === '/note') {   // 回報問題：只有站長看得到。一個隨機代碼每 10 分鐘最多 5 則，總數最多 3000 則
+    const body = typeof b.body === 'string' ? b.body.trim().slice(0, 500) : ''; if (!Object.hasOwn(NOTES, b.kind) || body.length < 2) return [400, { error: 'note' }];
+    if (!await allow(db, b.who + ':note', 5, now) || (await db.prepare('SELECT COUNT(*) AS n FROM note').first()).n >= 3000) return [429, { error: 'busy' }];
+    const at = Number.isFinite(b.x) && Number.isFinite(b.y) && inTaiwan(b.x, b.y) ? [+b.x.toFixed(4), +b.y.toFixed(4)] : [null, null], id = crypto.randomUUID();
+    await db.prepare('INSERT INTO note (id, kind, body, x, y, ver, dev, at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(id, b.kind, body, ...at, String(b.ver || '').slice(0, 20), String(b.dev || '').slice(0, 20), now).run();
+    return [200, { ok: true }];
+  }
+  if (path === '/notes') {   // 站長讀取與刪除
+    if (!await owner(b.key)) return [403, { error: 'owner' }];
+    if (ok(b.done, /^[0-9a-f-]{36}$/)) await db.prepare('DELETE FROM note WHERE id = ?').bind(b.done).run();
+    return [200, { now, notes: (await db.prepare('SELECT id, kind, body, x, y, ver, dev, at FROM note ORDER BY at DESC LIMIT 200').all()).results }];
+  }
   if (path === '/lamp') {   // k：路口與方向；c：g 變綠、r 變紅；t：變換時刻（可以是未來，來自「現在剩幾秒」）
     const m = ok(b.k, /^\d{3}\.\d{4},\d{2}\.\d{4},[0-7]$/) && b.k.split(',').map(Number);
     if (!m || !inTaiwan(m[0], m[1]) || !/^[gr]$/.test(b.c) || !Number.isFinite(b.t) || b.t < now - 10 * MIN || b.t > now + 5 * MIN) return [400, { error: 'lamp' }];
@@ -94,7 +111,7 @@ async function still(db, e, now) {
 }
 export async function sweep(db, now = Date.now()) {   // 每天清掉過期資料
   await setup(db);
-  await db.batch([db.prepare('DELETE FROM lamp WHERE at < ?').bind(now - KEEP), db.prepare('DELETE FROM event WHERE ends < ?').bind(now - DAY), db.prepare('DELETE FROM gone WHERE at < ?').bind(now - 2 * DAY), db.prepare('DELETE FROM used WHERE slot < ?').bind(Math.floor((now - HOUR) / (10 * MIN)))]);
+  await db.batch([db.prepare('DELETE FROM lamp WHERE at < ?').bind(now - KEEP), db.prepare('DELETE FROM note WHERE at < ?').bind(now - NOTE_KEEP), db.prepare('DELETE FROM event WHERE ends < ?').bind(now - DAY), db.prepare('DELETE FROM gone WHERE at < ?').bind(now - 2 * DAY), db.prepare('DELETE FROM used WHERE slot < ?').bind(Math.floor((now - HOUR) / (10 * MIN)))]);
 }
 
 export default {

@@ -2,6 +2,7 @@
 
 台灣地圖導航網頁原型：https://rahung527.github.io/navigation/
 
+- 正式版是 `index.html`，測試版是 `beta.html`。新功能先改 `beta.html` 與 `version.json` 的 `beta`；站長說「發布」後，才把 `beta.html` 複製成 `index.html` 並更新 `live`
 - 地圖、搜尋、號誌與速限：© OpenStreetMap 貢獻者（ODbL）
 - `road/`：全台紅綠燈、斑馬線、速限、隧道，取自 [Overture Maps](https://overturemaps.org/) 2026-12-16.0，原始資料 © OpenStreetMap 貢獻者（ODbL）
 - `road/` 內的車道數與禁行機車路段：取自 [Layercake](https://layercake.openstreetmap.us/)（OpenStreetMap US）2026-12-30，原始資料 © OpenStreetMap 貢獻者（ODbL）

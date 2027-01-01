@@ -1,6 +1,6 @@
 // 用 Node 內建的 SQLite 模擬 D1，檢查回報、合併、自動消失
 import { DatabaseSync } from 'node:sqlite'; import test from 'node:test'; import assert from 'node:assert/strict';
-import worker, { handle, sweep, KINDS, cellOf } from './src/index.js';
+import { createHash } from 'node:crypto'; import worker, { testOwner, handle, sweep, KINDS, cellOf } from './src/index.js';
 const sq = new DatabaseSync(':memory:');
 const stmt = (q, v = []) => ({ bind: (...a) => stmt(q, a), args: () => /\?1/.test(q) ? v : v, run: async () => sq.prepare(q).run(...v), first: async () => sq.prepare(q).get(...v) ?? null, all: async () => ({ results: sq.prepare(q).all(...v) }), go() { return /^SELECT/.test(q) ? { results: sq.prepare(q).all(...v) } : (sq.prepare(q).run(...v), { results: [] }); } });
 const DB = { prepare: q => stmt(q), batch: async l => l.map(s => s.go()) };
@@ -34,4 +34,11 @@ test('短網址只還原 Google 與 Apple 地圖', async () => {
   const real = globalThis.fetch, asked = []; globalThis.fetch = async u => { asked.push(u); return new Response(null, { status: 302, headers: { Location: u.includes('bad') ? 'https://evil.example/' : 'https://www.google.com/maps/dir/A/B' } }); };
   const go = async u => (await handle(new Request('https://x.dev/open?u=' + encodeURIComponent(u)), DB))[0];
   assert.deepEqual([await go('https://maps.app.goo.gl/abc'), await go('https://maps.app.goo.gl/bad'), await go('http://169.254.169.254/'), await go('https://maps.app.goo.gl.evil.example/x')], [200, 400, 400, 400]); assert.equal(asked.length, 2); globalThis.fetch = real;
+});
+test('回報問題：只有站長能讀和刪除，有次數上限，180 天後清除', async () => {
+  const key = 'ab'.repeat(16), t = T + 4e9; testOwner(createHash('sha256').update(key).digest('hex'));
+  assert.equal((await post('/note', { who: A, kind: 'park', body: '收費改了', x: 121.3, y: 25, ver: '22' }, t))[0], 200); assert.equal((await post('/note', { who: A, kind: 'x', body: '收費改了' }, t))[0], 400); assert.equal((await post('/note', { who: A, kind: 'idea', body: ' ' }, t))[0], 400);
+  for (const k of [undefined, '', 'cd'.repeat(16)]) assert.equal((await post('/notes', { who: A, key: k }, t))[0], 403);
+  const got = (await post('/notes', { who: B, key }, t))[1].notes; assert.deepEqual([got.length, got[0].body, 'who' in got[0]], [1, '收費改了', false]); assert.equal((await post('/notes', { who: B, key, done: got[0].id }, t))[1].notes.length, 0);
+  let last; for (let i = 0; i < 6; i++) last = (await post('/note', { who: C, kind: 'idea', body: '建議' }, t))[0]; assert.equal(last, 429); await sweep(DB, t + 181 * 864e5); assert.equal(sq.prepare('SELECT COUNT(*) n FROM note').get().n, 0);
 });

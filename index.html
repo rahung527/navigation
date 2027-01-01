@@ -240,6 +240,9 @@ button{border:0;background:none;cursor:pointer;min-height:44px;touch-action:mani
 .lotpin{min-height:0;height:28px;padding:0 7px}
 @media(max-width:700px){#panel:has(.lotbar) .modes,#panel:has(.lotbar) .near,#panel:has(#livebox) .modes{display:none}#panel:has(.lotbar) #list,#panel:has(#livebox) #list,#panel:has(.cam) #list{max-height:40dvh}}
 #ask .items{margin:0 0 10px;padding-left:20px}#lamp p{margin:4px 0 8px;font-size:13px;line-height:1.35}
+#newver{position:fixed;z-index:11;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top));display:flex;background:var(--sign,#00573a);color:#fff;border-radius:10px;box-shadow:0 4px 16px #0006;overflow:hidden;width:max-content;max-width:calc(100vw - 20px)}#newver button{color:#fff;background:none;min-height:46px;padding:0 14px;font-size:16px;font-weight:700}#newver .x{font-weight:400;border-left:1px solid #ffffff55}
+#beta{position:fixed;z-index:10;left:10px;top:calc(10px + env(safe-area-inset-top));background:#ffd400;color:#111;font-size:13px;font-weight:700;padding:3px 8px;border-radius:6px;pointer-events:none}.nav #beta{display:none}
+#ask .pad .kind{font-size:15px;min-height:44px}#ask .pad .kind[aria-pressed=true]{background:var(--route,#6a35dc);color:#fff}.chk{display:flex;gap:8px;align-items:center;min-height:44px}#ask .chk input{flex:none;width:22px;height:22px}.note{border-bottom:1px solid var(--line);padding:10px 2px}.note p{white-space:pre-wrap;margin:4px 0;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -976,7 +979,7 @@ function openAbout() {
   const a = (t, u) => { const x = el('a', '', t); x.href = u; x.target = '_blank'; x.rel = 'noopener'; return x; }, item = (t, ...k) => { const d = el('div', 'src'); d.append(el('b', '', t), ...k); return d; }, s = t => el('small', '', t);
   const odbl = ['ODbL 授權', 'https://www.openstreetmap.org/copyright'], ogdl = ['政府資料開放授權條款', 'https://data.gov.tw/license'], by = ['CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'];
   $('list').replaceChildren(el('p', '', '使用前請注意'), s('這是個人製作的免費試用網頁，不是政府或任何地圖公司的官方服務，也沒有獲得它們背書。路線、速限、測速、紅綠燈、車道與路況可能有誤或過時，請以現場標誌、號誌和交通法規為準，行車中請勿操作手機。'),
-    el('p', '', '位置與隱私'), s('這個網頁不會把你的位置和車速存到伺服器。查詢別人回報的路況時，會送出附近約 2 公里的方格編號，不會儲存。紅綠燈倒數要你同意才會開啟，車速只在手機裡判斷，不會傳出去。語音輸入由瀏覽器的語音辨識服務處理，本網頁不錄音。「軌跡與去過的地方」預設關閉，開啟後也只存在這台手機。規劃路線和搜尋時，起點、終點、經過點與搜尋文字會傳給下列路線與搜尋服務。天氣資料是整份下載到手機再比對，不會送出你的位置。最近搜尋、喜愛項目與金鑰只存在這台裝置的瀏覽器。開啟「光線感應」時會使用後鏡頭，只在手機內計算亮度，影像不儲存也不上傳，也不收聲音。分享連結裡只有你選的地點；「用我的位置」當起點時不會附上你的位置。'), ...(shareUrl ? [s('共用回報：你同意後，才會把紅綠燈的路口、方向、燈色與時間，或事故的種類與地點，連同一組隨機代碼傳到本站的 Cloudflare 資料庫。不含姓名、起訖點與軌跡。紅綠燈紀錄保留 30 天，事故過期一天後刪除。回報內容未經查證。'), row(shareSay === 'yes' ? '✓ 已同意分享回報，點一下關閉' : '目前不分享回報，點一下開啟', '', () => { shareSay = shareSay === 'yes' ? 'no' : 'yes'; try { localStorage.setItem('nav-share', shareSay); } catch {} openAbout(); })] : [s('紅綠燈的按鈕紀錄只存在這台手機。')]),
+    el('p', '', '位置與隱私'), s('這個網頁不會把你的位置和車速存到伺服器。查詢別人回報的路況時，會送出附近約 2 公里的方格編號，不會儲存。紅綠燈倒數要你同意才會開啟，車速只在手機裡判斷，不會傳出去。語音輸入由瀏覽器的語音辨識服務處理，本網頁不錄音。「軌跡與去過的地方」預設關閉，開啟後也只存在這台手機。規劃路線和搜尋時，起點、終點、經過點與搜尋文字會傳給下列路線與搜尋服務。天氣資料是整份下載到手機再比對，不會送出你的位置。最近搜尋、喜愛項目與金鑰只存在這台裝置的瀏覽器。開啟「光線感應」時會使用後鏡頭，只在手機內計算亮度，影像不儲存也不上傳，也不收聲音。分享連結裡只有你選的地點；「用我的位置」當起點時不會附上你的位置。'), ...(shareUrl ? [s('共用回報：你同意後，才會把紅綠燈的路口、方向、燈色與時間，或事故的種類與地點，連同一組隨機代碼傳到本站的 Cloudflare 資料庫。不含姓名、起訖點與軌跡。紅綠燈紀錄保留 30 天，事故過期一天後刪除。回報內容未經查證。'), row(shareSay === 'yes' ? '✓ 已同意分享回報，點一下關閉' : '目前不分享回報，點一下開啟', '', () => { shareSay = shareSay === 'yes' ? 'no' : 'yes'; try { localStorage.setItem('nav-share', shareSay); } catch {} openAbout(); })] : [s('紅綠燈的按鈕紀錄只存在這台手機。')]), s('網頁版本 ' + VER + (BETA ? '（測試版）' : '') + '。有新版本時會跳出提示，不會自己重新整理。'),
     el('p', '', '資料來源與授權'),
     row('重新看一次使用前說明', '可以改變是否使用定位', () => notice('start', () => useMe())),
     item('停車場收費', s('臺北市停車場資訊、新北市路外公共停車場資訊、桃園市路外停車資訊，每天下載一次；其他縣市在有 TDX 金鑰時用 TDX 補充。收費與類型由公告文字整理，以現場為準。'), a(...ogdl)),
@@ -1001,7 +1004,7 @@ function home() {
   });
   const fav = Object.keys(FAV).map(k => row(favs[k] ? '到' + FAV[k] : '設定' + FAV[k], favs[k] ? favs[k].name : '設定後一按就能導航', () => { if (favs[k]) return choose('to', favs[k]); favSet = k; $('to').focus(); toast('請搜尋或點地圖選擇' + FAV[k] + '的位置'); }));
   if (favs.home || favs.work) fav.push(row('清除住家與公司', '', () => { favs = {}; try { localStorage.removeItem('nav-favs'); } catch {} home(); }));
-  $('list').dataset.v = ''; $('list').replaceChildren(...(me && !from ? [] : [hereRow()]), row('★ 喜愛路線與地點', trips.length + spots.length ? trips.length + ' 條路線，' + spots.length + ' 個地點' : '儲存後一按就能規劃', openFavs), row('匯入路線', 'Google、Apple 地圖的網址，或 GPX、KML 檔', openImport), row('軌跡與去過的地方', keepPast ? past.length + ' 條軌跡，' + been.length + ' 個地點' : '尚未開啟記錄，只會存在這台手機', openPast), ...(shareUrl ? [row('回報這裡的路況', '事故、故障車、壅塞、積水、封路、施工', reportMenu)] : []), ...recents.map(r => row(r.name, r.sub, () => choose('to', r))), ...fav, demo, row('配色：' + LOOKS[look], look === 'auto' ? '依日出日落、隧道與當地天氣切換' : look === 'light' ? '依實際明暗切換，只在導航時感應' : '點一下可以改', nextLook), row('資料來源、隱私與免責說明', '', openAbout));
+  $('list').dataset.v = ''; $('list').replaceChildren(...(me && !from ? [] : [hereRow()]), row('★ 喜愛路線與地點', trips.length + spots.length ? trips.length + ' 條路線，' + spots.length + ' 個地點' : '儲存後一按就能規劃', openFavs), row('匯入路線', 'Google、Apple 地圖的網址，或 GPX、KML 檔', openImport), row('軌跡與去過的地方', keepPast ? past.length + ' 條軌跡，' + been.length + ' 個地點' : '尚未開啟記錄，只會存在這台手機', openPast), ...(shareUrl ? [row('回報這裡的路況', '事故、故障車、壅塞、積水、封路、施工', reportMenu)] : []), ...recents.map(r => row(r.name, r.sub, () => choose('to', r))), ...fav, Object.assign(demo, { id: 'demo' }), ...(noteOk ? [row('回報問題或建議', '店家、路線、收費有錯，或想要的功能', () => openNote())] : []), ...(noteOk && boxKey ? [row('看使用者的回報', '只有你看得到', () => openBox())] : []), row('配色：' + LOOKS[look], look === 'auto' ? '依日出日落、隧道與當地天氣切換' : look === 'light' ? '依實際明暗切換，只在導航時感應' : '點一下可以改', nextLook), row('資料來源、隱私與免責說明', '', openAbout));
 }
 $('addvia').onclick = () => addVia();
 $('swap').onclick = () => {
@@ -2389,13 +2392,14 @@ function eventTick(s, speed) {
 setInterval(netPull, 12000);
 /* 分享連結：地點和路線都放在網址 # 後面，不經過任何伺服器 */
 const packPt = p => p ? p.p[0].toFixed(5) + ',' + p.p[1].toFixed(5) + ',' + encodeURIComponent(p.name.slice(0, 60).replace(/~/g, '-')) : '', openPt = t => { const m = /^(-?[\d.]+),(-?[\d.]+),?(.*)$/.exec(t); if (!m) return null; const p = [+m[1], +m[2]]; let name = m[3]; try { name = decodeURIComponent(name); } catch {} return Math.abs(p[0]) <= 180 && Math.abs(p[1]) <= 85 ? { p, name: name.slice(0, 60) || '分享的地點', sub: '' } : null; };
-const pageUrl = () => location.protocol === 'file:' ? 'https://rahung527.github.io/navigation/' : location.origin + location.pathname;
+const pageUrl = () => location.protocol === 'file:' ? 'https://rahung527.github.io/navigation/' : location.origin + location.pathname.replace(/(beta|index)\.html$/, '');
 const placeUrl = pl => pageUrl() + '#at=' + packPt(pl), routeUrl = t => pageUrl() + '#go=' + [t.mode, packPt(t.from), ...(t.vias || []).map(packPt), packPt(t.to)].join('~');
 async function shareOut(title, text, url) { try { if (navigator.share) await navigator.share({ title, text, url }); else { await navigator.clipboard.writeText(text + '\n' + url); toast('已複製連結'); } } catch (e) { if (e.name !== 'AbortError') ask(el('h2', '', '複製這個連結'), Object.assign(el('textarea'), { value: url, readOnly: true })); } }
 const sharePlace = pl => shareOut(pl.name, pl.name + (pl.sub ? '，' + pl.sub : ''), placeUrl(pl));
 function shareRoute(t) { const stops = (t.vias || []).length; shareOut('路線：到' + t.to.name, (t.from ? t.from.name + '到' : '到') + t.to.name + (stops ? '，經過 ' + t.vias.map(v => v.name).join('、') : '') + (t.from ? '' : '（從你的位置出發）'), routeUrl(t)); }
 const tripNow = () => ({ from: from ? slim(from) : null, vias: stopsNow().map(slim), to: slim(to), mode });
 function openLink() {
+  const bx = /^#box=([0-9a-f]{32})$/.exec(location.hash); if (bx) { boxKey = bx[1]; try { localStorage.setItem('nav-box', boxKey); } catch {} history.replaceState(null, '', location.pathname + location.search); home(); openBox(); return true; }
   const m = /^#(at|go)=(.+)$/.exec(location.hash); if (!m) return false; if (nav) return toast('導航中收到連結，結束導航後再開一次'); history.replaceState(null, '', location.pathname + location.search); 
   if (m[1] === 'at') { const p = openPt(m[2]); if (!p) return toast('這個分享連結不完整'); choosePlace(p); return true; }
   const [md, ...k] = m[2].split(/~|%7E/i), pts = k.map(openPt); if (!/^(car|moto|bike|foot)$/.test(md) || k.length < 2 || !pts.at(-1)) return toast('這個分享連結不完整');
@@ -2500,7 +2504,7 @@ const nameRow = (r, ren, del) => { const w = delRow(r, del), b = el('button', ''
 const shopCell = p => Math.floor(p[0] * 100 + 1e-6) + '_' + Math.floor(p[1] * 100 + 1e-6);
 async function openInfo(pl) {
   const g = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(pl.name + ' ' + (pl.sub || '').replace(/，.*$/, '')), link = (t, u) => { const a = el('a', 'row', t); a.href = u; if (/^http/.test(u)) { a.target = '_blank'; a.rel = 'noopener'; } return a; }, body = el('div', 'shop', '正在找電話和地址…');
-  ask(el('h2', '', pl.name), body, link('在 Google 地圖看評價、照片和營業時間', g), row('分享這個地點', '', () => sharePlace(pl))); let d = null; try { d = (await Promise.all([...new Set([[0, 0], [.0008, 0], [-.0008, 0], [0, .0008], [0, -.0008]].map(([a, b]) => shopCell([pl.p[0] + a, pl.p[1] + b])))].map(k => pack('shop', k)))).flatMap(x => x || []); } catch {}
+  ask(el('h2', '', pl.name), body, link('在 Google 地圖看評價、照片和營業時間', g), row('分享這個地點', '', () => sharePlace(pl)), noteOk ? row('資訊有錯，回報', '', () => openNote('place', pl.name + '：', pl.p)) : ''); let d = null; try { d = (await Promise.all([...new Set([[0, 0], [.0008, 0], [-.0008, 0], [0, .0008], [0, -.0008]].map(([a, b]) => shopCell([pl.p[0] + a, pl.p[1] + b])))].map(k => pack('shop', k)))).flatMap(x => x || []); } catch {}
   const k = canon(pl.name), hit = (d || []).filter(x => meters([x[1], x[2]], pl.p) < 120).map(x => ({ x, n: canon(x[0]) })).filter(({ n }) => n === k || n.includes(k) || k.includes(n)).sort((a, b) => (b.n === k) - (a.n === k) || meters([a.x[1], a.x[2]], pl.p) - meters([b.x[1], b.x[2]], pl.p))[0]?.x;
   if (!body.isConnected) return; const tel = hit?.[3], adr = hit?.[4] || pl.sub; body.replaceChildren(...(adr ? [el('p', '', '地址：' + adr)] : []), ...(tel ? [link('撥打 ' + tel, 'tel:' + tel.replace(/[^\d+]/g, ''))] : []), el('small', '', hit ? '電話與地址來自 Overture Maps 開放資料，可能已變更。' : '開放資料裡沒有這一家的電話，請到 Google 地圖查看。'));
 }
@@ -2528,7 +2532,7 @@ function openLot(f, go) {
   const q = f.lot, li = (a, b) => b ? el('p', '', a + '：' + b) : '', act = el('button', 'primary', go.label); act.onclick = () => { $('ask')?.remove(); go.fn(f); };
   const box = el('div', 'go'), no = el('button', 'second', '關閉'); no.onclick = () => $('ask')?.remove(); box.append(no, act);
   ask(el('h2', '', f.name), ...[li('收費', feeText(f) + (costOf(f) < 1e9 && costOf(f) ? '，停 2 小時約 ' + costOf(f) + ' 元' : '')), li('類型', q ? LOT[q.t] || '公告沒有註明' : '沒有資料'), li('車位', q ? [q.n ? '汽車 ' + q.n + ' 格' : '', q.nm ? '機車 ' + q.nm + ' 格' : ''].filter(Boolean).join('，') : ''), li('時間', q?.hours), li('地址', f.sub), li('公告原文', q?.pay)].filter(Boolean),
-    el('small', '', q ? (q.tdx ? '資料來自 TDX。' : '資料來自市政府公開資料，' + lotDate + ' 下載。') + '類型是從公告的名稱、地址和說明判斷，收費與類型以現場標示為準，沒有即時空位。' : '這一處沒有公開的收費資料，請看現場標示。'), box);
+    el('small', '', q ? (q.tdx ? '資料來自 TDX。' : '資料來自市政府公開資料，' + lotDate + ' 下載。') + '類型是從公告的名稱、地址和說明判斷，收費與類型以現場標示為準，沒有即時空位。' : '這一處沒有公開的收費資料，請看現場標示。'), noteOk ? row('資訊有錯，回報', '', () => openNote('park', f.name + '：', f.p)) : '', box);
 }
 function lotList(all, o) {   // o：way 沿途、go 選定後的動作、note、title、tabs、redo
   const moto = mode === 'moto', set = LOTSET[lotType], has = all.filter(f => !set || f.lot && f.lot.t && set.includes(f.lot.t));
@@ -2565,6 +2569,38 @@ function livePanel() {
   const box = el('div'); box.id = 'livebox';
   $('list').dataset.v = ''; $('list').replaceChildren(el('p', '', '即時路況會把現在的車速畫在地圖上。規劃路線後，路線也會跟著變色，並把塞車的時間算進去，每 2 分鐘更新一次。'), key, box, el('small', '', '只有裝了感測器的國道、省道和主要市區道路才有顏色，巷弄沒有資料。' + (ttKey ? '' : '加上免費的 TomTom 金鑰可以多涵蓋一些市區道路。')),
     liveOn ? row('關閉即時路況', '', () => { setLive(false); back(); }) : '', row('路況金鑰', cred || ttKey ? '已儲存 ' + [cred && 'TDX', ttKey && 'TomTom'].filter(Boolean).join('、') : '', () => keyForm()), row('返回', '路況會繼續開著', back)); $('list').scrollTop = 0; livePaint();
+}
+/* ===== 版本：有新版時提示，導航中不出現，也不會自己重新整理 ===== */
+const VER = 22, BETA = /beta\.html$/.test(location.pathname); let newVer = 0, verAt = 0, verNo = 0;
+async function checkVer() {
+  if (location.protocol === 'file:' || document.hidden) return;
+  if (Date.now() - verAt > 3e5) { verAt = Date.now(); try { const d = await getJSON('version.json?t=' + Date.now(), {}, 8000), v = d[BETA ? 'beta' : 'live']; newVer = v > VER ? v : 0; } catch (e) { console.warn('version', e.message); } }
+  paintVer();
+}
+function paintVer() {
+  const old = $('newver'), on = newVer && newVer !== verNo && !nav && !$('ask'); if (!on) return old?.remove(); if (old) return;
+  const d = el('div'), go = el('button', 'yes', '有新版本，按這裡更新'), no = el('button', 'x', '稍後'); d.id = 'newver'; d.setAttribute('role', 'status');
+  go.onclick = () => { const u = new URL(location.href); u.searchParams.set('v', newVer); if (u.href === location.href) u.searchParams.set('t', Date.now()); location.replace(u.href); }; no.onclick = () => { verNo = newVer; d.remove(); }; d.append(go, no); document.body.append(d);
+}
+setInterval(checkVer, 15000); document.addEventListener('visibilitychange', checkVer); setTimeout(checkVer, 4000);
+if (BETA) { const b = el('div', '', '測試版 ' + VER); b.id = 'beta'; document.body.append(b); }
+/* ===== 回報問題：只有站長看得到 ===== */
+const NOTES = { place: '店家或地點', route: '路線或路標', park: '停車場', cam: '監視器', idea: '功能建議', other: '其他' }; let noteOk = false, boxKey = ''; try { boxKey = localStorage.getItem('nav-box') || ''; } catch {}
+if (shareUrl) getJSON(shareUrl + '/', {}, 8000).then(d => { noteOk = d.v >= 2; if (noteOk && !nav && $('demo')) home(); }).catch(() => {});
+function openNote(kind = 'place', text = '', p = null) {
+  const pick = el('div', 'pad'), t = el('textarea'), go = el('button', 'primary', '送出'), no = el('button', 'second', '取消'), box = el('div', 'go'), lab = el('label', 'chk'), c = el('input'), paint = () => { for (const b of pick.children) b.setAttribute('aria-pressed', b.dataset.k === kind); };
+  for (const [k, n] of Object.entries(NOTES)) { const b = el('button', 'kind', n); b.dataset.k = k; b.onclick = () => { kind = k; paint(); }; pick.append(b); } paint();
+  t.rows = 4; t.maxLength = 500; t.placeholder = '哪裡有問題？例如店名、地址、正確的資訊'; t.value = text; c.type = 'checkbox'; c.checked = !!p; lab.append(c, p ? '附上這個地點的座標' : '附上地圖中間的座標');
+  no.onclick = () => $('ask')?.remove(); go.onclick = async () => {
+    const body = t.value.trim(); if (body.length < 2) return toast('請先寫下內容'); const q = c.checked ? p || map.getCenter().toArray() : []; go.disabled = true;
+    try { await netPost('note', { kind, body, x: q[0], y: q[1], ver: (BETA ? 'beta ' : '') + VER, dev: /iPhone|iPad/.test(navigator.userAgent) ? 'iPhone' : /Android/.test(navigator.userAgent) ? 'Android' : '其他' }); $('ask')?.remove(); toast('已送出，謝謝'); } catch (e) { go.disabled = false; toast(/429/.test(e.message) ? '回報太多次了，請晚點再試' : '送不出去，請稍後再試。內容還在'); }
+  };
+  box.append(no, go); ask(el('h2', '', '回報問題或建議'), pick, t, lab, el('small', '', '會傳出：你寫的內容、類別、網頁版本、手機種類和一組隨機代碼，勾選時再加上座標。只有站長看得到，最多保留 180 天。請不要寫姓名、電話等個人資料；有疑慮請不要送出。'), box);
+}
+async function openBox(done) {
+  show('go', false); searchReq++; if (!done) message('正在讀取回報…');
+  try { const d = await netPost('notes', { key: boxKey, done }); $('list').replaceChildren(el('p', '', d.notes.length ? '使用者回報 ' + d.notes.length + ' 則，只有你看得到' : '目前沒有回報'), ...d.notes.map(n => { const r = el('div', 'note'), b = el('button', 'row', '處理完，刪除'); b.onclick = () => openBox(n.id); r.append(el('b', '', NOTES[n.kind] || n.kind), el('p', '', n.body), el('small', '', ago(n.at) + '，' + n.dev + '，版本 ' + n.ver)); if (n.x) r.append(row('在地圖上看位置', '', () => map.flyTo({ center: [n.x, n.y], zoom: 17 }))); r.append(b); return r; }), row('返回', '', back)); }
+  catch (e) { message(/403/.test(e.message) ? '這個代碼不能讀取回報。' : '讀取失敗，請稍後再試。'); }
 }
 /* 右側路況光柱 */
 function beamMarks() {
