@@ -25,6 +25,12 @@ jobs:
           get junctions.csv https://data.taipei/api/dataset/0d639f73-cbcc-42c3-aa53-20efac199701/resource/9522d9e8-131e-4890-9379-f17c523238a0/download
           get tra_list.html https://ods.trc.com.tw/tra-ods-web/ods/download/dataResource/railway_schedule/JSON/list
           get tra_day.csv https://ods.railway.gov.tw/tra-ods-web/ods/download/dataResource/8ae4cac374d0fbc50174d350a9aa04db
+          # 台鐵時刻表：從清單頁找出今天和明天的檔案
+          for d in 0 1; do
+            day=$(TZ=Asia/Taipei date -d "+$d day" +%Y%m%d)
+            href=$(tr -d '\n' < tra_list.html | sed 's/<tr/\n<tr/g' | grep "$day.json" | grep -o 'href="[^"]*"' | head -1 | cut -d'"' -f2)
+            if [ -n "$href" ]; then get "tra$d.json" "https://ods.trc.com.tw$href"; fi
+          done
           for f in *.json *.html *.csv; do if [ -f "$f" ] && [ "$(stat -c %s "$f")" -gt 3000000 ]; then gzip -9 "$f"; fi; done
           ls -la
       - name: Save
