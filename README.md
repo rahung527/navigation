@@ -4,6 +4,8 @@
 
 - 地圖、搜尋、號誌與速限：© OpenStreetMap 貢獻者（ODbL）
 - `road/`：全台紅綠燈、斑馬線、速限、隧道，取自 [Overture Maps](https://overturemaps.org/) 2026-12-16.0，原始資料 © OpenStreetMap 貢獻者（ODbL）
+- `road/` 內的車道數與禁行機車路段：取自 [Layercake](https://layercake.openstreetmap.us/)（OpenStreetMap US）2026-12-30，原始資料 © OpenStreetMap 貢獻者（ODbL）
+- 路線：FOSSGIS 的公用 OSRM 與 Valhalla 服務
 - `poi/`：加油站、超商、停車場、廁所、充電站，取自 Overture Maps 2026-12-16.0 的 places（CDLA Permissive 2.0 等，見 [Overture 授權說明](https://docs.overturemaps.org/attribution/)）與 OpenStreetMap（ODbL）
 - `cameras.json`：測速、闖紅燈與科技執法地點來自內政部警政署及各縣市警察局等機關的開放資料，依[政府資料開放授權條款](https://data.gov.tw/license)使用；平交道與部分座標 © OpenStreetMap 貢獻者（ODbL）。整理自 [tw-speed-cameras](https://github.com/HansChen00021/tw-speed-cameras)，資料日期 2026-12-30，位置與速限以現場標誌為準。
 

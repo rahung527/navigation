@@ -225,6 +225,7 @@ const API = {
            moto: 'https://routing.openstreetmap.de/routed-car/route/v1/driving/',
            bike: 'https://routing.openstreetmap.de/routed-bike/route/v1/driving/',
            foot: 'https://routing.openstreetmap.de/routed-foot/route/v1/driving/' },
+  valhalla: 'https://valhalla1.openstreetmap.de/route',
   nearby: 'https://overpass-api.de/api/interpreter',
   tdx: 'https://tdx.transportdata.tw/api/basic/v2/Road/Traffic',
   tdxToken: 'https://tdx.transportdata.tw/auth/realms/TDXConnect/protocol/openid-connect/token'
@@ -337,6 +338,7 @@ function drawLanes(step, d) {
 }
 
 /* ===== 語音 ===== */
+let calm = false; try { calm = localStorage.getItem('nav-calm') === '1'; } catch {}
 let voiceMode = 2;   // 2 詳細、1 精簡、0 靜音
 function speak(text, low) {   // low：警示排在轉彎提示後面，不打斷
   if (!voiceOn || !('speechSynthesis' in window)) return;
@@ -679,10 +681,22 @@ function prepare(r) {
   });
   steps.forEach((s, i) => { s.len = (steps[i + 1]?.at ?? total) - s.at; });
   const via = [...steps].sort((a, b) => b.len - a.len).map(s => s.name).filter(Boolean);
-  const big = steps.reduce((t, s) => t + (/高速|快速|國道/.test(s.name || '') ? s.distance : 0), 0);
+  const big = steps.reduce((t, s) => t + (/高速|快速|國道|高架道路/.test(s.name || '') ? s.distance : 0), 0);
   return { fwy: big, stopAt: steps.find(s => s.stop)?.at, line: ln, cum, total, steps, distance: r.distance, duration: r.duration, via: [...new Set(via)].slice(0, 2).join('、') };
 }
+async function markBan(r) {   // 路線上登記禁行機車的長度
+  r.ban = 0; try {
+    const pts = []; for (let a = 0; a < r.total; a += 700) pts.push(pointAt(r.line, r.cum, a)); pts.push(r.line.at(-1));
+    for (const [k, d] of await packsFor('road', cellsAlong(pts, .001))) for (const w of d.l || []) if (w[1]) for (let i = 5; i < w.length; i += 2) {
+      const a = unpack(k, w[i - 2], w[i - 1]), b = unpack(k, w[i], w[i + 1]), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], s = onRoute(r, m, 4), g = s && turnGap(bearing(a, b), headAt(r, s.at)); if (s && (g < 20 || g > 160)) r.ban += meters(a, b);
+    }
+  } catch (e) { console.warn(e); }
+}
 async function fetchRoutes(a, b, alt, via) {
+  if (mode === 'moto' || mode === 'car' && calm) try {
+    const q = { locations: [a, via, b].filter(Boolean).map(p => ({ lon: p[0], lat: p[1] })), costing: mode === 'moto' ? 'motor_scooter' : 'auto', costing_options: { auto: { use_highways: 0, use_tolls: 0 }, motor_scooter: { top_speed: 70, use_primary: 1 } }, alternates: alt && !via ? 2 : 0, format: 'osrm', shape_format: 'geojson' };
+    const d = await getJSON(API.valhalla + '?json=' + encodeURIComponent(JSON.stringify(q)), {}, 12000), rs = d.routes.map(prepare).filter(r => r.line.length > 1); if (mode === 'moto') { await Promise.all(rs.map(markBan)); rs.sort((x, y) => (x.ban > 80 || x.fwy > 0) - (y.ban > 80 || y.fwy > 0)); } if (rs.length) return rs;
+  } catch (e) { console.warn('valhalla', e); toast(mode === 'moto' ? '機車路線服務連不上，暫用汽車路線，可能含國道或快速道路' : '避開國道的服務連不上，改用一般路線', 7000); }
   const d = await getJSON(`${API.route[mode]}${[a, via, b].filter(Boolean).map(p => p.join()).join(';')}?overview=full&geometries=geojson&steps=true&alternatives=${alt && !via}`);
   if (d.code !== 'Ok') throw new Error('no route');
   return d.routes.map(prepare).filter(r => r.line.length > 1);
@@ -939,13 +953,22 @@ function buildWorld(r, at) {
   const around = (p, m = 0) => { const out = new Set(), n = m ? 1 : 0, x = Math.floor(p[0] / G), y = Math.floor(p[1] / G); for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) for (const s of grid.get((x + i) + ',' + (y + j)) || []) out.add(s); return out; };
   w.around = around;
 
+  // 套用登記的車道數
+  w.packs = nearPacks(o); const known = [];
+  for (const [k, d] of w.packs) for (const q of d.l || []) if (q[0]) for (let i = 5; i < q.length; i += 2) { const a = loc(unpack(k, q[i - 2], q[i - 1])), b = loc(unpack(k, q[i], q[i + 1])); if (Math.min(a[0], b[0]) < VIEW && Math.max(a[0], b[0]) > -VIEW && Math.min(a[1], b[1]) < VIEW && Math.max(a[1], b[1]) > -VIEW) known.push({ a, b, n: q[0], h: dirOf(a, b) }); }
+  for (const d of w.roads) {
+    if (d.c === 'service') continue; let i = 1; while (i < d.l.length - 1 && d.cum[i] < d.cum.at(-1) / 2) i++; const m = mix(d.l[i - 1], d.l[i], .5), h = dirOf(d.l[i - 1], d.l[i]); let best = null;
+    for (const s of known) { const g = turnGap(s.h, h); if (g > 15 && g < 165) continue; const f = footOf(s.a, s.b, m); if (f.off < 2.5 && (!best || f.off < best.off)) best = { off: f.off, n: s.n }; }
+    if (best) { d.n = d.one ? best.n : Math.max(1, best.n); d.sure = true; d.w = d.n * LANE + (d.n === 1 ? 1.6 : .6); }
+  }
+
   // 對向車道之間的分隔島
   for (const s of segs) if (s.d.one && !s.d.ramp && s.d.rank > 1 && s.L > 4) {
     const m = mix(s.a, s.b, .5), left = [-Math.cos(s.h * RAD), Math.sin(s.h * RAD)]; let gap = 99;
     for (const t of around(m, 1)) { if (!t.d.one || t.d === s.d || turnGap(t.h, s.h) < 155) continue; const f = footOf(t.a, t.b, m), side = (f.q[0] - m[0]) * left[0] + (f.q[1] - m[1]) * left[1]; if (side > 3 && f.off < 32 && f.off - side < 2) gap = Math.min(gap, side); }
     s.gap = gap; if (gap < 99) s.d.gap = Math.min(s.d.gap || 99, gap);
   }
-  for (const d of w.roads) if (d.gap && d.w > d.gap - 1) { d.w = Math.max(5.5, d.gap - 1); d.n = Math.max(1, Math.round(d.w / LANE)); }
+  for (const d of w.roads) if (d.gap && d.w > d.gap - 1) { d.w = Math.max(5.5, d.gap - 1); if (!d.sure) d.n = Math.max(1, Math.round(d.w / LANE)); }
   for (const s of segs) if (s.gap < 99 && s.gap - s.d.w > .5) { const u = [-Math.cos(s.h * RAD), Math.sin(s.h * RAD)], e = (p, k) => [p[0] + u[0] * k, p[1] + u[1] * k]; w.green.push([e(s.a, s.d.w / 2 - .4), e(s.b, s.d.w / 2 - .4), e(s.b, s.gap / 2 + .3), e(s.a, s.gap / 2 + .3)]); }
 
   // 路口：找出三條以上路臂的節點，轉角磨圓
@@ -970,7 +993,7 @@ function buildWorld(r, at) {
   }
 
   // 斑馬線與號誌（真實位置）
-  const packsNow = w.packs = nearPacks(o); w.sig = [];
+  const packsNow = w.packs; w.sig = [];
   const ptOn = (d, s) => { let i = 1; while (i < d.l.length - 1 && d.cum[i] < s) i++; return { p: mix(d.l[i - 1], d.l[i], (s - d.cum[i - 1]) / ((d.cum[i] - d.cum[i - 1]) || 1)), h: dirOf(d.l[i - 1], d.l[i]) }; };
   const quad = (p, h, x0, x1, y0, y1) => { const s = Math.sin(h * RAD), c = Math.cos(h * RAD), e = (x, y) => [p[0] + c * x + s * y, p[1] - s * x + c * y]; return [e(x0, y0), e(x0, y1), e(x1, y1), e(x1, y0)]; };
   w.quad = quad; const zebras = [];
@@ -1202,9 +1225,10 @@ function listRoutes() {
     const b = el('button', 'row route'); b.setAttribute('aria-pressed', i === pick);
     b.append(el('b', '', fmtTime(r.duration)), '　' + fmtDist(r.distance), el('small', '', [r.duration === fast ? '最快' : r.distance === short ? '最短' : '替代路線', r.via ? '經 ' + r.via : '', camData && r.hazards ? '測速 ' + r.hazards.filter(h => 'cs'.includes(h.kind)).length : ''].filter(Boolean).join('　')));
     b.onclick = () => { pick = i; listRoutes(); }; return b;
-  }), ...(mode === 'moto' && routes[pick].fwy ? [el('p', 'warn', '這條路線會走國道或快速道路，機車不能行駛。請改選其他路線，或加一個停靠點避開。')] : []),
+  }), ...(mode === 'moto' && routes[pick].fwy ? [el('p', 'warn', '這條路線含國道、快速道路或高架道路，機車多半不能行駛。請改選其他路線，或加一個停靠點避開。')] : []),
+  ...(mode === 'moto' && routes[pick].ban > 80 ? [el('p', 'warn', '沿途約 ' + fmtDist(routes[pick].ban) + '可能禁行機車，請優先選其他路線並看現場標誌。')] : []),
   ...(stop ? [row('停靠：' + stop.name, '點一下移除停靠點', () => { stop = null; plan(); })] : []),
-  ...(mode === 'car' ? [row('改停在目的地附近的停車場', '', parkNear)] : []), el('small', '', hazardText(routes[pick]) + (liveOn ? '' : '時間未計入即時路況，綠色只代表路線。') + (camData ? '測速資料為 2026-12-30 政府公告，以現場標誌為準。' : '')));
+  ...(mode === 'car' ? [row(calm ? '✓ 避開國道與快速道路' : '避開國道與快速道路', calm ? '已開啟，點一下關閉' : '點一下重新規劃', () => { calm = !calm; try { localStorage.setItem('nav-calm', calm ? '1' : '0'); } catch {} plan(); }), row('改停在目的地附近的停車場', '', parkNear)] : []), el('small', '', hazardText(routes[pick]) + (liveOn ? '' : '時間未計入即時路況，綠色只代表路線。') + (camData ? '測速資料為 2026-12-30 政府公告，以現場標誌為準。' : '')));
 }
 $('modes').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -1389,7 +1413,7 @@ function placeProgress(s, speed) {
   $('text').textContent = m.type === 'arrive' ? (step.stop ? '停靠點' : '目的地') : turning(m) && name && !/round|rotary/.test(m.type) ? name : say(step);
   const lights = (r.hazards || []).filter(h => h.kind === 'sig' && h.at > s.at + 8 && h.at < step.at + 40), atLight = lights.some(h => Math.abs(h.at - step.at) < 40);
   const nth = atLight && d < 600 && turning(step.maneuver) ? lights.length : 0;
-  const multi = (world?.S || []).some(x => x.n > 1 && Math.abs(x.at - s.at) < 20), hint = turning(m) && side && !lanes?.length && d < 500 && d > 30 && multi ? (mode === 'moto' && side < 0 ? '左轉請留意兩段式左轉標誌' : '請提前' + (side < 0 ? '靠左' : '靠右')) : '';
+  const multi = (world?.S || []).some(x => x.n > 1 && Math.abs(x.at - s.at) < 20), hint = turning(m) && side && !lanes?.length && d < 500 && d > 30 && multi ? (mode === 'moto' && /^(sharp )?left$/.test(m.modifier || '') ? '左轉請留意兩段式左轉標誌' : '請提前' + (side < 0 ? '靠左' : '靠右')) : '';
   const toward = [nth ? (nth > 1 ? '第 ' + nth + ' 個紅綠燈' : '下一個紅綠燈') : '', step.destinations ? '去往 ' + step.destinations.split(/[,:]\s*/).slice(0, 2).join('、') : '', hint].filter(Boolean).join('　');
   show('toward', !!toward); $('toward').textContent = toward; $('toward').classList.toggle('tip', !!hint);
   $('arrow').innerHTML = arrowPath(step.maneuver);
