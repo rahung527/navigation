@@ -152,6 +152,7 @@ button{border:0;background:none;cursor:pointer;min-height:44px;touch-action:mani
 @media(max-height:700px){#panel{overflow-y:auto}#panel>*{flex:none}#panel #list{overflow:visible;max-height:none;min-height:auto}.go{position:sticky;bottom:0;background:var(--bg)}}
 @media(max-width:380px){#left{font-size:13.5px}#bar .row1>button{width:46px}}
 @media(orientation:landscape) and (max-height:560px){#left{font-size:16px}}
+.dark #speed{color:#9cc8ff;border-color:#4d94ff}.dark #speed.over{color:#fff;border-color:#fff}.dark #tools #north{color:#8fc0ff}.dark #addvia,.dark .say button:not(.on),.dark #from.mine::placeholder{color:#8fc0ff}
 @media(max-width:380px){#beam{right:10px}#dist{font-size:37px}#text{font-size:19px}}
 @media(orientation:landscape) and (max-height:560px){
  #sign,#bar{left:10px;right:auto;width:44vw;margin:0}
@@ -387,12 +388,23 @@ const map = new maplibregl.Map({ container: 'map', style: API.style, center: [12
 map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'bottom-right');
 const line = c => ({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: c } });
 const EMPTY = { type: 'FeatureCollection', features: [] };
-let clutter = [], styleNo = 0, themePick = null, top = null;
-const isNight = () => { const h = new Date().getHours(); return h < 6 || h >= 18; };
-function setTheme(on) {
-  if (on === dark) return;
-  dark = on; document.body.classList.toggle('dark', on); ready = false; map.setStyle(on ? API.night : API.style, { diff: false });
+let clutter = [], styleNo = 0, top = null;
+/* 配色：自動（依所在地的日出日落與隧道）、白天、夜間 */
+let look = 'auto', mapDark = false; try { look = localStorage.getItem('nav-look') || 'auto'; } catch {}
+const LOOKS = { auto: '自動', day: '白天', night: '夜間' };
+function sunHigh(p, t = Date.now()) {   // 太陽仰角（度），誤差約半度以內
+  const d = t / 864e5 - 10957.5, g = (357.529 + .98560028 * d) * RAD, q = 280.459 + .98564736 * d, L = (q + 1.915 * Math.sin(g) + .02 * Math.sin(2 * g)) * RAD, e = 23.439 * RAD, ra = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L)), dec = Math.asin(Math.sin(e) * Math.sin(L)), H = (280.46062 + 360.98564737 * d + p[0]) * RAD - ra;
+  return Math.asin(Math.sin(p[1] * RAD) * Math.sin(dec) + Math.cos(p[1] * RAD) * Math.cos(dec) * Math.cos(H)) / RAD;
 }
+const isNight = () => sunHigh(nav ? pointAt(nav.r.line, nav.r.cum, nav.at) : me?.p || [121, 23.8]) < 0;
+const inTunnel = () => !!nav && (nav.r.tunnels || []).some(([a, b]) => nav.at > a - 25 && nav.at < b - 10);   // 入口前一點就切換，進洞後可能收不到定位
+const autoLook = () => setTheme(look === 'auto' ? isNight() || inTunnel() : look === 'night');
+function setTheme(on) {
+  if (on !== dark) { dark = on; document.body.classList.toggle('dark', on); document.querySelector('meta[name=theme-color]').content = on ? '#0e1830' : '#5fa6ea'; }
+  if (mapDark !== dark && !(nav && !$('lane').hidden)) { mapDark = dark; ready = false; map.setStyle(dark ? API.night : API.style, { diff: false }); }   // 3D 畫面蓋住地圖時，底圖等看得到再換，進出隧道才不會停頓
+}
+function nextLook() { look = { auto: 'day', day: 'night', night: 'auto' }[look]; try { localStorage.setItem('nav-look', look); } catch {} autoLook(); toast(look === 'auto' ? '自動：依日出日落與隧道切換' : '固定使用' + LOOKS[look] + '配色', 2500); }
+setInterval(autoLook, 30000);
 const meterWide = m => ['interpolate', ['exponential', 2], ['zoom'], 14, m / 4.33, 20, m * 14.78];   // 以公尺為單位的線寬（台灣緯度）
 const cls = (o, rest) => ['match', ['get', 'class'], ...Object.entries(o).flat(), rest];
 function roadDetail(on) { if (ready) {
@@ -789,7 +801,7 @@ function home() {
   });
   const fav = Object.keys(FAV).map(k => row(favs[k] ? '到' + FAV[k] : '設定' + FAV[k], favs[k] ? favs[k].name : '設定後一按就能導航', () => { if (favs[k]) return choose('to', favs[k]); favSet = k; $('to').focus(); toast('請搜尋或點地圖選擇' + FAV[k] + '的位置'); }));
   if (favs.home || favs.work) fav.push(row('清除住家與公司', '', () => { favs = {}; try { localStorage.removeItem('nav-favs'); } catch {} home(); }));
-  $('list').dataset.v = ''; $('list').replaceChildren(...(me && !from ? [] : [hereRow()]), row('★ 喜愛路線與地點', trips.length + spots.length ? trips.length + ' 條路線，' + spots.length + ' 個地點' : '儲存後一按就能規劃', openFavs), ...recents.map(r => row(r.name, r.sub, () => choose('to', r))), ...fav, demo);
+  $('list').dataset.v = ''; $('list').replaceChildren(...(me && !from ? [] : [hereRow()]), row('★ 喜愛路線與地點', trips.length + spots.length ? trips.length + ' 條路線，' + spots.length + ' 個地點' : '儲存後一按就能規劃', openFavs), ...recents.map(r => row(r.name, r.sub, () => choose('to', r))), ...fav, demo, row('配色：' + LOOKS[look], look === 'auto' ? '依日出日落與隧道自動切換，點一下改成固定' : '點一下切換', () => { nextLook(); home(); }));
 }
 $('addvia').onclick = () => addVia();
 $('swap').onclick = () => {
@@ -1189,17 +1201,18 @@ async function loadHazards(r) {
       }
     }
     if (mode !== 'foot') {   // 道路速限與隧道
-      r.limits = []; let inTun = false;
+      r.limits = []; r.tunnels = []; let inTun = false; const gapT = Math.max(25, r.total / 2500);
       for (let at = 0; at < r.total; at += Math.max(25, r.total / 2500)) {
         const p = pointAt(r.line, r.cum, at), h = headAt(r, at), cx = Math.floor(p[0] * 500), cy = Math.floor(p[1] * 500); let best = null, off = 12, v = 0;
         for (let x = -1; x < 2; x++) for (let y = -1; y < 2; y++) for (const w of ways.get((cx + x) + ',' + (cy + y)) || []) {
           const o = nearestOn([w[0], w[1]], [0, 1], p, 0, 1).off, g = turnGap(bearing(w[0], w[1]), h); if (o < off && (g < 30 || g > 150)) { off = o; best = w; v = g < 30 ? w[2] || 0 : w[3] || 0; }
         }
         if (!r.limits.length || r.limits.at(-1)[1] !== v) r.limits.push([at, v]);
-        const t = !!best?.[4]; if (t && !inTun) r.osm.push({ kind: 'tunnel', osm: true, at, p, limit: 0 }); inTun = t;
+        const t = !!best?.[4]; if (t && !inTun) r.osm.push({ kind: 'tunnel', osm: true, at, p, limit: 0 }); inTun = t; if (t) { const q = r.tunnels.at(-1); q && at - q[1] < 250 ? q[1] = at + gapT : r.tunnels.push([at, at + gapT]); }
       }
     }
   } catch (e) { r.failed = true; console.warn(e); }
+  r.tunnels = (r.tunnels || []).filter(([a, b]) => b - a >= 100);   // 很短的地下道不切換
   buildHazards(r); r.loading = false; r.done = !r.failed; show();
   if (r.failed && nav?.r === r) toast('紅綠燈資料讀取失敗，15 秒後重試');
   if (r.failed) setTimeout(() => { if (nav?.r === r || routes[pick] === r) loadHazards(r); }, 15000);
@@ -1862,7 +1875,7 @@ function begin(sim) {
   world = job = null; laneView.k = 0; show('simbar', sim); show('sheet', false); $('pause').textContent = '暫停'; $('simrate').textContent = '3 倍速';
   for (const id of HUD) show(id, true);
   for (const id of ['panel', 'locate', 'recenter']) show(id, false);
-  document.body.classList.add('nav'); fromMark.remove(); clearPois(); setTheme(themePick ?? isNight()); drawRoutes(); roadDetail(true); keepAwake(); beamMarks(); loadHazards(r);
+  document.body.classList.add('nav'); fromMark.remove(); clearPois(); autoLook(); drawRoutes(); roadDetail(true); keepAwake(); beamMarks(); loadHazards(r);
   show('voice', true); r.hazards?.forEach(h => { h.said = h.near = h.done = false; });
   if (sim) {
     const n = nav; n.d = 0; onFix({ p: r.line[0], acc: 5, speed: 0, dt: 0 });
@@ -1967,6 +1980,7 @@ function carAlerts(s, speed) {
     const z = el('div', zone.over ? 'hot' : ''); z.id = 'zone'; const cell = (a, b) => { const x = el('div'); x.append(el('span', '', a), el('b', '', b)); x.lastChild.style.display = 'block'; return x; };
     z.append(cell('平均車速', String(Math.round(zone.avg))), cell('區間速限', String(zone.lim || '—')), cell('剩餘', fmtDist(zone.left)), el('p', '', zone.over ? '請減速' : '正常')); cards.unshift(z);
   }
+  autoLook();
   const turn = r.steps.find((x, i) => i > 0 && x.at > s.at - 5 && turning(x.maneuver)); $('alerts').classList.toggle('right', !!turn && turn.at - s.at < 700 && sideOf(turn.maneuver) < 0);   // 要左轉時改放右邊
   $('alerts').replaceChildren(...cards.slice(0, 2)); show('alerts', cards.length > 0);
   return say1.join('。');
@@ -2007,7 +2021,7 @@ function animate(now) {
     const at = n.sim ? n.d : ease(n.run.from, n.run.to, Math.min(1, (now - n.run.t) / n.run.ms)); n.shown = at; p = pointAt(r.line, r.cum, at);
     h = r.total - at > 3 ? bearing(pointAt(r.line, r.cum, Math.max(0, at - 5)), pointAt(r.line, r.cum, Math.min(r.total, at + 9))) : n.head || 0;
   } else return;
-  const lane = laneOn() && !n.hold && (n.painted && now - n.painted < 30 || paintLane(now, n.shown ?? n.at, n.free)); if (lane && !(now - n.painted < 30)) n.painted = now; if ($('lane').hidden === lane) show('lane', lane);
+  const lane = laneOn() && !n.hold && (n.painted && now - n.painted < 30 || paintLane(now, n.shown ?? n.at, n.free)); if (lane && !(now - n.painted < 30)) n.painted = now; if ($('lane').hidden === lane) { show('lane', lane); if (!lane) autoLook(); }
   n.head = h; const turn = ((h - (n.face ?? h) + 540) % 360) - 180; n.face = (n.face ?? h) + turn * .18; placeMe(p, n.face);
   if (!n.follow || n.hold) { cam = null; return; }   // 手指按著時先停鏡頭，才拖得動地圖
   if (lane) { if (now - (n.synced || 0) < 900 || n.syncP && meters(n.syncP, p) < 45) return; n.synced = now; n.syncP = p; }   // 底圖只需偶爾跟上，供載入前方圖磚
@@ -2035,7 +2049,7 @@ function finish() {
   if (!nav) return;
   clearTimeout(nav.back); const n = nav; nav = null; document.body.classList.remove('nav', 'choosing'); world = job = null; still?.pause(); if (n.sim) { routes = n.plan.routes; pick = n.plan.pick; } else { const left = n.vias.map(p => stopsNow().find(v => meters(v.p, p) < 1) || { p, name: '經過點' }); setVias(left); routes = [n.r]; pick = 0; } wake?.release?.().catch(() => {}); wake = null;
   for (const id of [...HUD, 'road', 'recenter', 'alerts', 'edge', 'lane', 'sheet', 'simbar']) show(id, false);
-  show('panel', true); show('locate', true); roadDetail(false); if (ready) map.getSource('turn').setData(EMPTY);
+  show('panel', true); show('locate', true); autoLook(); roadDetail(false); if (ready) map.getSource('turn').setData(EMPTY);
   if (from) fromMark.addTo(map);
   map.setPadding({ top: 0, bottom: 0, left: 0, right: 0 });
   if (routes[pick]) { listRoutes(); fit(routes[pick].line); } else home();
@@ -2059,7 +2073,7 @@ const sheetOn = on => { show('sheet', on); $('more').setAttribute('aria-expanded
 function openSheet() {
   const btn = (t, fn, on) => { const b = el('button', '', t); if (on !== undefined) b.setAttribute('aria-pressed', on); b.onclick = fn; return b; }, grid = (...k) => { const d = el('div', 'grid'); d.append(...k); return d; };
   $('sheet').replaceChildren(el('h3', '', '沿途停靠'), grid(...Object.entries(STOPS).filter(([k]) => mode === 'moto' ? k !== 'p' : k !== 'm').map(([k, t]) => btn(t, () => sheetStops(k)))),
-    el('h3', '', '顯示與行程' + (awakeOk ? '　螢幕保持開啟中' : '')), grid(btn(dark ? '白天' : '夜間', () => { setTheme(themePick = !dark); sheetOn(false); }), btn('喜愛目的地', () => { toggleSpot(nav.dest); openSheet(); }, hasSpot(nav.dest)), btn('終點停車', () => sheetStops(mode === 'moto' ? 'm' : 'p', true)), btn('分享行程', shareTrip), btn('Google', () => window.open(googleTrip(me && !nav.sim ? me.p : pointAt(nav.r.line, nav.r.cum, nav.at), nav.dest.p), '_blank', 'noopener')), ...(nav.vias.length ? [btn('取消經過', () => { nav.vias = []; sheetOn(false); $('refresh').onclick(); })] : [])));
+    el('h3', '', '顯示與行程' + (awakeOk ? '　螢幕保持開啟中' : '')), grid(btn('配色：' + LOOKS[look], () => { nextLook(); openSheet(); }), btn('喜愛目的地', () => { toggleSpot(nav.dest); openSheet(); }, hasSpot(nav.dest)), btn('終點停車', () => sheetStops(mode === 'moto' ? 'm' : 'p', true)), btn('分享行程', shareTrip), btn('Google', () => window.open(googleTrip(me && !nav.sim ? me.p : pointAt(nav.r.line, nav.r.cum, nav.at), nav.dest.p), '_blank', 'noopener')), ...(nav.vias.length ? [btn('取消經過', () => { nav.vias = []; sheetOn(false); $('refresh').onclick(); })] : [])));
   sheetOn(true);
 }
 async function sheetStops(kind, end) {
@@ -2084,7 +2098,7 @@ map.getCanvasContainer().addEventListener('pointerdown', () => { if (!nav) retur
 for (const ev of ['pointerup', 'pointercancel', 'touchend']) addEventListener(ev, () => { if (nav) nav.hold = false; });
 map.getCanvasContainer().addEventListener('wheel', () => { if (nav) release(); }, { passive: true });
 camsReady.then(() => { if (!nav && routes[pick] && !$('go').hidden) { buildHazards(routes[pick]); listRoutes(); } });
-home(); useMe(true);   // 一開網頁就取得我的位置
+autoLook(); home(); useMe(true);   // 一開網頁就取得我的位置
 }
 </script>
 </body>
