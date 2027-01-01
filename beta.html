@@ -244,6 +244,11 @@ button{border:0;background:none;cursor:pointer;min-height:44px;touch-action:mani
 #beta{position:fixed;z-index:10;left:10px;top:calc(10px + env(safe-area-inset-top));background:#ffd400;color:#111;font-size:13px;font-weight:700;padding:3px 8px;border-radius:6px;pointer-events:none}.nav #beta{display:none}
 #ask .pad .kind{font-size:15px;min-height:44px}#ask .pad .kind[aria-pressed=true]{background:var(--route,#6a35dc);color:#fff}.chk{display:flex;gap:8px;align-items:center;min-height:44px}#ask .chk input{flex:none;width:22px;height:22px}.note{border-bottom:1px solid var(--line);padding:10px 2px}.note p{white-space:pre-wrap;margin:4px 0;overflow-wrap:anywhere}
 .exs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.exs button{min-height:40px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);font-size:14px;background:none;color:inherit;text-align:left}.aip{display:block;margin:8px 0;font-weight:600}.aip select{display:block;width:100%;min-height:44px;margin-top:4px;font-size:16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:inherit;padding:0 8px}.aip b{display:block;color:#c0271b}#ask .warn{color:#a04a00}.dark #ask .warn{color:#ffc27a}#ask button:disabled{opacity:.5}
+.chg{display:grid;place-items:center;width:30px;height:30px;min-height:0;padding:0;background:none;color:#fff}.chg i{display:grid;place-items:center;width:28px;height:28px;font:700 14px/1 system-ui;background:#69707c;border:2px solid #fff;border-radius:6px;box-shadow:0 2px 5px #0006;box-sizing:border-box;color:#fff}
+.chg.c i{background:#1d57c4}.chg.m i{background:#14804a;border-radius:50%}.chg.w i{background:#c2500a;border:0;border-radius:0;box-shadow:none;clip-path:polygon(25% 3%,75% 3%,100% 50%,75% 97%,25% 97%,0 50%)}
+.tabs .pick{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:13px;padding:4px 2px}.tabs .pick .chg,.row .chg{width:24px;height:24px}.tabs .pick .chg i,.row .chg i{width:24px;height:24px;font-size:12px}.row.cs{display:grid;grid-template-columns:30px 1fr;column-gap:8px;align-items:center}.row.cs small{grid-column:2}.row.cs .chg{grid-row:1/3}
+#list .row.cs{display:block;position:relative;padding-left:46px}.row.cs .chg{position:absolute;left:10px;top:13px}
+.keys .stat{margin:8px 0;padding:10px 12px;border-radius:8px;font-weight:700;border:2px solid var(--line)}.keys .stat.ok{border-color:#14804a;color:#14804a}.keys .stat.no{border-color:#c0271b;color:#c0271b}.dark .keys .stat.ok{color:#6fdc9f}.dark .keys .stat.no{color:#ff9b90}
 </style>
 </head>
 <body>
@@ -984,6 +989,7 @@ function openAbout() {
     el('p', '', '資料來源與授權'),
     row('重新看一次使用前說明', '可以改變是否使用定位', () => notice('start', () => useMe())),
     item('停車場收費', s('臺北市停車場資訊、新北市路外公共停車場資訊、桃園市路外停車資訊，每天下載一次；其他縣市在有 TDX 金鑰時用 TDX 補充。收費與類型由公告文字整理，以現場為準。'), a(...ogdl)),
+    item('充電站、換電站、公廁', s('桃園市電動車充電站、臺北市營利型電動車充換電站、環境部全國公廁建檔資料，每天下載一次；其他縣市的充電站目前只有 OpenStreetMap 與 Overture Maps 的資料，會比較少。'), a(...ogdl)),
     item('道路、號誌、速限、地名', s('© OpenStreetMap 貢獻者，部分經 Overture Maps 與 Layercake 整理'), a(...odbl), a('回報地圖錯誤', 'https://www.openstreetmap.org/fixthemap')),
     item('底圖', s('OpenFreeMap、© OpenMapTiles'), a('openfreemap.org', 'https://openfreemap.org/')),
     item('路線計算', s('FOSSGIS 的 OSRM 與 Valhalla 公用服務'), a('使用說明', 'https://routing.openstreetmap.de/about.html')),
@@ -1005,7 +1011,7 @@ function home() {
   });
   const fav = Object.keys(FAV).map(k => row(favs[k] ? '到' + FAV[k] : '設定' + FAV[k], favs[k] ? favs[k].name : '設定後一按就能導航', () => { if (favs[k]) return choose('to', favs[k]); favSet = k; $('to').focus(); toast('請搜尋或點地圖選擇' + FAV[k] + '的位置'); }));
   if (favs.home || favs.work) fav.push(row('清除住家與公司', '', () => { favs = {}; try { localStorage.removeItem('nav-favs'); } catch {} home(); }));
-  $('list').dataset.v = ''; $('list').replaceChildren(...(me && !from ? [] : [hereRow()]), row('★ 喜愛路線與地點', trips.length + spots.length ? trips.length + ' 條路線，' + spots.length + ' 個地點' : '儲存後一按就能規劃', openFavs), row('AI 幫我規劃', aiKey ? '說一句話，就填好目的地、經過點和條件' : '選用，要填自己的 Google 免費金鑰', () => openAI()), row('匯入路線', 'Google、Apple 地圖的網址，或 GPX、KML 檔', openImport), row('軌跡與去過的地方', keepPast ? past.length + ' 條軌跡，' + been.length + ' 個地點' : '尚未開啟記錄，只會存在這台手機', openPast), ...(shareUrl ? [row('回報這裡的路況', '事故、故障車、壅塞、積水、封路、施工', reportMenu)] : []), ...recents.map(r => row(r.name, r.sub, () => choose('to', r))), ...fav, Object.assign(demo, { id: 'demo' }), ...(noteOk ? [row('回報問題或建議', '店家、路線、收費有錯，或想要的功能', () => openNote())] : []), ...(noteOk && boxKey ? [row('看使用者的回報', '只有你看得到', () => openBox())] : []), row('配色：' + LOOKS[look], look === 'auto' ? '依日出日落、隧道與當地天氣切換' : look === 'light' ? '依實際明暗切換，只在導航時感應' : '點一下可以改', nextLook), row('資料來源、隱私與免責說明', '', openAbout));
+  $('list').dataset.v = ''; $('list').replaceChildren(...(me && !from ? [] : [hereRow()]), row('★ 喜愛路線與地點', trips.length + spots.length ? trips.length + ' 條路線，' + spots.length + ' 個地點' : '儲存後一按就能規劃', openFavs), row('AI 幫我規劃', aiKey ? '說一句話，就填好目的地、經過點和條件' : '選用，要填自己的 Google 金鑰', () => openAI()), row('匯入路線', 'Google、Apple 地圖的網址，或 GPX、KML 檔', openImport), row('軌跡與去過的地方', keepPast ? past.length + ' 條軌跡，' + been.length + ' 個地點' : '尚未開啟記錄，只會存在這台手機', openPast), ...(shareUrl ? [row('回報這裡的路況', '事故、故障車、壅塞、積水、封路、施工', reportMenu)] : []), ...recents.map(r => row(r.name, r.sub, () => choose('to', r))), ...fav, Object.assign(demo, { id: 'demo' }), ...(noteOk ? [row('回報問題或建議', '店家、路線、收費有錯，或想要的功能', () => openNote())] : []), ...(noteOk && boxKey ? [row('看使用者的回報', '只有你看得到', () => openBox())] : []), row('配色：' + LOOKS[look], look === 'auto' ? '依日出日落、隧道與當地天氣切換' : look === 'light' ? '依實際明暗切換，只在導航時感應' : '點一下可以改', nextLook), row('資料來源、隱私與免責說明', '', openAbout));
 }
 $('addvia').onclick = () => addVia();
 $('swap').onclick = () => {
@@ -1046,11 +1052,11 @@ async function findNear(kind, where) {   // where：me 我附近、map 地圖中
       const list = draw1(); if (!way && list.length) { const q = new maplibregl.LngLatBounds(c, c); list.slice(0, 6).forEach(f => q.extend(f.p)); map.fitBounds(q, { padding: { top: 70, left: 40, right: 60, bottom: Math.min(innerHeight * .7, innerWidth < 800 ? innerHeight - $('panel').getBoundingClientRect().top + 30 : 60) }, maxZoom: 16 }); }
       return;
     }
-    let found = way ? await stopsAlong(kind, r) : await stopsNear(kind, c, 1500); if (!way && found.length < 5) found = await stopsNear(kind, c, 6000); found = found.slice(0, way ? 25 : 20);
+    let found = way ? await stopsAlong(kind, r) : await stopsNear(kind, c, 1500); if (!way && found.length < 5) found = await stopsNear(kind, c, 6000); found = found.slice(0, kind === 'e' ? 40 : way ? 25 : 20);
     if (id !== searchReq) return; clearPois(); const tab = (w, t) => { const b = el('button', '', t); b.setAttribute('aria-pressed', where === w); b.onclick = () => findNear(kind, w); return b; }, tabs = el('div', 'tabs'); tabs.append(tab('me', '我附近'), tab('map', '地圖中間'), ...(r ? [tab('way', '沿途')] : []));
-    pois = found.map(f => new maplibregl.Marker({ color: '#e08a00', scale: .75 }).setLngLat(f.p).addTo(map));
+    pois = found.map(f => { if (kind !== 'e') return new maplibregl.Marker({ color: '#e08a00', scale: .75 }).setLngLat(f.p).addTo(map); const e = chgPin(f); e.onclick = ev => { ev.stopPropagation(); ask(el('h2', '', f.name), el('p', '', f.sub), el('small', '', '資料來自政府公開資料與 OpenStreetMap，使用前請確認現場狀況。'), row(r ? '加為經過點' : '設為目的地', '', () => { $('ask')?.remove(); pickOne(f); }), row('關閉', '', () => $('ask')?.remove())); }; return new maplibregl.Marker({ element: e }).setLngLat(f.p).addTo(map); });
     const pickOne = f => { const pl = { p: f.p, name: f.name, sub: f.sub || '' }; if (!r) return choose('to', pl); clearPois(); const v = viaRows.find(v => !v.pl); v ? setVia(v, pl) : addVia(pl); plan(); };
-    $('list').dataset.v = ''; $('list').replaceChildren(tabs, el('p', '', found.length ? what + (way ? '，依路線順序' : '，由近到遠') + (r ? '。選一個加為經過點' : '。選一個當目的地') : (way ? '沿途 350 公尺內' : '6 公里內') + '沒有找到' + what), ...(note ? [el('small', '', note)] : []), ...found.map(f => row(f.name, [way ? '距起點 ' + fmtDist(f.at) + '，離路線約 ' + fmtDist(f.off) : '直線 ' + fmtDist(f.off), f.sub].filter(Boolean).join('，'), () => pickOne(f))), row('返回', '', back)); $('list').scrollTop = 0;
+    $('list').dataset.v = ''; $('list').replaceChildren(tabs, ...(kind === 'e' ? [chgBar(() => findNear(kind, where))] : []), el('p', '', found.length ? what + (way ? '，依路線順序' : '，由近到遠') + (r ? '。選一個加為經過點' : '。選一個當目的地') : (way ? '沿途 350 公尺內' : '6 公里內') + '沒有找到' + what), ...(note ? [el('small', '', note)] : []), ...found.map(f => chgRow(kind, f, row(f.name, [way ? '距起點 ' + fmtDist(f.at) + '，離路線約 ' + fmtDist(f.off) : '直線 ' + fmtDist(f.off), f.sub].filter(Boolean).join('，'), () => pickOne(f)))), row('返回', '', back)); $('list').scrollTop = 0;
     if (!way && found.length) { const q = new maplibregl.LngLatBounds(c, c); found.slice(0, 6).forEach(f => q.extend(f.p)); map.fitBounds(q, { padding: { top: 70, left: 40, right: 60, bottom: Math.min(innerHeight * .7, innerWidth < 800 ? innerHeight - $('panel').getBoundingClientRect().top + 30 : 60) }, maxZoom: 16 }); }
   } catch (e) { if (id === searchReq) message('附近搜尋無法使用：' + why(e) + '。'); }
 }
@@ -1311,7 +1317,8 @@ function pack(dir, k) {   // 每 5 公里一塊；沒有檔案代表那一塊沒
 const cellOf = p => [Math.floor(p[0] / GRID + 1e-9), Math.floor(p[1] / GRID + 1e-9)];
 function cellsAlong(pts, m) {
   const set = new Set();
-  for (const p of pts) for (const dx of [-m, m]) for (const dy of [-m, m]) set.add(cellOf([p[0] + dx, p[1] + dy]).join('_'));
+  const n = Math.ceil(2 * m / .045), ds = [...Array(n + 1)].map((_, i) => -m + 2 * m * i / n);   // 範圍比一格大時，中間的格子也要讀
+  for (const p of pts) for (const dx of ds) for (const dy of ds) set.add(cellOf([p[0] + dx, p[1] + dy]).join('_'));
   return [...set];
 }
 async function packsFor(dir, keys) {   // 一次最多八個請求
@@ -1324,13 +1331,14 @@ const STOPS = { f: '加油站', p: '停車場', s: '超商', t: '廁所', e: '�
 async function stopsNear(kind, c, max) {
   const m = max / 1e5, out = [];
   for (const [k, d] of await packsFor('poi', cellsAlong([c], m))) for (const [x, y, t, name, sub] of d) { if (t !== kind) continue; const p = unpack(k, x, y), off = meters(c, p); if (off <= max) out.push({ p, off, name: name || nearNo[kind], sub }); }
-  return out.sort((a, b) => a.off - b.off);
+  return (await addSpots(kind, out, f => { const off = meters(c, f.p); return off <= max ? { ...f, off } : null; })).sort((a, b) => a.off - b.off);
 }
 async function stopsAlong(kind, r, from = 0, max = 350) {
   const pts = []; for (let a = from; a < r.total; a += 800) pts.push(pointAt(r.line, r.cum, a)); pts.push(pointAt(r.line, r.cum, r.total));
   const out = [];
   for (const [k, d] of await packsFor('poi', cellsAlong(pts.slice(0, 260), .006))) for (const [x, y, t, name, sub] of d) { if (t !== kind) continue; const p = unpack(k, x, y), s = onRoute(r, p, max); if (s && s.at > from + 80) out.push({ p, off: s.off, at: s.at, name: name || nearNo[kind], sub }); }
-  return out.sort((a, b) => a.at - b.at);
+  const near = new Set(cellsAlong(pts.slice(0, 260), .006));
+  return (await addSpots(kind, out, f => { if (!near.has(cellOf(f.p).join('_'))) return null; const s = onRoute(r, f.p, max); return s && s.at > from + 80 ? { ...f, off: s.off, at: s.at } : null; })).sort((a, b) => a.at - b.at);
 }
 /* ===== 沿途警示：政府測速資料＋OpenStreetMap 號誌、斑馬線、速限 ===== */
 const KIND = { c: ['固定測速照相', 500], s: ['區間測速', 600], m: ['移動測速路段', 300], r: ['闖紅燈照相', 300], t: ['科技執法', 300], x: ['鐵路平交道', 300], curve: ['急彎，請減速', 250], tunnel: ['隧道，請開頭燈', 300], sig: ['紅綠燈', 200] };
@@ -1889,14 +1897,21 @@ function areas(allowed) {   // 路線或畫面附近的縣市，加上國道與�
 function keyInput(name, label, type, auto) {
   const w = el('label', 'keyrow', label), i = el('input'); Object.assign(i, { name, type, id: 'k-' + name, autocomplete: auto, required: true }); i.autocapitalize = 'off'; i.spellcheck = false; w.append(i); return [w, i];
 }
+/* 測試金鑰：顯示經過秒數與上限，結束後把成功或失敗的原因留在畫面上 */
+async function keyTest(form, btn, max, job) {   // job 回傳錯誤文字，空白代表成功
+  let st = form.querySelector('.stat'); if (!st) { st = el('div', 'stat'); st.setAttribute('role', 'status'); btn.after(st); if (btn.parentNode !== form) btn.parentNode.after(st); }
+  const t0 = Date.now(), sec = () => Math.floor((Date.now() - t0) / 1000), draw = () => { st.textContent = '測試中，已過 ' + sec() + ' 秒，最多 ' + max + ' 秒'; }; st.className = 'stat'; btn.disabled = true; draw(); const tick = setInterval(draw, 500); let end;
+  const bad = await Promise.race([job().catch(e => e.message || '測試失敗'), new Promise(r => { end = setTimeout(() => r('超過 ' + max + ' 秒沒有回應，請檢查網路後再試'), max * 1000); })]); clearInterval(tick); clearTimeout(end); btn.disabled = false;
+  st.className = 'stat ' + (bad ? 'no' : 'ok'); st.textContent = bad ? '✕ 測試失敗：' + bad : '✓ 測試成功，金鑰已儲存（花了 ' + Math.max(1, sec()) + ' 秒）'; if (!bad) await new Promise(r => setTimeout(r, 1600)); return !bad && form.isConnected;
+}
 function keyBox(title, link, url, fields, save) {
   const f = el('form', 'keys'), a = el('a', '', link), b = el('button', 'row', '儲存並測試'); f.method = 'post'; f.action = '#'; b.type = 'submit'; a.href = url; a.target = '_blank'; a.rel = 'noopener';
   f.append(el('b', '', title), a, ...fields.map(x => x[0]), b);
   f.onsubmit = async e => {
     e.preventDefault(); const v = fields.map(x => x[1].value.trim()); if (v.some(x => !x)) return toast('欄位都要填');
-    b.disabled = true; b.textContent = '測試中…'; const bad = await save(...v); b.disabled = false; b.textContent = '儲存並測試'; if (bad) return toast(bad, 7000);
+    if (!await keyTest(f, b, 25, () => save(...v))) return;
     navigator.storage?.persist?.().catch(() => {});   // 請瀏覽器不要自動清除
-    f.remove(); toast('金鑰可以使用，已記在這個瀏覽器', 4000); back(); setLive(true); drawLive();
+    f.remove(); setLive(true); drawLive(); livePanel();
   };
   return f;
 }
@@ -2572,7 +2587,7 @@ function livePanel() {
     liveOn ? row('關閉即時路況', '', () => { setLive(false); back(); }) : '', row('路況金鑰', cred || ttKey ? '已儲存 ' + [cred && 'TDX', ttKey && 'TomTom'].filter(Boolean).join('、') : '', () => keyForm()), row('返回', '路況會繼續開著', back)); $('list').scrollTop = 0; livePaint();
 }
 /* ===== 版本：有新版時提示，導航中不出現，也不會自己重新整理 ===== */
-const VER = 23, BETA = /beta\.html$/.test(location.pathname); let newVer = 0, verAt = 0, verNo = 0;
+const VER = 24, BETA = /beta\.html$/.test(location.pathname); let newVer = 0, verAt = 0, verNo = 0;
 async function checkVer() {
   if (location.protocol === 'file:' || document.hidden) return;
   if (Date.now() - verAt > 3e5) { verAt = Date.now(); try { const d = await getJSON('version.json?t=' + Date.now(), {}, 8000), v = d[BETA ? 'beta' : 'live']; newVer = v > VER ? v : 0; } catch (e) { console.warn('version', e.message); } }
@@ -2606,7 +2621,7 @@ async function openBox(done) {
 /* ===== AI 幫忙規劃（選用）：每個人用自己的 Google Gemini 金鑰，只把句子變成條件，地點、路線與時間仍由地圖資料計算 ===== */
 let aiKey = ''; try { aiKey = localStorage.getItem('nav-ai') || ''; } catch {}
 const AIURL = 'https://generativelanguage.googleapis.com/v1beta/models/', AIMODELS = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'], AIMODE = { car: '開車', moto: '機車', bike: '單車', foot: '步行' }, AIPARK = { cheap: '便宜的優先', near: '近的優先', indoor: '室內' };
-TELL.ai = ['要使用 AI 規劃嗎？', ['這是選用功能，不開也能正常導航。', '你輸入的那句話會直接從這支手機傳給 Google 的 Gemini，不經過本站。不會附上你的位置、車速和喜愛地點。', '免費金鑰的內容，Google 會用來改進產品，也可能有真人查看。請不要寫自己的住址、姓名、電話等個人資料；回家請寫「回家」，由手機自己換成你設定的地點。', '金鑰只存在這支手機的瀏覽器。請用沒有綁付款方式的 Google 專案，才不會產生費用。', 'Google 規定要滿 18 歲才能使用。', 'AI 可能聽錯，你確認後才會規劃路線。行車中請勿操作。'], '我已滿 18 歲，同意', '不使用'];
+TELL.ai = ['要使用 AI 規劃嗎？', ['這是選用功能，不開也能正常導航。', '你輸入的那句話會直接從這支手機傳給 Google 的 Gemini，不經過本站。不會附上你的位置、車速和喜愛地點。', '免費金鑰的內容，Google 會用來改進產品，也可能有真人查看。請不要寫自己的住址、姓名、電話等個人資料；回家請寫「回家」，由手機自己換成你設定的地點。', '金鑰只存在這支手機的瀏覽器。不是每個 Google 帳號都有免費額度；請用沒有綁付款方式的專案，才不會產生費用。', 'Google 規定要滿 18 歲才能使用。', 'AI 可能聽錯，你確認後才會規劃路線。行車中請勿操作。'], '我已滿 18 歲，同意', '不使用'];
 const AISAY = `你負責把台灣使用者的一句話整理成導航條件，只輸出 JSON。規則：
 1. 地點只抄使用者說的名稱，不要補地址、不要猜分店、不要自己加地點。「回家」寫「家」，「去公司、上班」寫「公司」。沒說起點就給空字串。
 2. via 是明確說出名稱、要先經過的地方，依順序排列。「中途加油、買東西、上廁所、充電、停車休息」這類沒有指名的放 stops：f 加油站、s 超商、t 廁所、e 充電站、p 停車場。
@@ -2617,12 +2632,13 @@ const AISAY = `你負責把台灣使用者的一句話整理成導航條件，�
 const AIFORM = { type: 'object', properties: { from: { type: 'string' }, to: { type: 'string' }, via: { type: 'array', items: { type: 'string' } }, stops: { type: 'array', items: { type: 'string', enum: ['f', 's', 't', 'e', 'p'] } }, mode: { type: 'string', enum: ['car', 'moto', 'bike', 'foot', 'none'] }, avoid: { type: 'boolean' }, parking: { type: 'string', enum: ['cheap', 'near', 'indoor', 'none'] }, cannot: { type: 'string' } }, required: ['from', 'to', 'via', 'stops', 'mode', 'avoid', 'parking', 'cannot'] };
 async function aiCall(text, key = aiKey) {
   let last = ''; for (const m of AIMODELS) {
-    const c = new AbortController(), t = setTimeout(() => c.abort(), 25000); let r, d;
+    const c = new AbortController(), t = setTimeout(() => c.abort(), 18000); let r, d;
     try { r = await fetch(AIURL + m + ':generateContent', { method: 'POST', signal: c.signal, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify({ systemInstruction: { parts: [{ text: AISAY }] }, contents: [{ role: 'user', parts: [{ text }] }], generationConfig: { responseFormat: { text: { mimeType: 'APPLICATION_JSON', schema: AIFORM } } } }) }); d = await r.json().catch(() => ({})); }
     catch (e) { throw new Error(e.name === 'AbortError' ? 'Gemini 太久沒有回應，請再試一次' : '連不到 Gemini，請檢查網路'); } finally { clearTimeout(t); }
     if (r.ok) { const raw = (d.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join(''); try { return aiClean(JSON.parse(raw.replace(/^```\w*|```$/g, ''))); } catch { last = 'Gemini 的回答看不懂，請換個說法'; continue; } }
     console.warn('gemini', m, r.status, d.error?.status); const bad = JSON.stringify(d.error || '');
     if (/API_KEY|API key/.test(bad) || r.status === 401) throw Object.assign(new Error('Google 不接受這組金鑰，請檢查是否貼完整'), { key: true });
+    if (/free tier is not available/i.test(bad)) throw Object.assign(new Error('Google 沒有給這個專案免費額度。金鑰本身沒有貼錯，可以先看 AI Studio 是否要求驗證年齡，或換一個帳號。不想付費就不要設定帳單，不用 AI 一樣能導航'), { key: true });
     if (r.status === 403) throw Object.assign(new Error('這組金鑰沒有使用 Gemini 的權限，或有設定網站限制'), { key: true });
     last = r.status === 429 ? '你的 Gemini 免費額度暫時用完了，過一會兒或明天再試' : r.status === 404 ? 'Google 已經停用這個模型，請回報給我們' : r.status >= 500 ? 'Gemini 現在太忙，請稍後再試' : 'Gemini 無法處理這句話（' + r.status + '）';
   } throw new Error(last);
@@ -2639,10 +2655,10 @@ async function aiFind(q, c) {
   return out.slice(0, 8);
 }
 function aiForm(note) {   // 填金鑰
-  const f = el('form', 'keys'), a = el('a', 'row', '到 Google AI Studio 申請免費金鑰'), i = el('input'), ok = el('button', 'primary', '儲存並測試'), no = el('button', 'second', '取消'), go = el('div', 'go'), w = el('label', 'keyrow', 'Gemini API Key'); a.href = 'https://aistudio.google.com/apikey'; a.target = '_blank'; a.rel = 'noopener';
+  const f = el('form', 'keys'), a = el('a', 'row', '到 Google AI Studio 申請金鑰'), i = el('input'), ok = el('button', 'primary', '儲存並測試'), no = el('button', 'second', '取消'), go = el('div', 'go'), w = el('label', 'keyrow', 'Gemini API Key'); a.href = 'https://aistudio.google.com/apikey'; a.target = '_blank'; a.rel = 'noopener';
   Object.assign(i, { type: 'password', name: 'password', autocomplete: 'current-password', required: true }); i.setAttribute('aria-label', 'Gemini API Key'); w.append(i); ok.type = 'submit'; no.type = 'button'; no.onclick = () => $('ask')?.remove(); go.append(no, ok); f.append(a, w, go);
-  f.onsubmit = async e => { e.preventDefault(); const k = i.value.trim(); ok.disabled = true; ok.textContent = '測試中…'; try { await aiCall('去台北車站', k); aiKey = k; try { localStorage.setItem('nav-ai', k); } catch {} toast('金鑰可以使用，已記在這支手機'); openAI(); } catch (x) { toast(x.message, 6000); ok.disabled = false; ok.textContent = '儲存並測試'; } };
-  ask(el('h2', '', 'AI 規劃要用你自己的金鑰'), el('p', '', note || '登入 Google 帳號，按「建立 API 金鑰」，複製後貼在下面。只要填一次。'), f, el('small', '', '金鑰只存在這支手機，並只傳給 Google。請不要把金鑰告訴別人。'));
+  f.onsubmit = async e => { e.preventDefault(); const k = i.value.trim(); if (await keyTest(f, ok, 40, async () => { await aiCall('去台北車站', k); aiKey = k; try { localStorage.setItem('nav-ai', k); } catch {} return ''; })) openAI(); };
+  ask(el('h2', '', 'AI 規劃要用你自己的金鑰'), el('p', '', note || '登入 Google 帳號，按「建立 API 金鑰」，複製後貼在下面。只要填一次。'), el('small', '', '如果金鑰旁邊寫「Free tier unavailable」，代表 Google 沒有給這個帳號免費額度，這組不能免費使用。Google 要你設定帳單時，不想付費就不要設定。'), f, el('small', '', '金鑰只存在這支手機，並只傳給 Google。請不要把金鑰告訴別人。'));
 }
 function openAI(text = '') {
   if (agreed('ai') !== '1') return notice('ai', () => openAI(text)); if (!aiKey) return aiForm();
@@ -2674,6 +2690,24 @@ async function aiApply(d, P) {
   to = got(P.to); $('to').value = to.name; toMark.setLngLat(to.p).addTo(map); remember(to); setVias(P.via.map(got)); const want = to; await plan(); if (to !== want || nav || !routes.length) return;
   if (d.parking) { lotSort = d.parking === 'cheap' ? 'fee' : 'near'; lotType = d.parking === 'indoor' ? 'in' : 'all'; parkNear(); } else if (d.stops.length) findNear(d.stops[0], 'way');
   if (d.parking && d.stops.length || d.stops.length > 1) toast('其他要找的，請按上面的分類按鈕', 5000);
+}
+/* ===== 充電站、換電站與公廁：每天下載的政府公開資料，再加上 OpenStreetMap ===== */
+const CHG = { c: ['汽車充電', '汽'], m: ['機車充電', '機'], w: ['機車換電', '換'] }, webAsk = {}; let chgType = 'all'; try { chgType = localStorage.getItem('nav-chg') || 'all'; } catch {}
+const webList = f => webAsk[f] ||= getJSON(OPEN + f, {}, 40000).then(d => { webAsk[f].date = d.date; return d.list; }).catch(e => { console.warn(f, e.message); delete webAsk[f]; return []; });
+const chgOf = n => /gogoro|ionex|換電|電池交換/i.test(n) ? 'w' : /tesla|特斯拉|u-?power|evoasis|evalue|noodoe|源點|華城|汽車/i.test(n) ? 'c' : /機車|emoving/i.test(n) ? 'm' : '';
+async function spotsFor(kind) {
+  if (kind === 'e') return (await webList('charge.json')).map(([n, x, y, a, k, b, h]) => ({ p: [x, y], name: n, chg: k, brand: b, sub: [CHG[k][0] + (b ? '（' + b + '）' : ''), a, h && h + ' 開放'].filter(Boolean).join('，') }));
+  if (kind === 't') return (await webList('wc.json')).map(([n, x, y, a, o]) => ({ p: [x, y], name: n, sub: [/a/.test(o) ? '有無障礙' : '', /b/.test(o) ? '有親子' : '', a].filter(Boolean).join('，') })); return [];
+}
+async function addSpots(kind, list, put) {   // put：換成帶距離的項目，不在範圍內回 null
+  if (!'et'.includes(kind)) return list; const more = (await spotsFor(kind)).map(put).filter(Boolean);
+  const old = list.map(f => kind === 'e' ? { ...f, chg: chgOf(f.name), name: f.name === STOPS.e ? '充電站（沒有名稱）' : f.name, sub: f.sub || (chgOf(f.name) ? CHG[chgOf(f.name)][0] : '種類沒有註明') } : f.name === STOPS.t ? { ...f, name: '廁所（沒有名稱）' } : f).filter(f => !more.some(q => (kind === 't' || !f.chg || q.chg === f.chg) && meters(f.p, q.p) < 45));
+  const all = [...old, ...more]; return kind === 'e' && chgType !== 'all' ? all.filter(f => f.chg === chgType) : all;
+}
+function chgPin(f) { const e = el('button', 'chg ' + (f.chg || 'x')), i = el('i', '', CHG[f.chg]?.[1] || '電'); e.append(i); e.setAttribute('aria-label', f.name + '，' + f.sub); return e; }
+function chgRow(kind, f, b) { if (kind !== 'e') return b; const s = el('span', 'chg ' + (f.chg || 'x')); s.append(el('i', '', CHG[f.chg]?.[1] || '電')); b.prepend(s); b.classList.add('cs'); return b; }
+function chgBar(redo) {
+  const d = el('div', 'tabs small lotbar'); for (const [v, t] of [['all', '全部'], ['c', '汽車充電'], ['m', '機車充電'], ['w', '換電站']]) { const b = el('button', 'pick'); if (v !== 'all') { const s = el('span', 'chg ' + v); s.append(el('i', '', CHG[v][1])); b.append(s); } b.append(t); b.setAttribute('aria-pressed', chgType === v); b.onclick = () => { chgType = v; try { localStorage.setItem('nav-chg', v); } catch {} redo(); }; d.append(b); } return d;
 }
 /* 右側路況光柱 */
 function beamMarks() {
@@ -2771,7 +2805,7 @@ async function sheetStops(kind, end) {
   try {
     let list = end ? await stopsNear(kind, n.dest.p, 800) : await stopsAlong(kind, r, n.at);
     if (end) { const c = n.dest.p; list = joinLots(list, (await lotsFor(c)).map(f => ({ ...f, off: meters(c, f.p) })).filter(f => f.off <= 800)).sort((a, b) => costOf(a) - costOf(b) || a.off - b.off); } list = list.slice(0, 12); if (nav !== n) return;
-    $('sheet').replaceChildren(el('h3', '', list.length ? (end ? '終點附近的' : '前方順路的') + STOPS[kind] + '，點一下就改道' : '沒有找到' + STOPS[kind]), ...list.map(f => row(f.name, end ? [feeText(f), LOT[f.lot?.t], '離終點 ' + fmtDist(f.off)].filter(Boolean).join('，') : '前方 ' + fmtDist(f.at - n.at) + '，離路線約 ' + fmtDist(f.off), () => {
+    $('sheet').replaceChildren(...(kind === 'e' ? [chgBar(() => sheetStops(kind, end))] : []), el('h3', '', list.length ? (end ? '終點附近的' : '前方順路的') + STOPS[kind] + '，點一下就改道' : '沒有找到' + STOPS[kind]), ...list.map(f => row(f.name, end ? [feeText(f), LOT[f.lot?.t], '離終點 ' + fmtDist(f.off)].filter(Boolean).join('，') : '前方 ' + fmtDist(f.at - n.at) + '，離路線約 ' + fmtDist(f.off) + (kind === 'e' ? '，' + f.sub : ''), () => {
       if (end) { n.dest = to = f; toMark.setLngLat(f.p); } else n.vias.unshift(f.p); sheetOn(false); $('refresh').onclick();
     })), row('返回', '', openSheet));
   } catch (e) { $('sheet').replaceChildren(el('p', '', '讀取失敗：' + why(e) + '。'), row('返回', '', openSheet)); }

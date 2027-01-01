@@ -6,7 +6,7 @@ on:
     - cron: '17 19 * * *'   # 台北時間 03:17
   push:
     branches: [main]
-    paths: ['.github/workflows/open-data.yml', 'tools/open_data.py', 'tools/parking.py']
+    paths: ['.github/workflows/open-data.yml', 'tools/open_data.py', 'tools/parking.py', 'tools/places.py']
 permissions:
   contents: write
 concurrency: open-data
@@ -47,7 +47,9 @@ jobs:
             if [ -n "$href" ]; then get "tra$d.json" "https://ods.trc.com.tw$href"; fi
           done
           cd .. && python3 tools/open_data.py open web && (python3 tools/parking.py open web || echo 'parking failed' >> open/log.txt)
-          cp open/log.txt open/stations.json web/; mkdir -p web/raw; cp open/ev_* open/wc0.json open/wc1.json web/raw/ || true; ls -la web
+          git fetch -q origin open-data && git show FETCH_HEAD:web/wc.json > web/wc.json || rm -f web/wc.json   # 公廁來源有次數限制，讀不到就沿用上一次
+          python3 tools/places.py open web >> open/log.txt || true
+          cp open/log.txt open/stations.json web/; ls -la web
       - name: Save
         run: |
           git config user.name "github-actions[bot]"
