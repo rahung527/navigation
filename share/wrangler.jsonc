@@ -1,0 +1,9 @@
+{
+  // 導航地圖的共用回報（Cloudflare Workers 免費版）
+  "name": "navigation-share",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "d1_databases": [{ "binding": "DB", "database_name": "navigation-share", "database_id": "00000000-0000-0000-0000-000000000000" }],
+  "triggers": { "crons": ["30 19 * * *"] },
+  "observability": { "enabled": false }
+}
