@@ -6,6 +6,7 @@
 - 地圖、搜尋、號誌與速限：© OpenStreetMap 貢獻者（ODbL）
 - `road/`：全台紅綠燈、斑馬線、速限、隧道，取自 [Overture Maps](https://overturemaps.org/) 2026-12-16.0，原始資料 © OpenStreetMap 貢獻者（ODbL）
 - `road/` 內的車道數與禁行機車路段：取自 [Layercake](https://layercake.openstreetmap.us/)（OpenStreetMap US）2026-12-30，原始資料 © OpenStreetMap 貢獻者（ODbL）
+- `road/` 內的國道、匝道、快速道路與橋梁範圍（`g`）和設在這些道路上的號誌（`f`）：由上述 Overture 與 Layercake 資料整理，用來排除橋下平面道路的號誌
 - 路線：FOSSGIS 的公用 OSRM 與 Valhalla 服務
 - `poi/`：加油站、超商、停車場、廁所、充電站，取自 Overture Maps 2026-12-16.0 的 places（CDLA Permissive 2.0 等，見 [Overture 授權說明](https://docs.overturemaps.org/attribution/)）與 OpenStreetMap（ODbL）
 - `addr/`：門牌座標，取自 Overture Maps 2026-12-16.0 的 addresses，原始資料為 OpenAddresses 彙整的各縣市政府開放資料（CC BY 4.0，見 [Overture 授權說明](https://docs.overturemaps.org/attribution/)）；已重新整理成依路名分檔的格式。宜蘭縣、南投縣、嘉義市、連江縣不在這份資料內
