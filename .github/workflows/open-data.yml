@@ -1,0 +1,38 @@
+name: open-data
+# 每天下載台北市號誌時制與台鐵時刻表（政府開放資料），存到 open-data 分支
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 19 * * *'   # 台北時間 03:17
+  push:
+    branches: [main]
+    paths: ['.github/workflows/open-data.yml']
+permissions:
+  contents: write
+concurrency: open-data
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download
+        run: |
+          mkdir -p open && cd open
+          get() { curl -sSL --compressed -m 120 --retry 3 -o "$1" -w "$1 %{http_code} %{size_download}\n" "$2" | tee -a log.txt || echo "$1 failed" | tee -a log.txt; }
+          get plan_table.json https://tcgbusfs.blob.core.windows.net/dotapp/timing_plan_table.json
+          get plan.json https://tcgbusfs.blob.core.windows.net/dotapp/timing_plan.json
+          get junctions.csv https://data.taipei/api/dataset/0d639f73-cbcc-42c3-aa53-20efac199701/resource/9522d9e8-131e-4890-9379-f17c523238a0/download
+          get tra_list.html https://ods.trc.com.tw/tra-ods-web/ods/download/dataResource/railway_schedule/JSON/list
+          get tra_day.csv https://ods.railway.gov.tw/tra-ods-web/ods/download/dataResource/8ae4cac374d0fbc50174d350a9aa04db
+          for f in *.json *.html *.csv; do if [ -f "$f" ] && [ "$(stat -c %s "$f")" -gt 3000000 ]; then gzip -9 "$f"; fi; done
+          ls -la
+      - name: Save
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -q --orphan open-data-new
+          git reset -q
+          git add open
+          git commit -qm "open data $(TZ=Asia/Taipei date +%F)"
+          git push -q --force origin HEAD:open-data
