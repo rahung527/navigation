@@ -2267,8 +2267,8 @@ function crossCard(s) {
   if (!h.told && h.at - s.at < 500) { h.told = true; speak('平交道' + t + '，請停看聽', true); }
 }
 setInterval(() => { if (lampAt) lampDraw(); }, 500);
-/* 共用回報：紅綠燈與路況事件。SHARE 是自己的 Cloudflare 網址，空白時只在這台手機使用 */
-const SHARE = ''; let shareUrl = SHARE, skew = 0, netOk = 0, netBusy = false, netFail = 0, netKey = '', netSince = 0, lampNet = new Map(), events = new Map(), shareSay = ''; try { shareSay = localStorage.getItem('nav-share') || ''; } catch {}
+/* 共用回報：紅綠燈與路況事件。SHARE 是自己的 Cloudflare 網址；改成空白就只在這台手機使用 */
+const SHARE = 'https://navigation-share.rahung527.workers.dev'; let shareUrl = SHARE, skew = 0, netOk = 0, netBusy = false, netFail = 0, netKey = '', netSince = 0, lampNet = new Map(), events = new Map(), shareSay = ''; try { shareSay = localStorage.getItem('nav-share') || ''; } catch {}
 const netNow = () => Date.now() + skew, EV = { crash: ['事故', '#d92d20'], broke: ['故障車', '#c2410c'], jam: ['壅塞', '#b45309'], flood: ['積水', '#1d5fd0'], closed: ['道路封閉', '#7f1d1d'], work: ['施工', '#a16207'] };
 const whoAmI = () => { let w = ''; try { w = localStorage.getItem('nav-who') || ''; } catch {} if (!/^[a-z0-9]{16}$/.test(w)) { w = [...crypto.getRandomValues(new Uint8Array(16))].map(x => (x % 36).toString(36)).join(''); try { localStorage.setItem('nav-who', w); } catch {} } return w; };   // 隨機代碼，只用來避免重複投票
 const netPost = (path, body) => getJSON(shareUrl + '/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ who: whoAmI(), ...body }) }, 10000);
