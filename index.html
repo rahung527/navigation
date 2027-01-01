@@ -25,6 +25,7 @@ button{border:0;background:none;cursor:pointer;min-height:44px;touch-action:mani
 .say{position:relative}.fields .say input{padding-right:48px}
 .say button{position:absolute;right:0;top:0;width:46px;height:46px;display:grid;place-content:center;color:var(--route)}
 .say button.on{color:#fff;background:#d5281d;border-radius:10px}
+.say #here{right:44px}.say #here.on{color:#fff;background:var(--route);border-radius:10px}.fields .say #from{padding-right:92px}#from.mine::placeholder{color:var(--route);opacity:1;font-weight:600}
 .fields .stack{display:grid;gap:8px}
 #swap{align-self:center;font-size:20px;border-radius:10px}
 .modes,.near{display:flex;gap:6px;padding:10px 12px 0}
@@ -156,7 +157,7 @@ button{border:0;background:none;cursor:pointer;min-height:44px;touch-action:mani
 <section id="panel" aria-label="路線規劃">
   <div class="fields">
     <div class="stack">
-      <div class="say"><input id="from" placeholder="起點：我的位置" aria-label="起點" autocomplete="off"><button data-say="from" aria-label="用說的輸入起點"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div>
+      <div class="say"><input id="from" placeholder="起點：點 ◎ 用我的位置" aria-label="起點" autocomplete="off"><button id="here" aria-label="用我的位置當起點"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button><button data-say="from" aria-label="用說的輸入起點"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div>
       <div class="say"><input id="to" placeholder="搜尋目的地或地址" aria-label="目的地" autocomplete="off" enterkeyhint="search"><button data-say="to" aria-label="用說的輸入目的地"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div>
     </div>
     <button id="swap" aria-label="交換起點與終點">⇅</button>
@@ -459,17 +460,17 @@ function startWatch() {
     watchId = navigator.geolocation.watchPosition(g => {
       const c = g.coords;
       me = { p: [c.longitude, c.latitude], acc: c.accuracy, speed: c.speed, heading: c.heading };
-      if (nav && !nav.sim) onFix(me); else if (!nav) placeMe(me.p, me.heading);
+      if (nav && !nav.sim) onFix(me); else if (!nav) { placeMe(me.p, me.heading); mineReady(); }
       ok(me);
     }, e => {
       if (e.code === 1) { navigator.geolocation.clearWatch(watchId); watchId = null; }
       const msg = !isSecureContext ? '定位需要 https 網址，請先把網頁放到 https 空間' : GEO_ERR[e.code] || '定位失敗';
       if (nav && !nav.sim) toast(msg);
-      no(new Error(msg));
+      no(Object.assign(new Error(msg), { code: e.code }));
     }, { enableHighAccuracy: true, maximumAge: 1000, timeout: 15000 });
   });
 }
-$('locate').onclick = () => startWatch().then(m => map.flyTo({ center: m.p, zoom: 16 })).catch(e => toast(e.message));
+$('locate').onclick = () => startWatch().then(m => map.flyTo({ center: m.p, zoom: 16 })).catch(locHelp);
 
 /* ===== 搜尋 ===== */
 const FAV = { home: '住家', work: '公司' }; let favs = {};
@@ -490,7 +491,7 @@ function row(title, sub, fn) {
 }
 function message(t) { $('list').replaceChildren(el('p', '', t)); }
 function choose(which, pl) {
-  if (which === 'from') { from = pl; fromMark.setLngLat(pl.p).addTo(map); }
+  if (which === 'from') { from = pl; $('here').classList.remove('on'); fromMark.setLngLat(pl.p).addTo(map); }
   else { to = pl; stop = null; toMark.setLngLat(pl.p).addTo(map); remember(pl); if (favSet) { favs[favSet] = pl; try { localStorage.setItem('nav-favs', JSON.stringify(favs)); } catch {} toast('已設為' + FAV[favSet]); favSet = null; } }
   $(which).value = pl.name; $(which).blur(); searchReq++; clearPois();
   // 另一欄已打字但還沒選定時，接著選那一欄，不要默默改用目前位置
@@ -523,12 +524,14 @@ const roadOnly = (name, p, ad, sub = '') => ({ p, name: name + (ad.no ? '（道�
 
 // 0. 隨網站附的全台門牌（各縣市政府開放資料），輸入的縣市與區會確實限制結果
 const fnv = s => { let x = 2166136261; for (const b of new TextEncoder().encode(s)) x = Math.imul(x ^ b, 16777619) >>> 0; return x % 4096; };
+const NODOOR = /^(宜蘭|南投|嘉義市|連江)|^(羅東|蘇澳|頭城|礁溪|壯圍|員山|冬山|五結|三星|大同鄉|南澳|埔里|草屯|竹山|集集|名間|鹿谷|中寮|魚池|國姓|水里|信義鄉|仁愛鄉|南竿|北竿|莒光|東引)/;
 async function searchDoor(ad, c) {   // null 代表這份資料沒有這條路
   const look = async road => (await pack('addr', fnv(road)))?.[road];
   let road = ad.road, want = ad.city + ad.dist, all = await look(road);
   if (!all) for (const n of [3, 2]) { const head = road.slice(0, n), rest = road.slice(n); if (rest.length > 1 && (all = await look(rest))) { const ok = Object.keys(all).some(k => k.includes(head)); if (ok) { want = head; road = rest; break; } all = null; } }   // 「桃園同安街」這種沒寫「區」的說法
   if (!all) return null;
   const areas = Object.entries(all).filter(([k]) => ad.city + ad.dist === want ? k.startsWith(ad.city) && k.includes(ad.dist) : k.includes(want));
+  if (!areas.length && NODOOR.test(want)) return null;   // 這些縣市沒有門牌資料，交給線上搜尋
   if (!areas.length) return { none: true, road, elsewhere: Object.keys(all) };
   const lane = ad.street.slice(ad.road.length), [n, sub] = ad.no ? ad.no.split('-').map(Number) : [], no = n ? +(n + '.' + String(sub || 0).padStart(3, '0')) : 0, exact = [], close = [];
   for (const [k, [x, y, lanes]] of areas) {
@@ -539,6 +542,38 @@ async function searchDoor(ad, c) {   // null 代表這份資料沒有這條路
   }
   const list = (exact.length ? exact : close).sort((a, b) => a.d - b.d).slice(0, 8);
   return list.length ? { list, exact: exact.length > 0 } : { none: true, road: road + lane, elsewhere: [] };
+}
+/* ===== 全台車站、地標與店家（隨網站附的資料，不必靠外部搜尋服務） ===== */
+const COUNTY = '台北市 新北市 桃園市 台中市 台南市 高雄市 基隆市 新竹市 嘉義市 新竹縣 苗栗縣 彰化縣 南投縣 雲林縣 嘉義縣 屏東縣 宜蘭縣 花蓮縣 台東縣 澎湖縣 金門縣 連江縣'.split(' ');
+const ABBR = { 北車: '台北車站', 台大: '台灣大學', 政大: '政治大學', 清大: '清華大學', 成大: '成功大學', 師大: '台灣師範大學', 台科大: '台灣科技大學', 北科大: '台北科技大學', 桃園機場: '台灣桃園國際機場', 桃園國際機場: '台灣桃園國際機場', 小港機場: '高雄國際機場', 高雄機場: '高雄國際機場', 松山機場: '台北松山機場', 台中機場: '台中清泉崗機場', 清泉崗機場: '台中清泉崗機場', 台大醫院: '台灣大學醫學院附設醫院' };
+const canon = t => { t = tidy(t).toLowerCase(); for (const [a, b] of SHORT) t = t.replace(b, a); return t.replace(/國立|私立|(?<=.)[市縣]立/g, '') || t; };
+const splitCity = t => { const f = COUNTY.find(c => t.startsWith(c)) || COUNTY.find(c => t.startsWith(c.slice(0, 2))); if (!f) return ['', t]; const s = f.slice(0, 2), full = t.startsWith(f); return [full ? f : s, t.slice(full ? 3 : 2)]; };
+async function searchStation(t, c) {   // 「台中車站」「高鐵台中站」「板橋捷運站」
+  const m = /^(台鐵|高鐵|捷運|輕軌)?(.+?)(台鐵|高鐵|捷運|輕軌|火車)?(?:車站|站)?$/.exec(t); if (!m || /(轉運|客運|加油|服務|休息|充電|公車|變電|工作|消防|觀測|氣象|監理|派出)$/.test(m[2])) return [];
+  const said = /站$/.test(t) || m[1] || m[3], kind = { 火車: '台鐵', 輕軌: '捷運' }[m[1] || m[3]] || m[1] || m[3] || ''; if (!said) return [];
+  const list = await pack('place', 'station') || [], [city, rest] = splitCity(m[2]), at = (core, ct) => list.filter(s => (canon(s[0]) === core || canon(s[0]).replace(/\(.*$/, '') === core) && (!kind || s[1] === kind) && (!ct || s[4].startsWith(ct)));
+  let hit = at(m[2]); if (!hit.length && rest) hit = at(rest.replace(/^.{1,3}[區鄉鎮市]/, '') || rest, city); if (!hit.length && rest) hit = at(rest, city);
+  const rank = { 台鐵: 0, 高鐵: 1, 捷運: 2, 其他: 3 };
+  return hit.sort((a, b) => rank[a[1]] - rank[b[1]] || meters(c, [a[2], a[3]]) - meters(c, [b[2], b[3]])).map(s => ({ p: [s[2], s[3]], name: (s[1] === '高鐵' ? '高鐵' : '') + s[0] + (s[1] === '捷運' ? '捷運站' : s[1] === '高鐵' ? '站' : '車站'), sub: (s[5] || s[1]) + '，' + s[4] }));
+}
+async function searchPlace(q, c) {
+  const a = await findPlace(q, c); if (a.list.length || a.city) return a;
+  const t = canon(q), m = COUNTY.find(x => t.endsWith(x) || t.endsWith(x.slice(0, 2)));   // 「星巴克台中」
+  if (!m) return a; const s = t.endsWith(m) ? m : m.slice(0, 2), b = await findPlace(s + t.slice(0, -s.length), c); return b.list.length ? b : a;
+}
+async function findPlace(q, c) {
+  let t = canon(q); t = canon(ABBR[t] || t); const st = await searchStation(t, c), [city, rest0] = splitCity(t), dm = /^(.{1,3}?[區鄉鎮市])(.{2,})$/.exec(rest0), dist = city && dm ? dm[1] : '', rest = dist ? dm[2] : rest0;
+  if (st.length) return { list: st.slice(0, 8), sure: true, city, rest };
+  const ok = city && rest.length > 1, keys = new Set(); for (const w of [t, ok ? rest : '']) if (w.length > 1) { keys.add(w.slice(0, 2)); keys.add(w.slice(-2)); }
+  const out = [], files = await Promise.all([...new Set([...keys].map(fnv))].map(h => pack('place', h)));
+  for (const f of files) if (f) for (let i = 0, e = f.e; i < e.length; i += 5) {
+    const n = e[i], k = canon(n); let s = 9, w = t; if (!k.includes(ok ? rest : t) && !k.includes(t)) continue; const area = f.a[e[i + 3]], here = ok && area.startsWith(city) && area.includes(dist);
+    if (k === t) s = 0; else if (here && k === rest) { s = 1; w = rest; } else if (k.startsWith(t)) s = 2; else if (here && k.includes(rest)) { s = 3; w = rest; } else if (k.includes(t)) s = 4; else continue;
+    const p = [e[i + 1] / 1e5, e[i + 2] / 1e5], d = meters(c, p); out.push({ p, name: n, sub: area, s, k: e[i + 4], w: d + (k.length - w.length) * 4000 });
+  }
+  const best = Math.min(9, ...out.map(o => o.s));
+  out.sort((a, b) => (a.s > 1 ? 2 : a.s) - (b.s > 1 ? 2 : b.s) || (a.s < 2 ? a.k - b.k : 0) || a.k - b.k && a.w + a.k * 8000 - b.w - b.k * 8000 || a.w - b.w);
+  return { list: merge(out), sure: best < 2, city, rest };
 }
 // 1. 畫面上已載入的地圖資料，不需要搜尋服務
 function searchMap(q, ad, c) {
@@ -617,6 +652,7 @@ function showPlaces(which, places, c, note) {
 async function search(which) {
   const q = $(which).value.trim(), id = ++searchReq;
   if (!q) return home();
+  if (MINE.test(q)) return which === 'from' ? useMe() : toast('目的地請輸入地點');
   const c = (which === 'from' ? to : from)?.p || me?.p || map.getCenter().toArray(), ad = parseAddress(q), live = () => id === searchReq;
   let door = null; if (ad) {
     show('go', false); message('正在查門牌「' + q + '」…');
@@ -625,16 +661,23 @@ async function search(which) {
     if (door?.list) return showPlaces(which, door.list, c, door.list.length > 1 ? '找到 ' + door.list.length + ' 個，請選正確的縣市與區' : '');
     if (door?.none && (ad.dist || ad.city)) { message(ad.city + ad.dist + '找不到「' + door.road + '」。' + (door.elsewhere.length ? '這條路在：' + door.elsewhere.slice(0, 6).join('、') + '。' : '')); return; }
   }
-  const local = ad && (ad.dist || ad.city) ? [] : searchMap(q, ad, c), errs = [];
+  let far = null; if (!ad || !ad.no) {
+    show('go', false); message('正在搜尋「' + q + '」…');
+    try { far = await searchPlace(q, c); } catch (e) { console.warn('place', e); }
+    if (!live()) return;
+    if (far?.list.length && (far.sure || far.list.length > 3)) return showPlaces(which, far.list, c);
+  }
+  const fits = pl => !far?.city || canon(pl.name + (pl.sub || '')).includes(far.city);   // 寫了縣市，就不列其他縣市
+  const local = ad && (ad.dist || ad.city) ? [] : merge(far?.list || [], searchMap(q, ad, c).filter(pl => ad || fits(pl))), errs = [];
   local.length ? showPlaces(which, local, c) : (show('go', false), message('正在搜尋「' + q + '」…'));
   let found = [];
-  try { found = await searchPhoton(q, ad, c); } catch (e) { errs.push(e); }
+  try { found = (await searchPhoton(q, ad, c)).filter(pl => ad || fits(pl)); } catch (e) { errs.push(e); }
   if (!live()) return;
   // 有門牌的結果，或其他縣市區的道路，都比畫面上的同名道路可靠
   let all = ad && found.length ? found : merge(local, found);
   if (!all.length || (ad?.no && all.every(p => p.name.endsWith('（道路位置）')))) {
     if (!all.length) message('換另一個服務搜尋「' + q + '」…');
-    try { const o = ad && (ad.dist || ad.city) ? [] : await searchOverpass(q, ad, c); if (!all.length || o.some(p => !p.name.endsWith('（道路位置）') && !ad?.dist)) all = o; } catch (e) { errs.push(e); }
+    try { const o = ad && (ad.dist || ad.city) ? [] : await searchOverpass(q, ad, c); if (!ad) o.splice(0, 99, ...o.filter(fits)); if (!all.length || o.some(p => !p.name.endsWith('（道路位置）') && !ad?.dist)) all = o; } catch (e) { errs.push(e); }
     if (!live()) return;
   }
   if (all.length) return showPlaces(which, all, c);
@@ -643,12 +686,37 @@ async function search(which) {
     $('list').append(row('再試一次', '', () => { photonOff = 0; search(which); }));
   } else message('找不到「' + q + '」。可以只輸入路名，或直接點地圖上的位置。');
 }
+/* 起點：我的位置 */
+const MINE = /^(?:我的位置|我的定位|目前位置|現在位置|現在的位置|這裡|這邊|我這裡)$/;
+function fromHint(t, bad) { $('from').placeholder = t; $('from').classList.toggle('mine', !!me && !bad); $('here').classList.toggle('on', !!me && !from && !bad); }
+const nearText = m => m.acc > 1000 ? '約 ' + Math.round(m.acc / 1000) + ' 公里內' : '誤差約 ' + Math.max(5, Math.round(m.acc)) + ' 公尺';
+function mineReady() { fromHint('我的位置（' + nearText(me) + '）'); if ($('here')) $('here').classList.toggle('on', !from); }
+async function useMe(quiet) {
+  if (!quiet) { from = null; fromMark.remove(); $('from').value = ''; $('from').blur(); searchReq++; routeReq++; routes = []; drawRoutes(); show('go', false); message('正在取得你的位置…'); }
+  if (!me) fromHint('正在取得我的位置…', true);
+  try { const m = await startWatch(); mineReady(); if (from && !quiet) return; if (quiet) { document.querySelector('#list .here')?.remove(); if (!from && !to && !nav) map.jumpTo({ center: m.p, zoom: 15 }); return; }
+    if (m.acc > 1000) toast('目前只有大略位置，請在設定中打開「準確位置」', 6000);
+    if ($('to').value.trim() && !to) search('to'); else if (to) plan(); else { map.flyTo({ center: m.p, zoom: 16 }); home(); }
+  } catch (e) { console.warn('locate', e.message); fromHint('起點：點 ◎ 用我的位置', true); if (!quiet) locHelp(e); }
+}
+function locHelp(e) {
+  show('go', false); searchReq++; const step = (t, ...l) => { const d = el('div', 'help'), o = el('ol'); l.forEach(x => o.append(el('li', '', x))); d.append(el('b', '', t), o); return d; };
+  const again = row('再試一次', '重新取得我的位置', () => useMe()), no = e.code === 1;
+  $('list').replaceChildren(el('p', '', e.message + '。' + (no ? 'iPhone 請照順序檢查：' : '')), ...(no ? [
+    step('1. 打開定位服務', '離開 Safari，打開「設定」', '隱私權與安全性 → 定位服務 → 開啟', '同一頁往下找「Safari 網站」，選「使用 App 期間」，並打開「準確位置」'),
+    step('2. 允許 Safari 詢問位置', '「設定」→「App」→「Safari」', '往下找到「位置」，選「詢問」或「允許」'),
+    step('3. 允許這個網站', '回到這一頁，點網址列左邊的圖示', '點「⋯」或「網站設定」，把「位置」改成「允許」', '重新整理網頁')] : []), again,
+    el('p', '', '也可以直接在起點欄輸入地址，或點地圖選起點。'), row('返回', '', back)); $('list').scrollTop = 0;
+}
+$('here').onclick = () => useMe();
+$('from').addEventListener('focus', () => { if (from || !$('from').value.trim()) $('list').replaceChildren(hereRow(), ...recents.map(r => row(r.name, r.sub, () => choose('from', r)))); });
+const hereRow = () => { const b = row('◎ 用我的位置當起點', me ? '已取得定位，' + nearText(me) : '第一次使用時，iPhone 會詢問是否允許', () => useMe()); b.classList.add('here'); return b; };
 const setField = {};
 for (const which of ['from', 'to']) {
   let t;
   const changed = () => {
     clearTimeout(t); searchReq++; routeReq++;
-    if (which === 'from') { from = null; fromMark.remove(); } else { to = null; toMark.remove(); }
+    if (which === 'from') { from = null; fromMark.remove(); $('here').classList.toggle('on', !!me && !$('from').value); } else { to = null; toMark.remove(); }
     routes = []; drawRoutes(); show('go', false);
   };
   setField[which] = v => { $(which).value = v; changed(); };
@@ -660,7 +728,7 @@ for (const which of ['from', 'to']) {
 }
 /* 語音輸入：可只說地點，也可說「從桃園車站到同安國小」 */
 function heard(text, which) {
-  const t = text.trim().replace(/[。，,.!?！？]/g, '').replace(/^(?:請|幫我|我要|我想)+/, ''), mine = /^(?:我的位置|目前位置|現在位置|現在的位置|這裡|這邊|我這裡)$/;
+  const t = text.trim().replace(/[。，,.!?！？]/g, '').replace(/^(?:請|幫我|我要|我想)+/, ''), mine = MINE;
   let a = null, b = null, m = /^(?:導航)?(?:從|由)(.+?)(?:出發)?(?:到|去|前往|開到|導航到)(.+)$/.exec(t); if (m) { a = m[1]; b = m[2]; } else if (m = /^(?:導航到|導航去|帶我去|前往|開到|去|到)(.+)$/.exec(t)) b = m[1];
   if (b === null) { if (which === 'from') a = t; else b = t; }
   if (a !== null) setField.from(mine.test(a) ? '' : a); if (b !== null) setField.to(b);
@@ -694,7 +762,7 @@ function home() {
   });
   const fav = Object.keys(FAV).map(k => row(favs[k] ? '到' + FAV[k] : '設定' + FAV[k], favs[k] ? favs[k].name : '設定後一按就能導航', () => { if (favs[k]) return choose('to', favs[k]); favSet = k; $('to').focus(); toast('請搜尋或點地圖選擇' + FAV[k] + '的位置'); }));
   if (favs.home || favs.work) fav.push(row('清除住家與公司', '', () => { favs = {}; try { localStorage.removeItem('nav-favs'); } catch {} home(); }));
-  $('list').replaceChildren(...recents.map(r => row(r.name, r.sub, () => choose('to', r))), ...fav, demo);
+  $('list').replaceChildren(...(me && !from ? [] : [hereRow()]), ...recents.map(r => row(r.name, r.sub, () => choose('to', r))), ...fav, demo);
 }
 $('swap').onclick = () => {
   if (!from && !me && to) return toast('起點是「我的位置」，請先允許定位');
@@ -768,7 +836,7 @@ async function plan() {
   let a = from?.p;
   if (!a) {
     try { a = (await startWatch()).p; }
-    catch (e) { if (id === routeReq) message(e.message + '。也可以在上方輸入起點。'); return; }
+    catch (e) { if (id === routeReq) locHelp(e); return; }
   }
   try {
     const rs = await fetchRoutes(a, to.p, true, stop?.p);
@@ -1691,7 +1759,7 @@ map.getCanvasContainer().addEventListener('pointerdown', () => { if (nav) nav.ho
 for (const ev of ['pointerup', 'pointercancel', 'touchend']) addEventListener(ev, () => { if (nav) nav.hold = false; });
 map.getCanvasContainer().addEventListener('wheel', () => { if (nav) release(); }, { passive: true });
 camsReady.then(() => { if (!nav && routes[pick] && !$('go').hidden) { buildHazards(routes[pick]); listRoutes(); } });
-home();
+home(); useMe(true);   // 一開網頁就取得我的位置
 }
 </script>
 </body>

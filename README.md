@@ -8,6 +8,7 @@
 - 路線：FOSSGIS 的公用 OSRM 與 Valhalla 服務
 - `poi/`：加油站、超商、停車場、廁所、充電站，取自 Overture Maps 2026-12-16.0 的 places（CDLA Permissive 2.0 等，見 [Overture 授權說明](https://docs.overturemaps.org/attribution/)）與 OpenStreetMap（ODbL）
 - `addr/`：門牌座標，取自 Overture Maps 2026-12-16.0 的 addresses，原始資料為 OpenAddresses 彙整的各縣市政府開放資料（CC BY 4.0，見 [Overture 授權說明](https://docs.overturemaps.org/attribution/)）；已重新整理成依路名分檔的格式。宜蘭縣、南投縣、嘉義市、連江縣不在這份資料內
+- `place/`：車站、地標與店家名稱索引。車站、學校、醫院、機場等取自 © OpenStreetMap 貢獻者（ODbL），店家與其他地點取自 Overture Maps 2026-12-16.0 的 places（CDLA Permissive 2.0 等，見 Overture 授權說明），已去除重複與位置明顯有誤的項目
 - `cameras.json`：測速、闖紅燈與科技執法地點來自內政部警政署及各縣市警察局等機關的開放資料，依[政府資料開放授權條款](https://data.gov.tw/license)使用；平交道與部分座標 © OpenStreetMap 貢獻者（ODbL）。整理自 [tw-speed-cameras](https://github.com/HansChen00021/tw-speed-cameras)，資料日期 2026-12-30，位置與速限以現場標誌為準。
 
 這是原型，上路請以現場號誌與標誌為準。
