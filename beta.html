@@ -289,12 +289,17 @@ body:has(#bar.folded):not(.choosing) #sign:not(.mini) .top{flex-direction:column
 body:has(#bar.folded):not(.choosing) #sign:not(.mini) #next{font-size:15px}body:has(#bar.folded):not(.choosing) #sign:not(.mini) #next svg{width:34px;height:34px}body:has(#bar.folded):not(.choosing) #sign:not(.mini) #lanes span{height:42px;flex:0 1 54px}body:has(#bar.folded):not(.choosing) #sign:not(.mini) #lanes svg{width:33px;height:33px}
 body:has(#bar.folded):not(.choosing) #sign.far:not(.mini) #tile{width:54px}body:has(#bar.folded):not(.choosing) #sign.far:not(.mini) #arrow{width:52px;height:52px}body:has(#bar.folded):not(.choosing) #sign.far:not(.mini) #dist{font-size:36px}body:has(#bar.folded):not(.choosing) #sign.far:not(.mini) #text{font-size:23px}}
 /* 第 31 版 */
-body.routed #panel #go[hidden]{display:flex!important}body.routed #panel.folded{display:flex;flex-direction:row;align-items:center;padding-bottom:env(safe-area-inset-bottom)}body.routed #panel.folded #fold{flex:1 1 0;min-width:0;padding-bottom:0;padding-right:6px}body.routed #panel.folded>#go{display:flex!important;flex:none;padding:6px 10px 6px 0;position:static}body.routed #panel.folded #go button{min-height:46px;padding:0 12px}body.routed #panel.folded #start small{display:none}
+body.cango #panel.folded{display:flex;flex-direction:row;align-items:center;padding-bottom:env(safe-area-inset-bottom)}body.cango #panel.folded #fold{flex:1 1 0;min-width:0;padding-bottom:0;padding-right:6px}body.cango #panel.folded>#go{display:flex!important;flex:none;padding:6px 10px 6px 0;position:static}body.cango #panel.folded #go button{min-height:46px;padding:0 12px}body.cango #panel.folded #start small{display:none}
 #start small{display:block;max-width:44vw;margin:1px auto 0;font-size:12.5px;font-weight:500;opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pin{width:0;height:0;z-index:2}.pin.on{z-index:3}.pin .tag{position:absolute;transform:translate(-50%,-50%);border:2px solid #8b98a5}.pin.on .tag{border-color:#fff}.pin i{position:absolute;left:0;top:-1.5px;height:3px;background:#8b98a5;transform-origin:0 50%}.pin.on i{background:var(--route)}.pin u{position:absolute;left:-6px;top:-6px;width:12px;height:12px;border-radius:50%;background:#8b98a5;border:2px solid #fff;box-sizing:border-box}.pin.on u{background:var(--route)}
 @media(max-width:700px),(max-height:700px){body.routed #panel:has(#go[hidden]) .modes{display:none}body.routed #panel:has(#go[hidden]) .strips{display:flex;overflow-x:auto;gap:6px;padding:0 12px;scrollbar-width:none}body.routed #panel:has(#go[hidden]) .strips .near{display:flex;flex:none;padding:10px 0 0}body.routed #panel:has(#go[hidden]) .strips button{flex:none;padding:0 13px}}
 body.zoomed #alerts.flat .pill:not(.shot){display:none}body.zoomed #alerts.flat{transform:scale(.84);transform-origin:top right}body.zoomed #alerts.flat:not(.right){transform-origin:top left}
 .vol{padding:0 4px 4px}.volrow{display:flex;align-items:center;gap:8px}.volrow input{flex:1;min-width:0;height:46px;accent-color:var(--route)}.volrow button{flex:none;width:46px;min-height:46px;border-radius:12px;background:var(--fill);font-size:22px;font-weight:700}.volrow .try{width:auto;padding:0 14px;font-size:16px;background:var(--route);color:#fff}.volrow output{flex:none;width:50px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}.vol small{display:block;color:var(--soft);font-size:13px;line-height:1.45}
+body.cango #panel #go[hidden]{display:flex!important}#start:only-child,#sim[hidden]+#start{flex:1}
+#start{min-height:54px;font-size:20px}#start small{display:block;max-width:56vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.cango #panel>#go{position:sticky;bottom:0;background:var(--bg);z-index:2}
+@media(max-width:700px),(max-height:700px){body.picking #panel .modes,body.picking #panel .strips{display:none}}
+body.cango #panel.folded #start{font-size:17px;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -742,6 +747,7 @@ const TELL = {
   lamp: ['要開啟紅綠燈倒數嗎？', ['會用你的位置和車速，判斷你是不是停在某個紅綠燈前。這些只在手機裡計算，車速不會傳出去。', '按「剛變綠」「剛變紅」或填秒數時，先記在這支手機。第一次會另外問你要不要分享；同意後才會傳出路口位置、行進方向、燈色、時間和一組隨機代碼。', '秒數是推算的，可能有誤，不能當成起步或通過的依據，請看現場號誌。', '按鈕請由乘客操作。', '隨時可以在導航的「更多」關閉。'], '我了解，開啟', '不使用'],
   mic: ['要使用語音輸入嗎？', ['按下後，聲音會交給瀏覽器的語音辨識服務轉成文字。iPhone 由 Apple 處理，Chrome 由 Google 處理。', '本網頁只拿到文字，不錄音也不儲存聲音。', '只有按下麥克風時才會收音，講完就停止。'], '同意使用', '不使用'],
   look: ['要顯示附近的照片嗎？', ['會把你點的店家或目的地的位置，傳給 Panoramax 和維基共享資源這兩個公開照片網站，用來找附近的照片。不會傳你目前的位置和車速。', '如果目的地是你家，傳出去的就是你家的位置，有疑慮請不要開啟。', '照片由志工拍攝，可能是以前的樣子，不一定有拍到店家。', '會使用行動數據。行車中請由乘客查看。', '隨時可以在看外觀的畫面關閉。'], '同意顯示', '不使用'],
+  live: ['要自動載入即時路況嗎？', ['之後每次打開網頁都會自動讀取路況，不用再按。規劃好的路線會自動標出壅塞的顏色，並把塞車時間算進去。', '會用你存在這支手機的金鑰，向交通部 TDX 或 TomTom 讀取地圖和路線附近的路況，所以對方會知道大概是哪個區域。不會傳你的車速和身分。', '會使用一些行動數據，並計入你金鑰的免費次數。', '可以隨時在「即時路況」裡關閉。'], '同意，自動載入', '不要自動'],
   past: ['要自動記錄軌跡嗎？', ['導航時會記下走過的路、時間和抵達的地方。', '只存在這支手機的瀏覽器，不會上傳。', '拿得到這支手機的人可能看得到，可以隨時刪除或關閉。'], '同意記錄', '不使用']
 };
 function notice(k, yes, no) {
@@ -947,13 +953,13 @@ async function searchOverpass(q, ad, c) {
   return sorted.slice(0, 1).map(o => roadOnly(ad.street, o.p, ad, '附近的同名道路'));
 }
 function showPlaces(which, places, c, note) {
-  show('go', false);
+  show('go', false); if (want) { want.t = Date.now(); note = (which === 'from' ? '請選起點' : '請選目的地') + '，選好就會規劃路線並出發'; }
   const head = which === 'from' ? '選擇起點' : which === 'to' ? '選擇目的地' : '選擇經過點';
   $('list').replaceChildren(el('p', '', note || head), ...places.map(pl => row(pl.name, [pl.sub, fmtDist(meters(c, pl.p))].filter(Boolean).join('，'), () => choose(which, pl))));
 }
 async function search(which) {
   const q = $(which).value.trim(), id = ++searchReq;
-  if (!q) return home();
+  goBar(); if (!q) return home();
   if (which.startsWith('via') && !viaRows.some(v => v.id === which)) return;
   if (MINE.test(q)) return which === 'from' ? useMe() : toast('目的地請輸入地點');
   const c = (which === 'from' ? to : from)?.p || me?.p || map.getCenter().toArray(), ad = parseAddress(q), live = () => id === searchReq;
@@ -1018,7 +1024,7 @@ const setField = {};
 for (const which of ['from', 'to']) {
   let t;
   const changed = () => {
-    clearTimeout(t); searchReq++; routeReq++;
+    clearTimeout(t); searchReq++; routeReq++; want = null; planning = false;
     if (which === 'from') { from = null; fromMark.remove(); $('here').classList.toggle('on', !!me && !$('from').value); } else { to = null; toMark.remove(); }
     routes = []; drawRoutes(); show('go', false);
   };
@@ -1050,13 +1056,19 @@ function micHelp(code) {
 function listen(which, btn) {
   if (agreed('mic') !== '1') return notice('mic', () => listen(which, btn), () => $(which).focus());
   const keys = why => { $(which).focus(); toast(why + '請改按鍵盤右下角的麥克風說話', 6000); }, SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if (ear) return ear.stop(); if (!SR) return keys('這個瀏覽器沒有語音按鈕功能，');
-  const r = ear = new SR(); let text = '', err = ''; r.lang = 'zh-TW'; r.interimResults = true; r.maxAlternatives = 1;
-  r.onresult = e => { text = [...e.results].map(x => x[0].transcript).join(''); toast('聽到：' + text, 8000); };
-  r.onerror = e => { err = e.error; };
-  r.onend = () => { ear = null; btn.classList.remove('on'); if (text) { toast('聽到：' + text, 2500); return heard(text, which); } if (err === 'aborted') return show('toast', false); if (/not-allowed/.test(err)) return micHelp(err); err === 'no-speech' || !err ? toast('沒聽到聲音，請再按一次麥克風') : keys('語音辨識無法使用（' + (err || '') + '），'); };
-  try { hush(); r.start(); btn.classList.add('on'); toast(which === 'to' ? '請說目的地，或說「從哪裡到哪裡」' : '請說起點', 8000); } catch (e) { ear = null; keys('語音辨識無法啟動，'); }
+  if (ear) return ear.done(); if (!SR) return keys('這個瀏覽器沒有語音按鈕功能，');
+  const r = new SR(); let text = '', err = '', over = false, quiet = 0; r.lang = 'zh-TW'; r.interimResults = true; r.maxAlternatives = 1; r.continuous = false;
+  const shut = () => { if (over) return false; over = true; clearTimeout(quiet); clearTimeout(cap); ear = null; btn.classList.remove('on'); try { r.abort(); } catch {} return true; };   // 一律明確關閉，不等瀏覽器自己關
+  const fin = () => { if (!shut()) return; if (text) { toast('聽到：' + text, 2500); return heard(text, which); } if (err === 'aborted') return show('toast', false); if (/not-allowed/.test(err)) return micHelp(err); err === 'no-speech' || !err ? toast('沒聽到聲音，麥克風已關閉，請再按一次') : keys('語音辨識無法使用（' + err + '），'); };
+  const done = () => { try { r.stop(); } catch {} clearTimeout(quiet); quiet = setTimeout(fin, 1200); }, cap = setTimeout(done, 15000);
+  ear = { done, drop() { if (shut()) { show('toast', false); if (text) setField[which](text.trim().replace(/[。，,.!?！？]/g, '')); } }, btn };
+  r.onresult = e => { if (over) return; const l = [...e.results]; text = l.map(x => x[0].transcript).join(''); toast('聽到：' + text, 8000); clearTimeout(quiet); if (l.length && l.every(x => x.isFinal)) done(); else quiet = setTimeout(done, 2500); };
+  r.onerror = e => { err = e.error; if (err !== 'no-speech') setTimeout(fin, 300); };
+  r.onend = fin;
+  try { hush(); r.start(); btn.classList.add('on'); toast(which === 'to' ? '請說目的地，或說「從哪裡到哪裡」' : '請說起點', 8000); } catch (e) { shut(); keys('語音辨識無法啟動，'); }
 }
+document.addEventListener('click', e => { if (ear && !ear.btn.contains(e.target)) ear.drop(); }, true);   // 按了別的地方就關掉麥克風，聽到的字留在欄位
+document.addEventListener('visibilitychange', () => { if (document.hidden) ear?.drop(); }); addEventListener('pagehide', () => ear?.drop());
 for (const b of document.querySelectorAll('[data-say]')) b.onclick = () => listen(b.dataset.say, b);
 function openAbout() {
   searchReq++; show('go', false); $('list').dataset.v = '';
@@ -1083,6 +1095,7 @@ function openAbout() {
     item('即時路況與監視器', s('交通部 TDX 運輸資料流通服務與 TomTom，需使用者自己的金鑰'), a('tdx.transportdata.tw', 'https://tdx.transportdata.tw/')), a('完整說明', 'https://github.com/rahung527/navigation#readme'), row('返回', '', back)); $('list').scrollTop = 0;
 }
 function home() {
+  want = null; goBar();
   show('go', false);
   const demo = row('試跑示範路線', '台北車站到台北 101，不需要定位', () => {
     from = { p: [121.5170, 25.0463], name: '台北車站' }; $('from').value = from.name; fromMark.setLngLat(from.p).addTo(map);
@@ -1265,7 +1278,7 @@ async function bestRoute(a, b, vs, key) {   // 導航中重新規劃：盡量維
 }
 async function plan() {
   const id = ++routeReq; touched = false; show('go', false); message('正在規劃路線…');
-  let a = from?.p; if (!a) { try { a = (await startWatch()).p; } catch (e) { if (id === routeReq) locHelp(e); return; } }
+  let a = from?.p; if (!a) { try { a = (await startWatch()).p; } catch (e) { if (id === routeReq) { want = null; locHelp(e); goBar(); } return; } }
   routes = []; pick = 0; planning = true; goBar();
   try {
     for await (const more of candidates(a, to.p, stopsNow().map(v => v.p))) {
@@ -1275,10 +1288,10 @@ async function plan() {
     if (id !== routeReq) return; if (!routes.length) throw new Error('empty');
   } catch (e) {
     if (id !== routeReq) return; console.warn('plan', e);
-    if (!routes.length) { drawRoutes(); message(['no route', 'empty'].includes(e.message) || e.message === 'HTTP 400' ? '這些點之間找不到路線。' : '路線服務無法使用：' + why(e) + '。'); $('list').append(row('再試一次', '', plan)); planning = false; return; }
+    if (!routes.length) { drawRoutes(); message(['no route', 'empty'].includes(e.message) || e.message === 'HTTP 400' ? '這些點之間找不到路線。' : '路線服務無法使用：' + why(e) + '。'); $('list').append(row('再試一次', '', plan)); planning = false; want = null; goBar(); return; }
   }
   planning = false; if (nav) return; if (wantKey) { const i = routes.findIndex(r => keyOf(r) === wantKey); if (i >= 0) { pick = i; touched = true; } wantKey = ''; }
-  listRoutes(); fit(routes.flatMap(r => r.line)); drawLive();
+  listRoutes(); fit(routes.flatMap(r => r.line)); drawLive(); if (wants()) startNow(want.sim); want = null;
 }
 let planning = false;
 function addRoutes(more, was) {
@@ -1344,10 +1357,23 @@ function tagRoutes() {
   }
 }
 let tagT = 0; function tagSoon() { clearTimeout(tagT); if (routes.length > 1 && (!nav || nav.choosing)) tagT = setTimeout(tagRoutes, 120); }
-/* 已經規劃好路線時，不管開著哪個面板，都看得到「模擬行駛」和「開始導航」 */
+/* 沒有在導航時，不管開著哪個面板，「開始導航」都在。還沒規劃就先規劃，還沒選好地點就先請使用者選，不替他猜 */
+let want = null;
+const unset = () => $('from').value.trim() && !from ? 'from' : $('to').value.trim() && !to ? 'to' : null;
 function goBar() {
-  const r = routes[pick], on = !!(r && to && !nav && $('to').value === to.name); document.body.classList.toggle('routed', on); if (!on) return;
-  const t = '往 ' + to.name; if ($('start').lastChild.textContent !== t) $('start').replaceChildren('開始導航', el('small', '', t));
+  const r = routes[pick], which = unset(), on = !!(r && to && !nav && $('to').value === to.name); document.body.classList.toggle('routed', on); document.body.classList.toggle('cango', !nav); document.body.classList.toggle('picking', !!which && !nav); if (nav) return;
+  const t = on ? '往 ' + to.name : which ? '先選「' + $(which).value.trim() + '」的位置' : to ? want ? '規劃好就出發' : '往 ' + to.name : '先輸入目的地';
+  show('sim', !!(to && !which)); if ($('start').lastChild.textContent !== t) $('start').replaceChildren('開始導航', el('small', '', t));
+}
+const wants = () => want && Date.now() - want.t < 6e4;
+function startNow(sim) { want = null; if (!sim && from && routes[pick] && me && meters(me.p, routes[pick].line[0]) > 1000) toast('你不在起點附近，將從目前位置重新規劃'); begin(sim); }
+function startTap(sim) {
+  const which = unset(); if (!which && to && routes[pick]) return startNow(sim);
+  document.activeElement?.blur?.(); if ($('panel').classList.contains('folded')) foldPanel(false);
+  if (!which && !to) { $('to').focus(); return toast('請先輸入目的地，或按麥克風用說的'); }
+  want = { sim, t: Date.now() };
+  if (which) { speak(which === 'to' ? '請先選目的地' : '請先選起點'); search(which); } else { speak('正在規劃路線'); if (!planning) plan(); }   // 在點擊當下先出聲，iPhone 之後才會放行語音
+  goBar();
 }
 function pickRoute(i) { if (nav) return useRoute(routes[i]); pick = i; touched = true; listRoutes(); }
 
@@ -2296,7 +2322,7 @@ function keyBox(title, link, url, fields, save) {
     e.preventDefault(); const v = fields.map(x => x[1].value.trim()); if (v.some(x => !x)) return toast('欄位都要填');
     if (!await keyTest(f, b, 25, () => save(...v))) return;
     navigator.storage?.persist?.().catch(() => {});   // 請瀏覽器不要自動清除
-    f.remove(); setLive(true); drawLive(); livePanel();
+    f.remove(); setLive(true); drawLive(); back(); if (!agreed('live')) notice('live'); else toast('金鑰已儲存，即時路況已開啟', 3000);
   };
   return f;
 }
@@ -2320,7 +2346,7 @@ function ttForm() {
   });
   $('list').replaceChildren(el('p', '', KEYTIP), f, ...(ttKey ? [row('刪除已存的 TomTom 金鑰', '', () => { ttKey = ''; ttCache.clear(); setLive(false); try { localStorage.removeItem('nav-tomtom'); } catch {} keyForm(); })] : []), row('返回', '', () => keyForm()));
 }
-const back = () => { clearPois(); if (routes[pick]) { listRoutes(); fit(routes[pick].line); } else home(); };
+const back = () => { clearPois(); if (routes[pick]) { listRoutes(); fit(routes[pick].line); } else if (unset()) search(unset()); else if (to) plan(); else home(); };
 $('key').onclick = () => keyForm();
 const wkt = s => (s.match(/\([^()]+\)/g) || []).map(g => g.slice(1, -1).split(',').map(c => c.trim().split(/\s+/).slice(0, 2).map(Number)));
 function setLive(on) { liveOn = on; $('live').setAttribute('aria-pressed', on); if (!on && ready) { map.getSource('traffic').setData(EMPTY); for (const r of nav ? [nav.r] : routes) r.traffic = null; drawRoutes(); } }
@@ -2464,7 +2490,11 @@ async function drawLive() {
   drawRoutes(); if (nav) { nav.arrowK = -1; beamMarks(); }
   livePaint(); if (!features.length && !dets.length && !$('livebox')) toast('這一帶目前沒有路況資料');
 }
-$('live').onclick = () => { if (!cred && !ttKey) return keyForm('即時路況會把現在的車速用顏色畫在地圖和路線上。資料來自交通部 TDX，要先申請免費金鑰並填在下面，只要填一次。'); if (!liveOn) { setLive(true); drawLive(); } livePanel(); };
+$('live').onclick = () => { if (!cred && !ttKey) return keyForm('即時路況會把現在的車速用顏色畫在地圖和路線上。資料來自交通部 TDX，要先申請免費金鑰並填在下面，只要填一次。'); if (!liveOn) { setLive(true); drawLive(); } livePanel(); if (!agreed('live')) notice('live', livePanel, livePanel); };
+function autoLive() {   // 存過金鑰且同意過，就直接開啟；還沒問過的先問一次
+  if (!cred && !ttKey) return; const on = () => { if (!liveOn) { setLive(true); drawLive(); } };
+  if (agreed('live') === '1') on(); else if (!agreed('live') && !$('ask')) notice('live', on);
+}
 setInterval(() => { if (!liveBusy) drawLive(); }, 120000);
 const web = u => { try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : ''; } catch { return ''; } };
 const camBad = new Set(), hostOf = u => { try { return new URL(u).host; } catch { return ''; } };
@@ -2989,10 +3019,11 @@ function livePanel() {
   show('go', false); searchReq++; clearPois(); const key = el('div', 'legend'); for (const [v, t] of [[1, '順暢'], [2, '車多'], [3, '壅塞'], [4, '嚴重壅塞'], [6, '可能封閉']]) { const s = el('span', '', t), i = el('i'); i.style.background = v === 1 ? '#19a55b' : v === 2 ? '#f2a900' : LV[v]; s.prepend(i); key.append(s); }
   const box = el('div'); box.id = 'livebox';
   $('list').dataset.v = ''; $('list').replaceChildren(el('p', '', '即時路況會把現在的車速畫在地圖上。規劃路線後，路線也會跟著變色，並把塞車的時間算進去，每 2 分鐘更新一次。'), key, box, el('small', '', '只有裝了感測器的國道、省道和主要市區道路才有顏色，巷弄沒有資料。' + (ttKey ? '' : '加上免費的 TomTom 金鑰可以多涵蓋一些市區道路。')),
-    liveOn ? row('關閉即時路況', '', () => { setLive(false); back(); }) : '', row('路況金鑰', cred || ttKey ? '已儲存 ' + [cred && 'TDX', ttKey && 'TomTom'].filter(Boolean).join('、') : '', () => keyForm()), row('返回', '路況會繼續開著', back)); $('list').scrollTop = 0; livePaint();
+    cred || ttKey ? row(agreed('live') === '1' ? '✓ 每次打開自動載入' : '每次打開自動載入', agreed('live') === '1' ? '點一下改成不要自動' : '目前關閉，點一下開啟', () => { if (agreed('live') === '1') { agree('live', '0'); livePanel(); } else notice('live', livePanel); }) : '',
+    liveOn ? row('關閉即時路況', agreed('live') === '1' ? '這次先關掉，下次打開會再自動載入' : '', () => { setLive(false); back(); }) : '', row('路況金鑰', cred || ttKey ? '已儲存 ' + [cred && 'TDX', ttKey && 'TomTom'].filter(Boolean).join('、') : '', () => keyForm()), row('返回', '路況會繼續開著', back)); $('list').scrollTop = 0; livePaint();
 }
 /* ===== 版本：有新版時提示，導航中不出現，也不會自己重新整理 ===== */
-const VER = 36, BETA = /beta\.html$/.test(location.pathname); let newVer = 0, verAt = 0, verNo = 0;
+const VER = 37, BETA = /beta\.html$/.test(location.pathname); let newVer = 0, verAt = 0, verNo = 0;
 async function checkVer() {
   if (location.protocol === 'file:' || document.hidden) return;
   if (Date.now() - verAt > 3e5) { verAt = Date.now(); try { const d = await getJSON('version.json?t=' + Date.now(), {}, 8000), v = d[BETA ? 'beta' : 'live']; newVer = v > VER ? v : 0; } catch (e) { console.warn('version', e.message); } }
@@ -3223,11 +3254,8 @@ function finish() {
   map.setPadding({ top: 0, bottom: 0, left: 0, right: 0 });
   if (routes[pick]) { listRoutes(); fit(routes[pick].line); } else home();
 }
-$('start').onclick = () => {
-  if (from && routes[pick] && me && meters(me.p, routes[pick].line[0]) > 1000) toast('你不在起點附近，將從目前位置重新規劃');
-  begin(false);
-};
-$('sim').onclick = () => begin(true);
+$('start').onclick = () => startTap(false);
+$('sim').onclick = () => startTap(true);
 $('end').onclick = () => { hush(); finish(); };
 $('voice').onclick = () => { voiceMode = (voiceMode + 2) % 3; voiceOn = voiceMode > 0; const t = ['靜音', '精簡', '詳細'][voiceMode]; $('voice').lastElementChild.textContent = t; $('voice').classList.toggle('off', !voiceMode); if (!voiceOn) hush(); toast(['已靜音', '精簡語音：只念轉彎、測速與超速', '詳細語音：含車道、紅綠燈與路況提醒'][voiceMode], 2200); };
 $('refresh').onclick = () => { const n = nav; if (!n) return; const p = n.sim ? pointAt(n.r.line, n.r.cum, n.d) : me?.p; p ? reroute(p, true) : toast('還沒收到定位'); };
@@ -3287,7 +3315,7 @@ for (const ev of ['pointerup', 'pointercancel', 'touchend']) addEventListener(ev
 map.getCanvasContainer().addEventListener('wheel', () => { if (nav) release(); }, { passive: true });
 setTimeout(openLink, 0);
 camsReady.then(() => { if (!nav && routes[pick] && !$('go').hidden) { buildHazards(routes[pick]); listRoutes(); } });
-autoLook(); home(); if (agreed('start') === '0') fromHint('起點：點 ◎ 用我的位置', true); else useMe(true);   // 一開網頁就取得我的位置
+autoLook(); home(); if (agreed('start') === '0') fromHint('起點：點 ◎ 用我的位置', true); else useMe(true); autoLive();   // 一開網頁就取得我的位置
 }
 </script>
 </body>
