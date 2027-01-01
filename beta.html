@@ -202,13 +202,16 @@ button{border:0;background:none;cursor:pointer;min-height:44px;touch-action:mani
  #alerts{left:calc(44vw + 14px);top:12px}#alerts.right{left:auto;right:76px;top:12px}.nav .maplibregl-ctrl-bottom-right{bottom:24px;right:72px}
 }
 #wx{margin:8px 0;padding:9px 12px;border-radius:8px;background:var(--fill);border-left:6px solid #00a36c}#wx.bad{border-color:#ffb400}#wx b,#wx small{display:block}#wx small{color:var(--soft);font-size:14px}
-#lamp{position:fixed;z-index:4;left:50%;transform:translateX(-50%);top:calc(var(--signB,110px) + 12px);width:min(252px,calc(100vw - 196px));background:#0b0c0e;color:#fff;border-radius:10px;padding:8px 10px;box-shadow:inset 0 0 0 2px #ffffff55,0 3px 14px #0006;text-align:center}
-#lamp b,#lamp small{display:block}#lamp b{font-size:21px;font-variant-numeric:tabular-nums}#lamp small{font-size:12px;line-height:1.35;color:#d3d8d5}#lamp.g{box-shadow:inset 0 0 0 3px #22c55e,0 3px 14px #0006}#lamp.r{box-shadow:inset 0 0 0 3px #ff4a3d,0 3px 14px #0006}
-#lamp .taps{display:flex;gap:6px;margin-top:6px}#lamp button{flex:1;border-radius:8px;font-size:14px;font-weight:700;padding:0 2px;background:#3a403e;color:#fff}#lamp button.g{background:#12703a}#lamp button.r{background:#b3261c}#lamp button.x{flex:none;width:52px;font-size:12px;font-weight:600}
-.choosing #lamp{display:none}
+#lamp{order:-1;padding:10px 12px 8px;border-bottom:1px solid var(--line)}#lamp[hidden]{display:none}
+#lamp .hd{display:flex;align-items:center;gap:8px}#lamp .hd div{flex:1;min-width:0}#lamp b,#lamp small{display:block}#lamp b{font-size:17px;font-variant-numeric:tabular-nums}#lamp small{font-size:13px;line-height:1.35;color:var(--soft)}
+.taps{display:flex;gap:6px;margin-top:6px}.taps button,#lamp .shut{flex:1;min-height:44px;border-radius:8px;font-size:14px;font-weight:700;padding:0 2px;background:#3a403e;color:#fff;white-space:nowrap}.taps button.g{background:#12703a}.taps button.r{background:#b3261c}.taps button.s{background:#1f4fa8}.taps button.x{flex:none;width:60px;font-size:13px;font-weight:600}#lamp .taps button{min-height:50px;font-size:16px}#lamp .shut{flex:none;width:60px}
+/* 紅綠燈小卡：距離、燈色與秒數、記錄入口都在這裡，不放畫面中央 */
+.pill.sig .lit{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:#4a5250;color:#fff;font-size:28px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;box-shadow:0 0 0 3px #0b0c0e,0 0 0 4px #ffffff66;margin:4px 0 5px}.pill.sig .lit.g{background:#0f7a3a}.pill.sig .lit.r{background:#cf2a1e}.pill.sig .lit.l{font-size:24px}.pill.sig .lit.t{font-size:14px;line-height:1.2;text-align:center}
+.pill.sig .rec{width:100%;min-height:44px;margin-top:5px;border-radius:8px;background:#8883;color:inherit;font-size:14px;font-weight:700;padding:0}.pill.sig small{white-space:pre-line}.pill.sig [hidden]{display:none}
+body.lamping #size,body.lamping #road,body.lamping #refresh,body:has(#alerts.right .near) #size{display:none}
 #ask{position:fixed;inset:0;z-index:12;background:#000a;display:grid;place-items:center;padding:18px}#ask>div{background:var(--bg);color:var(--ink);border-radius:12px;max-width:420px;max-height:86dvh;overflow-y:auto;padding:18px;border-top:6px solid var(--sign)}#ask h2{margin:0 0 8px;font-size:20px}#ask ul{margin:8px 0;padding-left:20px}#ask li{margin:5px 0}#ask .go{padding:10px 0 0}#ask .row{display:block;width:100%;text-align:left;padding:11px 6px;border-bottom:1px solid var(--line)}#ask .row small{display:block;color:var(--soft)}#ask .row[aria-pressed=true]{background:var(--pick);border-left:5px solid var(--route)}
-@media(orientation:landscape) and (max-height:560px){#lamp{left:72vw;top:12px;width:230px}}
-#lamp button.s{background:#1f4fa8}#still,#train{position:fixed;z-index:4;left:50%;transform:translateX(-50%);top:calc(var(--signB,110px) + 12px);width:min(252px,calc(100vw - 196px));background:#0b0c0e;color:#fff;border-radius:10px;padding:8px 10px;box-shadow:inset 0 0 0 2px #ffffff55,0 3px 14px #0006;text-align:center}
+@media(orientation:landscape) and (max-height:560px){#lamp .hd small{display:none}#lamp .taps button{min-height:44px}}
+#still,#train{position:fixed;z-index:4;left:50%;transform:translateX(-50%);top:calc(var(--signB,110px) + 12px);width:min(252px,calc(100vw - 196px));background:#0b0c0e;color:#fff;border-radius:10px;padding:8px 10px;box-shadow:inset 0 0 0 2px #ffffff55,0 3px 14px #0006;text-align:center}
 #still{z-index:5}#still b,#train b,#train small{display:block}#still b{font-size:18px}#still .taps{display:flex;gap:6px;margin-top:6px}#still button{flex:1;min-height:44px;border-radius:8px;font-size:15px;font-weight:700;color:#fff;background:#b3261c}#still button.g{background:#12703a}
 #train{box-shadow:inset 0 0 0 3px #ffb020,0 3px 14px #0006}#train b{font-size:17px}#train small{font-size:12px;line-height:1.35;color:#d3d8d5}.choosing #still,.choosing #train{display:none}
 .ev{color:#fff;font-size:13px;font-weight:700;padding:5px 9px;min-height:0;border-radius:14px;border:2px solid #fff;box-shadow:0 2px 6px #0007}
@@ -247,7 +250,7 @@ button{border:0;background:none;cursor:pointer;min-height:44px;touch-action:mani
 .cam img{width:100%;border-radius:8px;display:block;min-height:120px;background:#111}
 .lotpin{min-height:0;height:28px;padding:0 7px}
 @media(max-width:700px){#panel:has(.lotbar) .modes,#panel:has(.lotbar) .near,#panel:has(#livebox) .modes{display:none}#panel:has(.lotbar) #list,#panel:has(#livebox) #list,#panel:has(.cam) #list{max-height:40dvh}}
-#ask .items{margin:0 0 10px;padding-left:20px}#lamp p{margin:4px 0 8px;font-size:13px;line-height:1.35}
+#ask .items{margin:0 0 10px;padding-left:20px}
 #newver{position:fixed;z-index:11;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top));display:flex;background:var(--sign,#00573a);color:#fff;border-radius:10px;box-shadow:0 4px 16px #0006;overflow:hidden;width:max-content;max-width:calc(100vw - 20px)}#newver button{color:#fff;background:none;min-height:46px;padding:0 14px;font-size:16px;font-weight:700}#newver .x{font-weight:400;border-left:1px solid #ffffff55}
 #beta{position:fixed;z-index:10;left:10px;top:calc(10px + env(safe-area-inset-top));background:#ffd400;color:#111;font-size:13px;font-weight:700;padding:3px 8px;border-radius:6px;pointer-events:none}.nav #beta{display:none}
 #ask .pad .kind{font-size:15px;min-height:44px}#ask .pad .kind[aria-pressed=true]{background:var(--route,#6a35dc);color:#fff}.chk{display:flex;gap:8px;align-items:center;min-height:44px}#ask .chk input{flex:none;width:22px;height:22px}.note{border-bottom:1px solid var(--line);padding:10px 2px}.note p{white-space:pre-wrap;margin:4px 0;overflow-wrap:anywhere}
@@ -301,7 +304,7 @@ body.cango #panel.folded{display:flex;flex-direction:row;align-items:center;padd
 #start small{display:block;max-width:44vw;margin:1px auto 0;font-size:12.5px;font-weight:500;opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pin{width:0;height:0;z-index:2}.pin.on{z-index:3}.pin .tag{position:absolute;transform:translate(-50%,-50%);border:2px solid #8b98a5}.pin.on .tag{border-color:#fff}.pin i{position:absolute;left:0;top:-1.5px;height:3px;background:#8b98a5;transform-origin:0 50%}.pin.on i{background:var(--route)}.pin u{position:absolute;left:-6px;top:-6px;width:12px;height:12px;border-radius:50%;background:#8b98a5;border:2px solid #fff;box-sizing:border-box}.pin.on u{background:var(--route)}
 @media(max-width:700px),(max-height:700px){body.routed #panel:has(#go[hidden]) .modes{display:none}body.routed #panel:has(#go[hidden]) .strips{display:flex;overflow-x:auto;gap:6px;padding:0 12px;scrollbar-width:none}body.routed #panel:has(#go[hidden]) .strips .near{display:flex;flex:none;padding:10px 0 0}body.routed #panel:has(#go[hidden]) .strips button{flex:none;padding:0 13px}}
-body.zoomed #alerts.flat .pill:not(.shot){display:none}body.zoomed #alerts.flat{transform:scale(.84);transform-origin:top right}body.zoomed #alerts.flat:not(.right){transform-origin:top left}
+body.zoomed #alerts.flat .pill:not(.shot):not(.near){display:none}body.zoomed #alerts.flat{transform:scale(.84);transform-origin:top right}body.zoomed #alerts.flat:not(.right){transform-origin:top left}
 .vol{padding:0 4px 4px}.volrow{display:flex;align-items:center;gap:8px}.volrow input{flex:1;min-width:0;height:46px;accent-color:var(--route)}.volrow button{flex:none;width:46px;min-height:46px;border-radius:12px;background:var(--fill);font-size:22px;font-weight:700}.volrow .try{width:auto;padding:0 14px;font-size:16px;background:var(--route);color:#fff}.volrow output{flex:none;width:50px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}.vol small{display:block;color:var(--soft);font-size:13px;line-height:1.45}
 body.cango #panel #go[hidden]{display:flex!important}#start:only-child,#sim[hidden]+#start{flex:1}
 #start{min-height:54px;font-size:20px}#start small{display:block;max-width:56vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -363,7 +366,6 @@ body.cango #panel.folded #start{font-size:17px;white-space:nowrap}
 </section>
 <div id="alerts" hidden></div>
 <div id="edge" hidden></div>
-<div id="lamp" hidden aria-label="紅綠燈倒數"></div>
 <div id="still" hidden aria-label="確認路況"></div>
 <div id="train" hidden role="status"></div>
 <div id="speed" hidden><b>0</b><small>km/h</small></div>
@@ -378,6 +380,7 @@ body.cango #panel.folded #start{font-size:17px;white-space:nowrap}
   <button id="voice"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l6 5V4L7 9Z"/><path d="M16 8a6 6 0 0 1 0 8M18.500 5a10 10 0 0 1 0 14" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>詳細</span></button>
 </div>
 <section id="bar" hidden>
+  <div id="lamp" hidden aria-label="記錄紅綠燈"></div>
   <button id="mini" aria-expanded="false" aria-label="展開導航選單"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 15 7-7 7 7"/></svg><span></span></button>
   <div class="row1">
     <button id="end"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 5 19 19M19 5 5 19"/></svg>退出</button>
@@ -683,7 +686,8 @@ map.on('style.load', () => {
   const cap = { 'line-cap': 'round', 'line-join': 'round' }, geo = id => map.addSource(id, { type: 'geojson', data: EMPTY });
   ['alts', 'route', 'done', 'traffic', 'hazards', 'zebra', 'turn', 'bridge', 'rampsign'].forEach(geo);
   // 導航時改畫成有人行道、柏油路面和車道線的馬路
-  clutter = layers.filter(l => l.type === 'symbol' && ['poi', 'transportation'].includes(l['source-layer'])).map(l => l.id);
+  clutter = layers.filter(l => l.type === 'symbol' && (l.id === 'highway-name-path' || ['poi', 'transportation'].includes(l['source-layer']))).map(l => l.id);
+  if (map.getLayer('highway_name_other')) map.setFilter('highway_name_other', ['all', map.getFilter('highway_name_other'), ['!=', ['get', 'class'], 'path']]);
   const b3 = layers.find(l => l.type === 'fill-extrusion')?.id || top;
   if (map.getSource('openmaptiles')) {
     const w = { motorway: 15, trunk: 15, primary: 15, secondary: 13, tertiary: 10, minor: 7.5, service: 4.5 }, keys = Object.keys(w);
@@ -2068,7 +2072,7 @@ function* worldParts(r, at, me = at) {
   yield* islands(w, tick); yield; yield* barriers(w, tick); yield;
   // 橫向道路與店家名稱
   const near = a => { const p = loc(a); return Math.hypot(...p) < 260 && p; };
-  for (const [l, q] of tileLines('transportation_name', q => q['name:zh'] || q.name)) { const name = q['name:zh-Hant'] || q['name:zh'] || q.name, c = l.map(loc); for (let i = 1; i < c.length; i++) { const L = hyp(c[i - 1], c[i]); for (let t = 12; t < L; t += 34) { const p = mix(c[i - 1], c[i], t / L); if (Math.hypot(...p) < 240) w.names.push({ p, name, road: true }); } } }
+  for (const [l, q] of tileLines('transportation_name', q => (q['name:zh'] || q.name) && !/path|track|pedestrian|cycle|foot|rail|ferry/.test(q.class + q.subclass))) { const name = q['name:zh-Hant'] || q['name:zh'] || q.name, c = l.map(loc); for (let i = 1; i < c.length; i++) { const L = hyp(c[i - 1], c[i]); for (let t = 12; t < L; t += 34) { const p = mix(c[i - 1], c[i], t / L); if (Math.hypot(...p) < 240) w.names.push({ p, name, road: true }); } } }
   yield; let fs = []; try { fs = map.querySourceFeatures('openmaptiles', { sourceLayer: 'poi' }); } catch {}
   for (const f of fs) { if (f.geometry.type !== 'Point' || /bus|railway|entrance/.test(f.properties.class)) continue; const name = f.properties['name:zh-Hant'] || f.properties['name:zh'] || f.properties.name, p = name && near(f.geometry.coordinates); if (p && !w.names.some(n => n.name === name)) w.names.push({ p, name, rank: f.properties.rank || 99 }); }
   w.names.sort((a, b) => !!b.road - !!a.road || (a.rank || 0) - (b.rank || 0)); w.names = [...w.names.filter(n => n.road), ...w.names.filter(n => !n.road).slice(0, 60)];
@@ -2266,6 +2270,9 @@ function paintLane(now, at, free) {
   for (const s of r.steps.filter((s, i) => i > 0 && s.at > at + 18 && s.at < at + 330 && turning(s.maneuver)).slice(0, 2)) { const c = poseAt(w, s.at), q = P(...c.p, c.z), x = q[0] - (sideOf(s.maneuver) || 1) * 40; if (q[2] > NEAR) boxes.push([x - 24, q[1] - 86, x + 24, q[1] - 36]); }
   if (J > .3) for (let t = Math.max(at, va - 20); t < va + 90; t += 7) { const c = poseAt(w, t), q = P(...c.p, c.z); if (q[2] > NEAR) boxes.push([q[0] - 20, q[1] - 12, q[0] + 20, q[1] + 12]); }   // 路名不壓在要走的路上
   const tagsR = rampSigns({ g, w, P, F }, at, jn, arms, { W, top: top + 4, bottom: carY - 8, boxes: [...(nav.boxes || [])] }); if (tagsR.box) boxes.push(...tagsR.box);
+  const keepOff = p => { const q = P(...p); if (q[2] > NEAR) boxes.push([q[0] - 24, q[1] - 40, q[0] + 24, q[1] + 24]); };
+  if (mine.length && sideFade > .3) keepOff(mine.reduce((b, o) => Math.abs(o.at - jn.st.at - 27) < Math.abs(b.at - jn.st.at - 27) ? o : b).p);
+  for (const h of r.hazards || []) if (h.kind === 'sig' && h.at > at - 3 && h.at < at + 130) { const q = w.S.reduce((b, s) => Math.abs(s.at - h.at - 4) < Math.abs(b.at - h.at - 4) ? s : b), x = q.R + 1.2; keepOff([q.p[0] + Math.cos(q.h * RAD) * x, q.p[1] - Math.sin(q.h * RAD) * x, q.z || 0]); }   // 紅綠燈圖示旁不壓路名
   const few = boxes.length + 22; for (const n of w.names) {
     if (n.road && (n.name === here || onRd[n.name] >= 1) || boxes.length > few) continue; const s = P(...n.p); if (s[2] < 30 || s[2] > 210 || s[1] < top || s[1] > H - 130 || s[0] < 30 || s[0] > W - 30) continue;
     const fs = n.road ? 14 : 13; g.font = `600 ${fs}px -apple-system,"PingFang TC","Noto Sans TC",sans-serif`; const t = n.name.length > 11 ? n.name.slice(0, 10) + '…' : n.name, hw = g.measureText(t).width / 2 + 5, b = [s[0] - hw, s[1] - 11, s[0] + hw, s[1] + 11]; if (b[0] < 2 || b[2] > W - 2 || boxes.some(o => o[0] < b[2] && o[2] > b[0] && o[1] < b[3] && o[3] > b[1])) continue;
@@ -2756,7 +2763,7 @@ function carAlerts(s, speed) {
     if ('csm'.includes(h.kind) && h.said && !h.near && gap > 15 && gap < (quick ? 350 : 160)) { h.near = true; beep(2); if (gap < h.first - 120) say1.push('測速照相就在前方' + (h.limit ? '，速限' + h.limit + '公里' : '')); }
     if (!h.said) { h.said = true; h.first = gap; if (voiceMode === 2 || 'csmrt'.includes(h.kind) && h.kind !== 'curve') say1.push((gap > 60 ? '前方' + fmtDist(gap) : '前方') + { c: '有測速照相', s: '進入區間測速', m: '是移動測速常見路段', r: '有闖紅燈照相', t: '有科技執法', x: '有鐵路平交道，請減速停看聽', curve: '急轉彎，請減速', tunnel: '進入隧道，請開頭燈' }[h.kind] + (h.limit ? '，速限' + h.limit + '公里' : '')); }
   }
-  const sig = ahead.find(h => h.kind === 'sig' && h.at - s.at > 5 && h.at - s.at < KIND.sig[1]);
+  const sig = lampAt?.h || ahead.find(h => h.kind === 'sig' && h.at - s.at > 5 && h.at - s.at < KIND.sig[1]);
   // 區間測速
   const gate = (r.hazards || []).find(h => h.kind === 's' && h.end && !h.done && s.at >= h.at && s.at < h.end - 20);
   if (gate && n.zone?.h !== gate) n.zone = { h: gate, at: s.at, t: n.clock, lost: s.at - gate.at > 150 };
@@ -2770,7 +2777,8 @@ function carAlerts(s, speed) {
   $('speed').classList.toggle('over', over); show('edge', over && (!!cam || !!n.zone || kmh > lim + 10));
   if (over && n.clock - (n.warned ?? -99) > 20) { n.warned = n.clock; beep(cam ? 3 : 2); say1.push('您已超速，目前速限' + lim + '公里'); }
   // 提示卡：最近的執法點優先，紅綠燈最後
-  const cards = [cams[0], others[0], ...(!sig || cams[0] && others[0] || [cams[0], others[0]].some(h => h && Math.abs(h.at - sig.at) < 60) ? [] : [sig])].filter(Boolean).sort((a, b) => a.at - b.at).slice(0, 2).map(h => {
+  const cards = [cams[0], ...(lampAt && cams[0] ? [] : [others[0]]), ...(!sig || !lampAt && ( cams[0] && others[0] || [cams[0], others[0]].some(h => h && Math.abs(h.at - sig.at) < 60)) ? [] : [sig])].filter(Boolean).sort((a, b) => a.at - b.at).slice(0, 2).map(h => {
+    if (h === sig) return sigCard(h, h.at - s.at);
     const shot = 'csm'.includes(h.kind), near = shot ? Math.max(0, Math.min(1, 1 - (h.at - s.at) / (h.first || 500))) : 0, c = el('div', 'pill' + (shot ? ' shot' : '') + (near > .6 ? ' close' : '') + (over && h === cam ? ' hot' : '')), i = el('img'), t = el('div'); i.src = urlOf(h.kind); i.alt = '';
     if (shot) { c.style.setProperty('--g', near.toFixed(2)); const b = el('i', 'gauge'); c.append(b); }
     t.append(el('b', '', shot && h.at - s.at < 8 ? '現在' : fmtDist(h.at - s.at)), el('small', '', KIND[h.kind][0])); c.append(i, t); if (h.limit) c.append(el('span', 'lim', String(h.limit))); return c;
@@ -2791,7 +2799,7 @@ function carAlerts(s, speed) {
   }
   autoLook();
   const turn = r.steps.find((x, i) => i > 0 && x.at > s.at - 5 && turning(x.maneuver)); $('alerts').classList.toggle('right', !!turn && turn.at - s.at < 700 && sideOf(turn.maneuver) < 0);   // 要左轉時改放右邊
-  $('alerts').classList.toggle('flat', !!turn && turn.at - s.at < 350); $('alerts').replaceChildren(...cards.slice(0, 2)); show('alerts', cards.length > 0);
+  $('alerts').classList.toggle('flat', !!turn && turn.at - s.at < 350); putCards(lampAt && zone && cards.length > 2 ? [cards[0], sigEl] : cards.slice(0, 2));
   return say1.join('。');
 }
 /* 紅綠燈倒數（自學）：同行乘客在燈號變換時按一下 */
@@ -2848,27 +2856,48 @@ function lampGuess(a, now) {   // 剛分享的剩餘秒數 > 剛看完一輪 > �
   const o = lampOfficial(a, past, now); if (o && !o.wait) return o; const fit0 = lampFit(past, now); if (fit0) return fit0;
   if (a.demo && o && !past.length) { const P = planAt(a.j.j, now), x = P?.ph.find(x => x.g >= 7 && x.y > 0); if (x) return { C: P.C, m: (P.off + x.a) % P.C, len: x.g, t0: null, n: 0, gov: true, show: true }; } return o;
 }
+let sigEl = null;
+function sigCard(h, gap) {   // 同一張卡一直沿用，按到一半才不會被換掉
+  if (!sigEl) {
+    sigEl = el('div', 'pill sig'); const i = el('img'), rec = el('button', 'rec'); i.src = urlOf('sig'); i.alt = ''; rec.onclick = lampOpen; sigEl.append(i, el('span', 'lit'), el('b'), el('small'), rec);
+  }
+  sigEl.h = h; sigEl.gap = gap; sigFill(); return sigEl;
+}
+function putCards(list) {
+  const box = $('alerts'), keep = list.includes(sigEl) && sigEl.parentNode === box && sigEl;
+  if (!keep) box.replaceChildren(...list); else { for (const c of [...box.children]) if (c !== keep) c.remove(); const k = list.indexOf(keep); keep.before(...list.slice(0, k)); keep.after(...list.slice(k + 1)); } show('alerts', list.length > 0);
+}
+function sigFill() {
+  const a = lampAt?.h === sigEl.h ? lampAt : null, [i, lit, b, sm, rec] = sigEl.children, on = a && agreed('lamp') === '1', put = (n, t) => { if (n.textContent !== t) n.textContent = t; };
+  const now = netNow(), f = on && lampGuess(a, now), st = f && (f.live || !f.wait && lampState(f, now)), left = st && Math.ceil(st.left), far = sigEl.gap < 8 ? '停止線' : fmtDist(sigEl.gap);
+  sigEl.classList.toggle('near', !!a); i.hidden = !!st; lit.hidden = !st; rec.hidden = !a; put(rec, on ? '記錄' : '倒數');
+  if (!st) { put(b, far); put(sm, '紅綠燈'); return; }
+  const soon = left <= 5; lit.className = 'lit' + (soon ? ' t' : st.green ? ' g' : st.green === false ? ' r' : '') + (!soon && left > 99 ? ' l' : ''); put(lit, soon ? '看號誌' : String(left));
+  put(b, soon ? '快變燈' : st.green ? '綠燈剩' : st.green === false ? '紅燈剩' : '變綠前'); put(sm, far + '\n' + (f.show ? '模擬示範' : f.other ? '他人回報' : '僅供參考'));
+}
+function lampOpen() {
+  const a = lampAt; if (!a) return; const go = () => { if (lampAt !== a) return toast('已離開這個路口'); a.open = true; a.shut = 0; lampDraw(true); };
+  if (agreed('lamp') !== '1') return notice('lamp', go, () => { agree('lamp', '0'); lampDrop(); toast('不使用倒數。之後可以在「更多」開啟', 3000); });
+  a.open ? lampShut() : go();
+}
+function lampShut() { if (lampAt) lampAt.open = false; show('lamp', false); document.body.classList.remove('lamping'); }
+function lampDrop() { lampShut(); lampAt = null; if (sigEl?.isConnected) { if (!nav || !driving() || agreed('lamp') === '0') sigEl.remove(); else sigFill(); if (!$('alerts').children.length) show('alerts', false); } }
 function lampCard(s, speed) {
   const n = nav, r = n.r, h = (r.hazards || []).find(h => h.kind === 'sig' && h.at > s.at - 6 && h.at < s.at + 120), still = n.sim ? n.paused || h && h.at - s.at < 70 : speed < 1.2, on = h && (still || lampAt?.h === h && speed < 4);
   if (inTaipei(pointAt(r.line, r.cum, s.at))) openData('lamps.json'); crossCard(s);
-  if (agreed('lamp') === '0') { if (lampAt) { lampAt = null; show('lamp', false); } return; }
-  if (!on) { if (lampAt) { lampAt = null; show('lamp', false); } return; } if (lampAt?.h === h) return;
-  lampAt = { h, key: lampKey(h, headAt(r, Math.max(0, h.at - 20))), demo: n.sim }; lampDraw(true);
+  if (agreed('lamp') === '0' || !on) { if (lampAt) lampDrop(); return; }
+  if (lampAt?.h !== h) { lampShut(); lampAt = { h, key: lampKey(h, headAt(r, Math.max(0, h.at - 20))), demo: n.sim }; }
+  if (!driving()) putCards([sigCard(h, h.at - s.at)]);
 }
 function lampDraw(full) {
-  const a = lampAt; if (!a) return; if (!nav) { lampAt = null; return show('lamp', false); }
-  if (agreed('lamp') !== '1') {
-    if (agreed('lamp') === '0') return show('lamp', false); if (!full) return; const w = el('div', 'taps'), x = el('button', 'x', '不使用'), y = el('button', 's', '先看說明'), off = () => { agree('lamp', '0'); lampAt = null; show('lamp', false); toast('不使用倒數。之後可以在「更多」開啟', 3000); };
-    x.onclick = off; y.onclick = () => notice('lamp', () => lampDraw(true), off); w.append(x, y); $('lamp').className = ''; $('lamp').replaceChildren(el('b', '', '紅綠燈倒數'), el('p', '', '會用到位置和車速，有疑慮請不要開啟。'), w); return show('lamp', true);
-  }
-  const now = netNow(), log = lampAll(a), f = lampGuess(a, now), box = $('lamp'), st = f && (f.live || !f.wait && lampState(f, now)), left = st && Math.ceil(st.left);
-  const head = !st ? '紅綠燈倒數' : st.green ? (left > 5 ? '綠燈約剩 ' + left + ' 秒' : '快變燈了') : left > 5 ? (st.green === false ? '紅燈約剩 ' : '約 ') + left + ' 秒' + (st.green === null ? '後變綠' : '') : '請看現場號誌';
-  const from = log.some(x => !x.mine && !a.demo) ? '大家的回報' : '紀錄', sub = f?.live ? (f.other ? '其他人剛分享' : '你剛分享') + '的秒數，以現場號誌為準' : f?.show ? '模擬示範，不代表這個方向真正的燈號。實際第一次要在變燈時按一下' : f?.gov ? '依台北市公開時制推算，以現場號誌為準' : f?.wait ? '台北市公開時制：週期 ' + f.C + ' 秒。變燈時按一下就能倒數' : f ? (f.t0 ? '依剛才的' + from : '依 ' + f.n + ' 次' + from) + '推算，以現場號誌為準' : log.length ? '已有 ' + log.length + ' 筆' + from + '。看完一輪（綠、紅、再綠）就能倒數' : '還沒有這個路口的資料。請乘客在變燈時按一下';
-  box.className = st ? st.green ? 'g' : st.green === false ? 'r' : '' : '';
+  const a = lampAt; if (!a) return; if (!nav) return lampDrop(); if (sigEl?.isConnected) sigFill();
+  if (!a.open) return; if (a.shut && Date.now() > a.shut) return lampShut();
+  const log = lampAll(a), f = lampGuess(a, netNow()), box = $('lamp');
+  const from = log.some(x => !x.mine && !a.demo) ? '大家的回報' : '紀錄', sub = a.shut ? '已記下，面板會自動收起' : f?.live ? (f.other ? '其他人剛分享' : '你剛分享') + '的秒數，以現場號誌為準' : f?.show ? '模擬示範，不代表這個方向真正的燈號。實際第一次要在變燈時按一下' : f?.gov ? '依台北市公開時制推算，以現場號誌為準' : f?.wait ? '台北市公開時制：週期 ' + f.C + ' 秒。變燈時按一下就能倒數' : f ? (f.t0 ? '依剛才的' + from : '依 ' + f.n + ' 次' + from) + '推算，以現場號誌為準' : log.length ? '已有 ' + log.length + ' 筆' + from + '。看完一輪（綠、紅、再綠）就能倒數' : '還沒有這個路口的資料。請乘客在變燈時按一下';
   if (full || !box.firstChild) {
-    const tap = (k, t) => { const b = el('button', k, t); b.onclick = () => k === 's' ? lampSecs() : lampTap(k); return b; }, row = el('div', 'taps'), row2 = el('div', 'taps'); row.append(tap('g', '剛變綠'), tap('r', '剛變紅')); row2.append(tap('s', '現在剩幾秒'), tap('x', '按錯了')); box.replaceChildren(el('b', ''), el('small', ''), row, row2); show('lamp', true); show('still', false);
+    const tap = (k, t) => { const b = el('button', k, t); b.onclick = () => k === 's' ? lampSecs() : lampTap(k); return b; }, hd = el('div', 'hd'), tx = el('div'), no = el('button', 'shut', '收起'), row = el('div', 'taps'); no.onclick = lampShut; tx.append(el('b', '', '記錄這個紅綠燈'), el('small', '')); hd.append(tx, no); row.append(tap('g', '剛變綠'), tap('r', '剛變紅'), tap('s', '剩幾秒'), tap('x', '按錯了')); box.replaceChildren(hd, row); show('lamp', true); document.body.classList.add('lamping');
   }
-  if (box.children[0].textContent !== head) box.children[0].textContent = head; if (box.children[1].textContent !== sub) box.children[1].textContent = sub;
+  const t = box.querySelector('small'); if (t.textContent !== sub) t.textContent = sub;
 }
 function lampTap(k, t = netNow(), src) {
   const a = lampAt; if (!a) return; const log = a.demo ? a.log ||= [] : lampLog[a.key] ||= [];
@@ -2878,7 +2907,7 @@ function lampTap(k, t = netNow(), src) {
     if (f) { const s = lampState(f, t), C = f.C, late = s.green ? f.len - s.left : C - s.left, miss = Math.min(late, C - late); if (miss > 5) { log.splice(0, log.length); toast('和之前的時間差 ' + Math.round(miss) + ' 秒，時制可能改了，重新記錄', 3500); } }
     const q = { t, k, mine: true, at: netNow() }; log.push(q); while (log.length > 40) log.shift(); if (!a.demo) shareLamp(a.key, q, src);
   }
-  if (!a.demo) { const ks = Object.keys(lampLog); if (ks.length > 400) delete lampLog[ks[0]]; store('nav-lamps', lampLog); } lampDraw(true);
+  if (!a.demo) { const ks = Object.keys(lampLog); if (ks.length > 400) delete lampLog[ks[0]]; store('nav-lamps', lampLog); } a.shut = a.open && Date.now() + 5000; lampDraw(true);
 }
 function lampSecs() {   // 現場有倒數數字時，等數字走到其中一個再按，時間才準
   if (!lampAt) return; const a = lampAt; let k = 'g'; const two = el('div', 'two'), red = el('button', 'r', '現在是紅燈'), green = el('button', 'g', '現在是綠燈'), pad = el('div', 'pad'), inp = el('input'), go = el('button', 'primary', '送出');
@@ -3220,7 +3249,7 @@ function livePanel() {
     liveOn ? row('關閉即時路況', agreed('live') === '1' ? '這次先關掉，下次打開會再自動載入' : '', () => { setLive(false); back(); }) : '', row('路況金鑰', cred || ttKey ? '已儲存 ' + [cred && 'TDX', ttKey && 'TomTom'].filter(Boolean).join('、') : '', () => keyForm()), row('返回', '路況會繼續開著', back)); $('list').scrollTop = 0; livePaint();
 }
 /* ===== 版本：有新版時提示，導航中不出現，也不會自己重新整理 ===== */
-const VER = 40, BETA = /beta\.html$/.test(location.pathname); let newVer = 0, verAt = 0, verNo = 0;
+const VER = 41, BETA = /beta\.html$/.test(location.pathname); let newVer = 0, verAt = 0, verNo = 0;
 async function checkVer() {
   if (location.protocol === 'file:' || document.hidden) return;
   if (Date.now() - verAt > 3e5) { verAt = Date.now(); try { const d = await getJSON('version.json?t=' + Date.now(), {}, 8000), v = d[BETA ? 'beta' : 'live']; newVer = v > VER ? v : 0; } catch (e) { console.warn('version', e.message); } }
@@ -3445,7 +3474,7 @@ async function reroute(p, asked) {
 function finish() {
   if (!nav) return; if (trk) trackEnd(false);
   clearTimeout(nav.back); const n = nav; nav = null; document.body.classList.remove('nav', 'choosing'); world = job = null; laneView.J = laneView.off = 0; document.body.classList.remove('zoomed'); still?.pause(); demoClear(); if (n.sim) { routes = n.plan.routes; pick = n.plan.pick; } else { const left = n.vias.map(p => stopsNow().find(v => meters(v.p, p) < 1) || { p, name: '經過點' }); setVias(left); routes = [n.r]; pick = 0; } wake?.release?.().catch(() => {}); wake = null;
-  for (const id of [...HUD, 'destlook', 'lamp', 'still', 'train', 'road', 'recenter', 'alerts', 'edge', 'lane', 'sheet', 'simbar']) show(id, false);
+  lampDrop(); for (const id of [...HUD, 'destlook', 'lamp', 'still', 'train', 'road', 'recenter', 'alerts', 'edge', 'lane', 'sheet', 'simbar']) show(id, false);
   show('panel', true); show('locate', true); autoLook(); roadDetail(false); if (ready) map.getSource('turn').setData(EMPTY);
   if (from) fromMark.addTo(map);
   map.setPadding({ top: 0, bottom: 0, left: 0, right: 0 });
@@ -3467,7 +3496,7 @@ const sheetOn = on => { show('sheet', on); $('more').setAttribute('aria-expanded
 function openSheet() {
   const btn = (t, fn, on) => { const b = el('button', '', t); if (on !== undefined) b.setAttribute('aria-pressed', on); b.onclick = fn; return b; }, grid = (...k) => { const d = el('div', 'grid'); d.append(...k); return d; };
   $('sheet').replaceChildren(el('h3', '', '語音音量'), volBox(), el('h3', '', '沿途停靠'), grid(...Object.entries(STOPS).filter(([k]) => mode === 'moto' ? k !== 'p' : k !== 'm').map(([k, t]) => btn(t, () => sheetStops(k)))),
-    el('h3', '', '顯示與行程' + (awakeOk ? '　螢幕保持開啟中' : '')), grid(btn('配色：' + LOOKS[look], nextLook), btn('喜愛目的地', () => { toggleSpot(nav.dest); openSheet(); }, hasSpot(nav.dest)), btn('終點停車', () => sheetStops(mode === 'moto' ? 'm' : 'p', true)), btn('終點外觀', () => openLook(nav.dest, null)), btn('分享行程', shareTrip), btn('紅綠燈倒數：' + (agreed('lamp') === '1' ? '開' : '關'), () => { const off = () => { lampAt = null; show('lamp', false); openSheet(); }; if (agreed('lamp') === '1') { agree('lamp', '0'); off(); } else notice('lamp', openSheet, off); }, agreed('lamp') === '1'), ...(shareUrl ? [btn('通報', reportMenu)] : []), btn('Google', () => window.open(googleTrip(me && !nav.sim ? me.p : pointAt(nav.r.line, nav.r.cum, nav.at), nav.dest.p), '_blank', 'noopener')), ...(nav.vias.length ? [btn('取消經過', () => { nav.vias = []; sheetOn(false); $('refresh').onclick(); })] : [])));
+    el('h3', '', '顯示與行程' + (awakeOk ? '　螢幕保持開啟中' : '')), grid(btn('配色：' + LOOKS[look], nextLook), btn('喜愛目的地', () => { toggleSpot(nav.dest); openSheet(); }, hasSpot(nav.dest)), btn('終點停車', () => sheetStops(mode === 'moto' ? 'm' : 'p', true)), btn('終點外觀', () => openLook(nav.dest, null)), btn('分享行程', shareTrip), btn('紅綠燈倒數：' + (agreed('lamp') === '1' ? '開' : '關'), () => { const off = () => { lampDrop(); openSheet(); }; if (agreed('lamp') === '1') { agree('lamp', '0'); off(); } else notice('lamp', openSheet, off); }, agreed('lamp') === '1'), ...(shareUrl ? [btn('通報', reportMenu)] : []), btn('Google', () => window.open(googleTrip(me && !nav.sim ? me.p : pointAt(nav.r.line, nav.r.cum, nav.at), nav.dest.p), '_blank', 'noopener')), ...(nav.vias.length ? [btn('取消經過', () => { nav.vias = []; sheetOn(false); $('refresh').onclick(); })] : [])));
   sheetOn(true);
 }
 async function sheetStops(kind, end) {
