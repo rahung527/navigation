@@ -268,6 +268,20 @@ button{border:0;background:none;cursor:pointer;min-height:44px;touch-action:mani
 .pill.shot.hot .lim{box-shadow:0 0 0 2px #fff}
 #alerts.flat .pill.shot{width:auto;flex-direction:row;gap:9px;padding:4px 9px;position:relative}#alerts.flat .pill.shot img{width:38px;height:38px}#alerts.flat .pill.shot b{font-size:22px}#alerts.flat .pill.shot .lim{width:44px;height:44px;font-size:18px;margin:0}#alerts.flat .gauge{display:none}
 #alerts.flat .pill.later{display:none}
+#forkpic{position:fixed;z-index:3;right:12px;top:calc(var(--signB,110px) + 12px);width:calc(120px + 60px*var(--g,0));background:#e9e3d5;border:3px solid #111;border-radius:12px;box-shadow:0 4px 16px #0006;overflow:hidden;transition:width .5s;pointer-events:none}#forkpic svg{display:block;width:100%}#forkpic.left{right:auto;left:12px}.choosing #forkpic{display:none!important}
+.dark #forkpic{background:#3c4844;border-color:#ffd400}
+@media(orientation:landscape) and (max-height:560px){#forkpic,#forkpic.left{left:12px;right:auto;width:calc(120px + 50px*var(--g,0))}}
+#toward.up{color:#111;background:#ffd400;border-radius:6px;padding:1px 8px;font-weight:800;justify-self:start;width:fit-content}
+#size{position:fixed;z-index:4;right:12px;bottom:calc(var(--barH,90px) + 236px);display:grid;background:var(--bg);border-radius:27px;box-shadow:0 2px 10px #0004;overflow:hidden}#size button{width:54px;height:46px;color:var(--ink);font-size:26px;font-weight:700;line-height:1;padding:0}#size button+button{border-top:1px solid var(--line)}#size button:disabled{opacity:.35}body:not(.nav) #size,.choosing #size{display:none}
+@media(orientation:landscape) and (max-height:560px){#size{right:76px;bottom:38px}}
+/* 面板縮到最底，按一下彈回來 */
+#fold,#mini{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;flex:none;background:none;color:var(--ink);font-weight:700}
+#fold{min-height:34px;padding:0 14px;font-size:15px}#fold svg,#mini svg{flex:none;width:22px;height:22px;transition:transform .2s}#fold span,#mini span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#panel:not(.folded) #fold svg,#bar:not(.folded) #mini svg{transform:rotate(180deg)}
+#panel.folded>*:not(#fold){display:none!important}#panel.folded #fold{min-height:54px;font-size:17px;padding-bottom:env(safe-area-inset-bottom)}#panel:not(.folded) .fields{padding-top:2px}
+#mini{min-height:22px;font-size:17px;font-variant-numeric:tabular-nums}#bar:not(.folded) #mini span{display:none}
+#bar.folded:not(:has(#recenter:not([hidden]),#sheet:not([hidden]))) .row1,#bar.folded:not(:has(#recenter:not([hidden]),#sheet:not([hidden]))) #simbar{display:none}
+#bar.folded:not(:has(#recenter:not([hidden]),#sheet:not([hidden]))){padding:0 10px env(safe-area-inset-bottom)}#bar.folded #mini{min-height:44px}#bar:has(#recenter:not([hidden]),#sheet:not([hidden])) #mini{display:none}
+@media(max-width:700px){body:not(.nav):has(#panel.folded) .maplibregl-ctrl-bottom-right{top:auto;bottom:66px}}
 </style>
 </head>
 <body>
@@ -275,6 +289,7 @@ button{border:0;background:none;cursor:pointer;min-height:44px;touch-action:mani
 <button id="locate">我的位置</button>
 
 <section id="panel" aria-label="路線規劃">
+  <button id="fold" aria-expanded="true" aria-label="收起面板"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 15 7-7 7 7"/></svg><span></span></button>
   <div class="fields">
     <div class="stack">
       <div class="say"><input id="from" placeholder="起點：點 ◎ 用我的位置" aria-label="起點" autocomplete="off"><button id="here" aria-label="用我的位置當起點"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button><button data-say="from" aria-label="用說的輸入起點"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div>
@@ -320,6 +335,7 @@ button{border:0;background:none;cursor:pointer;min-height:44px;touch-action:mani
   <div id="lanes" hidden aria-label="車道指引"></div>
 </section>
 <div id="alerts" hidden></div>
+<div id="forkpic" role="img" hidden></div>
 <div id="edge" hidden></div>
 <div id="lamp" hidden aria-label="紅綠燈倒數"></div>
 <div id="still" hidden aria-label="確認路況"></div>
@@ -328,12 +344,14 @@ button{border:0;background:none;cursor:pointer;min-height:44px;touch-action:mani
 <div id="beam" hidden aria-hidden="true"></div>
 <button id="destlook" hidden>看終點外觀</button>
 <div id="road" hidden><span class="lim" hidden></span><span></span></div>
+<div id="size" aria-label="顯示大小"><button id="bigger" aria-label="放大">＋</button><button id="smaller" aria-label="縮小">－</button></div>
 <div id="tools" hidden>
   <button id="refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 11a8 8 0 0 0-14.500-4M4 13a8 8 0 0 0 14.500 4M5 3v4.500h4.500M19 21v-4.500h-4.500"/></svg>刷新</button>
   <button id="north" aria-pressed="true"><b>立體</b></button>
   <button id="voice"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l6 5V4L7 9Z"/><path d="M16 8a6 6 0 0 1 0 8M18.500 5a10 10 0 0 1 0 14" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>詳細</span></button>
 </div>
 <section id="bar" hidden>
+  <button id="mini" aria-expanded="false" aria-label="展開導航選單"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 15 7-7 7 7"/></svg><span></span></button>
   <div class="row1">
     <button id="end"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M5 5 19 19M19 5 5 19"/></svg>退出</button>
     <div class="sum"><div id="left"></div><div id="eta"></div></div>
@@ -438,9 +456,9 @@ function say(step) {
   switch (m.type) {
     case 'depart': return road ? '沿' + road + '出發' : '出發';
     case 'arrive': return (step.stop ? '抵達經過點' : '抵達目的地') + (mod.includes('left') ? '，在左側' : mod.includes('right') ? '，在右側' : '');
-    case 'on ramp': return side + '上匝道' + into;
-    case 'off ramp': return side + '下匝道' + (step.exits ? '，出口 ' + step.exits : '') + into;
-    case 'fork': return '岔路' + side + into;
+    case 'on ramp': return side + (step.up ? '上高架' : '上匝道') + into;
+    case 'off ramp': return side + (step.down ? '下高架' : '下匝道') + (step.exits ? '，出口 ' + step.exits : '') + into;
+    case 'fork': return '岔路' + side + (step.down ? '下高架' : step.up ? '上高架' : step.otherUp ? '走平面' : '') + into;
     case 'merge': return '匯入車道' + into;
     case 'end of road': return '在路底' + (TURN[mod] || '') + into;
     case 'roundabout': case 'rotary': return '進入圓環' + (m.exit ? '，從第 ' + m.exit + ' 個出口離開' : '') + into;
@@ -1449,7 +1467,7 @@ function otherArms(w, st) {
   const k = 'arm' + Math.round(st.at); if (w[k]) return w[k]; const out = [], mine = [6, 20, 40, 60, 80, 100].map(t => poseAt(w, st.at + t)), used = new Set();
   for (const t of [30, 50, 70, 90]) { const c = poseAt(w, st.at + t); for (const s of w.around(c.p, 1)) {
     if (used.has(s.d) || s.d.rank < 1 || s.d.c === 'service' || turnGap(s.h, c.h) > 65 && s.d.one || turnGap(s.h, c.h) > 65 && turnGap(s.h, c.h) < 115) continue; const f = footOf(s.a, s.b, c.p); if (f.off < 5 || f.off > 34) continue;
-    if (Math.abs(zOn(s.d, s.d.cum[s.i - 1] + s.L * f.t) - c.z) > 4) continue;
+    if (Math.abs(zOn(s.d, s.d.cum[s.i - 1] + s.L * f.t) - c.z) > (st.up || st.down ? 13 : 4)) continue;
     const fork = poseAt(w, st.at).p; let near = 1e9, at = 0; for (let i = 1; i < s.d.l.length; i++) { const q = footOf(s.d.l[i - 1], s.d.l[i], fork); if (q.off < near) { near = q.off; at = s.d.cum[i - 1] + (s.d.cum[i] - s.d.cum[i - 1]) * q.t; } } if (near > s.d.w / 2 + 4) continue; used.add(s.d);
     const pos = s.d.cum[s.i - 1] + s.L * f.t, dir = pos >= at ? 1 : -1, pt = x => { const d = s.d; let i = 1; while (i < d.l.length - 1 && d.cum[i] < x) i++; return { p: mix(d.l[i - 1], d.l[i], Math.max(0, Math.min(1, (x - d.cum[i - 1]) / ((d.cum[i] - d.cum[i - 1]) || 1)))), h: dirOf(d.l[i - 1], d.l[i]), z: zOn(d, x) }; };
     for (let t = 14; t < 110; t += 6) { const x = at + dir * t; if (x < 0 || x > s.d.cum.at(-1)) break; const q = pt(x); if (mine.some(m => hyp(m.p, q.p) < 3) || w.S.some(m => hyp(m.p, q.p) < s.d.w / 2 + 1.5)) continue; out.push({ ...q, w: s.d.w, t }); }
@@ -1482,7 +1500,7 @@ async function loadHazards(r) {
   try {
     const pts = []; for (let a = 0; a < r.total; a += 700) pts.push(pointAt(r.line, r.cum, a)); pts.push(r.line.at(-1));
     const data = await packsFor('road', cellsAlong(pts, .0035));
-    highRuns(r, data); r.osm = []; r.zebra = []; const ways = new Map(), put = (k, w) => { ways.has(k) ? ways.get(k).push(w) : ways.set(k, [w]); }, cell = p => Math.floor(p[0] * 500) + ',' + Math.floor(p[1] * 500);
+    highRuns(r, data); markUp(r); r.osm = []; r.zebra = []; const ways = new Map(), put = (k, w) => { ways.has(k) ? ways.get(k).push(w) : ways.set(k, [w]); }, cell = p => Math.floor(p[0] * 500) + ',' + Math.floor(p[1] * 500);
     for (const [k, d] of data) {
       for (let i = 0; i < (d.s?.length || 0); i += 2) { const p = unpack(k, d.s[i], d.s[i + 1]), s = onRoute(r, p, 24); if (s) r.osm.push({ kind: 'sig', osm: true, at: s.at, p, limit: 0 }); }
       for (let i = 0; i < (d.z?.length || 0); i += 3) {
@@ -1596,7 +1614,7 @@ function* liftRoads(w, tick) {
     d.far = d.l.map(() => 1e9);
     for (const i of [0, d.l.length - 1]) {
       if (tick(6)) yield; const p = d.l[i]; let joined = false, ground = false;
-      for (const s of w.around(p, 1)) { if (s.d === d || s.d.c === 'service') continue; const f = footOf(s.a, s.b, p); if (s.d.top) { if (f.off < 2.5) { joined = true; links.push([d, i, s.d, s.i - (f.t < .5 ? 1 : 0), f.off]); } } else if (f.off < 1.2) ground = true; }
+      for (const s of w.around(p, 1)) { if (s.d === d || s.d.c === 'service') continue; const f = footOf(s.a, s.b, p); if (f.off < 2.5 && (d.foot && !i && !s.d.climb || s.d.foot && !d.climb && s.i === 1 && f.t < .5)) { ground = true; continue; } if (s.d.top) { if (f.off < 2.5) { joined = true; links.push([d, i, s.d, s.i - (f.t < .5 ? 1 : 0), f.off]); } } else if (f.off < 1.2) ground = true; }
       if (ground && !joined) d.far[i] = 0;
     }
   }
@@ -1611,6 +1629,39 @@ function* liftRoads(w, tick) {
   }
   // 護欄：和別條高架接在一起的那一側不畫
   for (const d of T) { d.rail = []; for (let i = 1; i < d.pl.length; i++) { if (tick(20)) yield; const a = d.pl[i - 1], b = d.pl[i], m = mix(a, b, .5), h = dirOf(a, b) * RAD, z = (d.pz[i - 1] + d.pz[i]) / 2; d.rail.push([-1, 1].map(k => { const e = [m[0] + Math.cos(h) * k * (d.w / 2 + .3), m[1] - Math.sin(h) * k * (d.w / 2 + .3)]; return z > .8 && ![...w.around(e, 1)].some(s => { if (s.d === d || !s.d.top) return false; const f = footOf(s.a, s.b, e); return f.off < s.d.w / 2 + .4 && Math.abs(zOn(s.d, s.d.cum[s.i - 1] + s.L * f.t) - z) < 2.5; }); })); } }
+}
+/* ===== 岔路要上高架還是走平面 ===== */
+function markUp(r) {   // 每個岔路走的那一邊是不是往高架
+  for (const s of r.steps) {
+    if (!/fork|ramp|merge/.test(s.maneuver.type)) continue; const long = q => q.br && q.b - q.a > 200, was = r.high.some(q => long(q) && q.a < s.at - 40 && q.b > s.at - 40);
+    const will = /高架/.test(s.name) || r.high.some(q => long(q) && q.a < s.at + 450 && q.b > s.at + 200), fast = highAt(r, s.at - 12); s.up = !was && will; s.down = was && !will && /ramp|fork/.test(s.maneuver.type); s.fast = !/merge/.test(s.maneuver.type) && !!(fast || highAt(r, s.at + 60));
+  }
+}
+function liftFork(w, r) {   // 高架匝道從岔路口就開始爬升：把岔路到橋梁之間那一段也當成高架
+  for (const st of r.steps) {
+    if (!st.up || st.at < w.at - 300 || st.at > w.at + 700) continue; const L = [], end = Math.min(r.total, st.at + 460); for (let a = st.at; a <= end; a += 8) L.push(w.loc(pointAt(r.line, r.cum, a)));
+    const on = p => { let b = 99, k = 0; for (let i = 1; i < L.length; i++) { const f = footOf(L[i - 1], L[i], p); if (f.off < b) { b = f.off; k = i - 1 + f.t; } } return b < 2.5 ? k * 8 : -1; };
+    const out = []; for (const d of w.roads) {
+      if (d.top || !d.one || d.c === 'service' || !d.l.some(p => on(p) >= 0)) { out.push(d); continue; }
+      const l = d.l.flatMap((p, i) => { if (!i) return [p]; const a = d.l[i - 1], m = Math.ceil(hyp(a, p) / 10); return [...Array(m)].map((_, j) => mix(a, p, (j + 1) / m)); }), run = [], f = l.map(on); let cur = null;
+      f.forEach((v, i) => { const up = v >= 0; if (!cur || cur.up !== up) run.push(cur = { up, a: i, b: i }); else cur.b = i; }); let from = 0; const ok = q => q.up && f[q.b] - f[q.a] > 40 && (f[q.b] > 140 || q.b === l.length - 1); const give = (a, b, top) => { if (b > a) out.push({ ...d, l: l.slice(a, b + 1), ...(top ? { top: true, lay: 1, climb: true } : {}) }); };
+      if (!run.some(ok)) { out.push(d); continue; }
+      for (const q of run) if (ok(q)) { give(from, q.a, false); give(q.a, q.b, true); if (f[q.a] < 14) out.at(-1).foot = true; from = q.b; } give(from, l.length - 1, false);
+    }
+    w.roads = out;
+  }
+}
+/* 岔路預告圖：還遠的時候先看清楚要走哪一邊，越近越大，到路口前收起來 */
+function forkPic(side, up, other, down) {
+  const A = [[106, 104], [128, 76], [170, 46]], B = [[92, 104], [70, 66], [44, 24]], W = [25, 15, 8], band = (c, dy = 0, k = 1) => 'M' + [...c.map((p, i) => [p[0] - W[i] * k, p[1] + dy]), ...c.map((p, i) => [p[0] + W[i] * k, p[1] + dy]).reverse()].map(p => p.map(v => v.toFixed(1)).join(' ')).join('L') + 'Z';
+  const leg = (c, hi, mine) => { const t = c.map((p, i) => hi ? [p[0], p[1] - i * 13] : p); let s = ''; if (hi) { s += `<path d="${band(c, 6)}" fill="#0004"/>`; for (const [x, y, z, w] of [[(c[0][0] + c[1][0]) / 2, (c[0][1] + c[1][1]) / 2 + 9, 6, 7], [c[1][0], c[1][1] + 11, 16, 7], [(c[1][0] + c[2][0]) / 2, (c[1][1] + c[2][1]) / 2 + 9, 24, 6], [c[2][0], c[2][1] + 7, 28, 5]]) s += `<path d="M${x - w / 2} ${y}h${w}v${-z}h${-w}z" fill="#77736a"/>`; s += `<path d="${band(t, 7, 1.1)}" fill="#8f8a7e"/><path d="${band(t, 0, 1.18)}" fill="#fbf9f2"/>`; } else s += `<path d="${band(c, 0, 1.12)}" fill="#8a867c"/>`; s += `<path d="${band(t)}" fill="${mine ? '#14161a' : '#a32a22'}"/>`; if (mine) { const e = t[2], m = t[1]; s += `<path d="M104 150V106Q${m[0] - 4} ${m[1] + 2} ${e[0] - 6} ${e[1] + 5}" fill="none" stroke="#ffd400" stroke-width="13" stroke-linejoin="round"/><path d="M${e[0] + 15} ${e[1] - 10}l-29 2 17 22z" fill="#ffd400"/>`; } return s; };
+  const mine = leg(A, up, true), not = leg(B, other, false), x = v => side < 0 ? 200 - v : v, tag = (px, y, t, c, f) => `<rect x="${x(px) - t.length * 8.5 - 5}" y="${y - 13}" width="${t.length * 17 + 10}" height="22" rx="5" fill="${c}"/><text x="${x(px)}" y="${y + 4}" text-anchor="middle" font-size="16" font-weight="800" fill="${f}">${t}</text>`;
+  return `<svg viewBox="0 0 200 160" aria-hidden="true"><g${side < 0 ? ' transform="translate(200 0) scale(-1 1)"' : ''}><path d="M70 160L75 104H125L130 160Z" fill="#14161a"/>${not}<path d="M75 160L75 104H125L125 160Z" fill="#14161a"/>${mine}</g>${tag(46, 96, other ? '高架不走' : up ? '平面不走' : '不走', '#c0271b', '#fff')}${tag(154, 122, down ? '下高架' : up ? '上高架' : other ? '走平面' : '走這邊', '#ffd400', '#111')}</svg>`;
+}
+function forkCard(step, d) {
+  const box = $('forkpic'), on = laneOn() && driving() && step.fast && turning(step.maneuver) && d < 800 && d > 210; if (!on) return box.hidden || show('forkpic', false);
+  const side = sideOf(step.maneuver) || 1, other = !step.up && !!(step.otherUp || step.down), k = [step.at | 0, +!!step.up, +other, +!!step.down].join(); if (box.dataset.k !== k) { box.dataset.k = k; box.innerHTML = forkPic(side, step.up, other, step.down); box.setAttribute('aria-label', (side < 0 ? '靠左' : '靠右') + (step.down ? '下高架' : step.up ? '上高架' : other ? '走平面' : '')); }
+  box.classList.toggle('left', side < 0); box.style.setProperty('--g', Math.max(0, Math.min(1, (800 - d) / 560)).toFixed(2)); show('forkpic', true);
 }
 function paintDecks(t, over) {   // over：蓋在路線正上方的高架，畫成半透明
   const { g, w, lift, P, fill, z0 } = t, list = w.decks.filter(d => !!d.over === over); if (!list.length) return; g.globalAlpha = over ? .26 : 1;
@@ -1674,7 +1725,7 @@ function* worldParts(r, at) {
   const area = (layer, ok, out) => { let fs = []; try { fs = map.querySourceFeatures('openmaptiles', { sourceLayer: layer }); } catch {} for (const f of fs) if (ok(f.properties)) for (const g of f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : []) { const q = g[0].map(loc); if (q.some(inside) || q.length < 9) out.push(q); } };
   yield; area('water', () => true, w.water); yield; area('park', () => true, w.park); yield; area('landcover', q => /grass|wood/.test(q.class), w.park);
 
-  yield* buildingParts(w, tick); yield;
+  yield* buildingParts(w, tick); yield; if (r.high) liftFork(w, r);
   // 格子索引
   const grid = new Map(), G = 40, segs = [];
   for (const d of w.roads) { if (tick(40)) yield; d.cum = [0]; for (let i = 1; i < d.l.length; i++) { const a = d.l[i - 1], b = d.l[i], L = hyp(a, b); d.cum.push(d.cum[i - 1] + L); const s = { a, b, d, i, L, h: dirOf(a, b) }; segs.push(s); for (let x = Math.floor(Math.min(a[0], b[0]) / G); x <= Math.floor(Math.max(a[0], b[0]) / G); x++) for (let y = Math.floor(Math.min(a[1], b[1]) / G); y <= Math.floor(Math.max(a[1], b[1]) / G); y++) { const k = x + ',' + y; grid.has(k) ? grid.get(k).push(s) : grid.set(k, [s]); } } }
@@ -1844,10 +1895,15 @@ const SKIN = { day: { sky: ['#8ec9d6', '#f5ecdb'], land: '#e8e1d1', road: '#0809
 const d2 = new Map(); function arrow2D(m) { const k = m.type + m.modifier; if (!d2.has(k)) { const s = arrowPath(m); d2.set(k, { p: new Path2D(/ d="([^"]+)"/.exec(s)[1]), flip: s.includes('matrix') }); } return d2.get(k); }
 const signPic = {};
 const laneView = { far: { B: 38, H: 31, T: 19.5 }, near: { B: 28, H: 30, T: 30 }, tight: { B: 11, H: 24, T: 45 }, fork: { B: 13, H: 21, T: 38 }, k: 0, c: 0, x: 0 };
+let zoomU = 1; try { zoomU = Math.max(.7, Math.min(2.2, +localStorage.getItem('nav-size') || 1)); } catch {}
+function setSize(v, quiet) { zoomU = Math.max(.7, Math.min(2.2, v)); try { localStorage.setItem('nav-size', zoomU.toFixed(3)); } catch {} $('bigger').disabled = zoomU > 2.19; $('smaller').disabled = zoomU < .71; if (!quiet) toast('顯示大小 ' + Math.round(zoomU * 100) + '%，會記住你的設定', 1500); }
+function busyAt(w, st) {   // 同一個路口有另一條方向很接近的路，容易走錯
+  const c = poseAt(w, st.at + 30), o = poseAt(w, st.at).p, seen = new Set(); for (const s of w.around(c.p, 1)) { if (seen.has(s.d) || s.d.rank < 1 || s.d.c === 'service') continue; const f = footOf(s.a, s.b, c.p), g = Math.min(turnGap(s.h, c.h), s.d.one ? 180 : turnGap(s.h + 180, c.h)); if (g < 40 && f.off > 5 && f.off < 26 && s.d.l.some((p, i) => i && footOf(s.d.l[i - 1], p, o).off < s.d.w / 2 + 3)) return true; seen.add(s.d); } return false;
+}
 const isRamp = m => /fork|ramp/.test(m.type);
 function junction(r, at, v) {   // 正在接近或還沒完全通過的路口；near、close 是放大程度
   const S = r.steps, turns = S.turns ||= S.filter((s, i) => i > 0 && turning(s.maneuver)); let k = turns.findIndex(s => s.at > at); if (k < 0) k = turns.length;
-  const fastRoad = s => { const q = s && isRamp(s.maneuver) && highAt(r, s.at - 12); return q && (q.c < 4); };
+  const fastRoad = s => s && (isRamp(s.maneuver) && (s.fast || highAt(r, s.at - 12)?.c < 4) || s.busy === 2);
   const last = turns[k - 1], next = turns[k], hold = last && (isRamp(last.maneuver) ? 80 : 34), gone = last ? at - last.at : 1e9, gap = next ? next.at - at : 1e9, fast = Math.max(1, Math.min(1.6, v / 13)), part = (g, a, b) => Math.max(0, Math.min(1, (a - g) / (a - b)));
   if (gone < hold && gap > 45) return { st: last, gap: -gone, near: 1, close: fastRoad(last) ? .9 : isRamp(last.maneuver) ? .7 : 1, passed: true, wide: fastRoad(last) };
   if (fastRoad(next)) return { st: next, gap, near: part(gap, 520, 170), close: part(gap, 330, 18) ** 1.1 * .9, passed: false, wide: true };
@@ -1864,10 +1920,11 @@ function paintLane(now, at, free) {
   const pose = free ? { p: w.loc(free.p), h: free.h } : poseAt(w, at), k = r.steps.findIndex((s, i) => i > 0 && s.at > at - 4 && turning(s.maneuver)), st = r.steps[k], gap = st ? st.at - at : 1e9;
   nav.look = nav.look === undefined ? pose.h : nav.look + (((pose.h - nav.look + 540) % 360 + 360) % 360 - 180) * .14;
   const jn = junction(r, at, nav.v || r.distance / r.duration), glide = 1 - Math.exp(-Math.min(100, now - (laneView.t || now)) / 380); laneView.t = now; laneView.k += (jn.near - laneView.k) * (jn.near < laneView.k ? glide * .45 : glide); laneView.c += (jn.close - laneView.c) * (jn.close < laneView.c ? glide * .45 : glide); const turnTo = jn.st ? sideOf(jn.st.maneuver) * (isRamp(jn.st.maneuver) ? .5 : 1) : 0; laneView.x += (turnTo * jn.close * (jn.passed ? 0 : 1) - laneView.x) * glide;
+  { const s = jn.st; if (s && !jn.wide && !s.busy && jn.gap < 260 && w.S.at(-1).at > s.at + 60) s.busy = busyAt(w, s) ? 2 : 1; }
   const forkZoom = () => { if (!jn.wide) return 0; if (jn.passed) return Math.max(0, .75 * (1 + jn.gap / 90)); if (jn.gap > 420) return 0; const Fq = H * (W > H && H <= 560 ? 1.15 : .8), cy0 = H * .69, m = (k, u) => laneView.far[k] + (laneView.fork[k] - laneView.far[k]) * u; let lo = 0, hi = 1;
     for (let i = 0; i < 7; i++) { const u = (lo + hi) / 2, b = m('B', u), h = m('H', u), t = m('T', u) * RAD, y = cy0 - Fq * (Math.tan(Math.atan(h / b) - t) + Math.tan(t - Math.atan(h / (b + Math.max(0, jn.gap) + 26)))); y > 175 ? lo = u : hi = u; } return lo; };
   const fz = forkZoom(); laneView.w = (laneView.w || 0) + (fz - (laneView.w || 0)) * (fz < (laneView.w || 0) ? glide * .5 : glide); laneView.m = (laneView.m || 0) + ((jn.wide ? 1 : 0) - (laneView.m || 0)) * glide;
-  const q = laneView.k * (1 - laneView.m), q2 = laneView.c * (1 - laneView.m), z0k = k => { const a = laneView.far[k] + (laneView.near[k] - laneView.far[k]) * q; return a + (laneView.tight[k] - a) * q2; }, z = k => z0k(k) * (1 - laneView.m) + (laneView.far[k] + (laneView.fork[k] - laneView.far[k]) * laneView.w) * laneView.m, climb = (() => { const a = w.high && !free ? Math.min(1, Math.max(Math.abs(zRoute(w, at + 70) - zRoute(w, at)), Math.abs(zRoute(w, at + 130) - zRoute(w, at)) * .8) / 9) : 0; return laneView.up = (laneView.up || 0) + (a - (laneView.up || 0)) * glide; })(), B = z('B') + 8 * climb, HT = z('H') * (1 - .42 * climb), T = (z('T') * (1 - .38 * climb)) * RAD;
+  const q = laneView.k * (1 - laneView.m), q2 = laneView.c * (1 - laneView.m), z0k = k => { const a = laneView.far[k] + (laneView.near[k] - laneView.far[k]) * q; return a + (laneView.tight[k] - a) * q2; }, z = k => z0k(k) * (1 - laneView.m) + (laneView.far[k] + (laneView.fork[k] - laneView.far[k]) * laneView.w) * laneView.m, climb = (() => { const a = w.high && !free && !(jn.wide && (jn.passed || jn.gap < 420)) ? Math.min(1, Math.max(Math.abs(zRoute(w, at + 70) - zRoute(w, at)), Math.abs(zRoute(w, at + 130) - zRoute(w, at)) * .8) / 9) : 0; return laneView.up = (laneView.up || 0) + (a - (laneView.up || 0)) * glide; })(), zu = zoomU ** (1 - Math.max(q, q2, laneView.w * laneView.m)), B = z('B') / zu + 8 * climb, HT = z('H') / zu * (1 - .42 * climb), T = (z('T') * (1 - .38 * climb)) * RAD;
   const wide = W > H && H <= 560, F = H * (wide ? 1.15 : .8), ct = Math.cos(T), sn = Math.sin(T), hh = (nav.look + laneView.x * 14) * RAD, cs = Math.cos(hh), ss = Math.sin(hh), ox = pose.p[0], oy = pose.p[1], cx = (wide ? W * .72 : W / 2) - laneView.x * W * (wide ? .08 : .15), carY = Math.min(H * (wide ? .74 : .69), H - (wide ? 90 : ($('sheet').hidden ? $('bar').offsetHeight : 130) + 118)), cy = carY - F * (HT * ct - B * sn) / (B * ct + HT * sn), hy = cy - F * Math.tan(T), NEAR = 5, FAR = 420;
   const z0 = free ? 0 : zRoute(w, at);   // 自己在高架上時，地面往下降
   const P = (x, y, zz = 0) => { const dx = x - ox, dy = y - oy, px = dx * cs - dy * ss, py = dx * ss + dy * cs + B, up = zz - z0 - HT, zc = py * ct - up * sn; return [cx + F * px / zc, cy - F * (py * sn + up * ct) / zc, zc]; };
@@ -1955,8 +2012,11 @@ function paintLane(now, at, free) {
     else if (h.kind !== 'tunnel' && h.kind !== 'curve') { const c = poseAt(w, h.at), s = w.S.reduce((b, s) => Math.abs(s.at - h.at) < Math.abs(b.at - h.at) ? s : b), x = s.R + 1.5, pic = signPic[h.kind + h.limit] ||= sign(h.kind, h.limit); put([s.p[0] + Math.cos(s.h * RAD) * x, s.p[1] - Math.sin(s.h * RAD) * x], s2 => { const shot = 'csm'.includes(h.kind), e = Math.max(shot ? .7 : .45, Math.min(shot ? 1.7 : 1, F / s2[2] * (shot ? .13 : .08))), pw = pic.width / 2 * e, ph = pic.height / 2 * e; g.strokeStyle = '#6b7a93'; g.lineWidth = 2.5 * e; g.beginPath(); g.moveTo(s2[0], s2[1]); g.lineTo(s2[0], s2[1] - 14 * e); g.stroke(); g.drawImage(pic, s2[0] - pw / 2, s2[1] - 14 * e - ph, pw, ph); }, s.z); } }
   if (mine.length && sideFade > .3) { const o = mine.reduce((b, o) => Math.abs(o.at - jn.st.at - 27) < Math.abs(b.at - jn.st.at - 27) ? o : b); put(o.p, s => { const e = Math.max(.75, Math.min(1.25, F / s[2] * .075)), y = s[1] - 14 * e; g.globalAlpha = sideFade; g.fillStyle = '#fff'; g.beginPath(); g.arc(s[0], y, 16 * e, 0, 7); g.fill(); g.fillStyle = '#d8342b'; g.beginPath(); g.arc(s[0], y, 13.5 * e, 0, 7); g.fill(); g.fillStyle = '#fff'; g.fillRect(s[0] - 9 * e, y - 2.8 * e, 18 * e, 5.6 * e); g.font = `800 ${13 * e}px -apple-system,"PingFang TC",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 4; g.strokeStyle = '#d8342b'; g.strokeText('對向', s[0], y + 25 * e); g.fillText('對向', s[0], y + 25 * e); g.globalAlpha = 1; }); }
   const other = []; for (const p of z0 > 1 || highAt(r, at)?.c < 3 ? [] : w.sig) { if (used.some(u => hyp(u, p) < 42) || other.some(u => hyp(u, p) < 30) || w.mid.some(m => hyp(m, p) < 30)) continue; other.push(p); put(p, lamp(false)); }
-  for (const q of w.slopes || []) if (q.at > at - 3 && q.at < at + 240) { const s = w.S[q.i], x = s.R + 2.6; put([s.p[0] + Math.cos(s.h * RAD) * x, s.p[1] - Math.sin(s.h * RAD) * x], slopeTag(q.up), s.z); }
-  if (arms.length && jn.gap < 330) { const o = arms.reduce((b, o) => Math.abs(o.t - 40) < Math.abs(b.t - 40) ? o : b); put(o.p, s => { const e = Math.max(.8, Math.min(1.5, F / s[2] * .085)), y = s[1] - 16 * e; g.fillStyle = '#fff'; g.beginPath(); g.arc(s[0], y, 16 * e, 0, 7); g.fill(); g.fillStyle = '#d8342b'; g.beginPath(); g.arc(s[0], y, 13.5 * e, 0, 7); g.fill(); g.fillStyle = '#fff'; g.fillRect(s[0] - 9 * e, y - 2.8 * e, 18 * e, 5.6 * e); g.font = `800 ${14 * e}px -apple-system,"PingFang TC",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 4; g.strokeStyle = '#d8342b'; g.strokeText('不走', s[0], y + 26 * e); g.fillText('不走', s[0], y + 26 * e); }, o.z); }
+  for (const q of w.slopes || []) if (!(jn.st?.fast && !jn.passed && jn.gap < 330) && q.at > at - 3 && q.at < at + 240) { const s = w.S[q.i], x = s.R + 2.6; put([s.p[0] + Math.cos(s.h * RAD) * x, s.p[1] - Math.sin(s.h * RAD) * x], slopeTag(q.up), s.z); }
+  if (arms.length && !jn.passed) { const z = Math.max(...arms.map(o => o.z)), mine = Math.max(...[40, 70, 100].map(t => zRoute(w, jn.st.at + t))); if (z > mine + 2.5) jn.st.otherUp = true; }
+  if (jn.st && jn.st.fast && (jn.st.up || jn.st.down || jn.st.otherUp) && jn.gap < 330 && !jn.passed) { const c = poseAt(w, Math.min(r.total, jn.st.at + 52)); put(c.p, plate(jn.st.up ? '上高架' : jn.st.down ? '下高架' : '走平面', '#ffd400', '#111'), c.z); }
+  function plate(t, c, f) { return s => { const e = Math.max(.9, Math.min(1.9, F / s[2] * .11)), x = s[0], y = s[1] - 30 * e, w1 = (t.length * 18 + 30) * e; g.fillStyle = '#111'; blob(g, x - w1 / 2 - 2 * e, y - 16 * e, w1 + 4 * e, 32 * e, 7 * e); g.fill(); g.fillStyle = c; blob(g, x - w1 / 2, y - 14 * e, w1, 28 * e, 6 * e); g.fill(); g.fillStyle = f; const u = t[0] === '上' ? -1 : 1; g.beginPath(); g.moveTo(x - w1 / 2 + 6 * e, y - 5 * u * e); g.lineTo(x - w1 / 2 + 20 * e, y - 5 * u * e); g.lineTo(x - w1 / 2 + 13 * e, y + 7 * u * e); g.fill(); g.font = `800 ${18 * e}px -apple-system,"PingFang TC",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, x + 9 * e, y + e); }; }
+  if (arms.length && jn.gap < 330) { const o = arms.reduce((b, o) => Math.abs(o.t - 40) < Math.abs(b.t - 40) ? o : b); put(o.p, s => { const e = Math.max(.8, Math.min(1.5, F / s[2] * .085)), y = s[1] - 16 * e; g.fillStyle = '#fff'; g.beginPath(); g.arc(s[0], y, 16 * e, 0, 7); g.fill(); g.fillStyle = '#d8342b'; g.beginPath(); g.arc(s[0], y, 13.5 * e, 0, 7); g.fill(); g.fillStyle = '#fff'; g.fillRect(s[0] - 9 * e, y - 2.8 * e, 18 * e, 5.6 * e); g.font = `800 ${14 * e}px -apple-system,"PingFang TC",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 4; g.strokeStyle = '#d8342b'; const no = jn.st.up ? '平面 不走' : jn.st.otherUp || jn.st.down ? '高架 不走' : '不走'; g.strokeText(no, s[0], y + 26 * e); g.fillText(no, s[0], y + 26 * e); }, o.z); }
   function slopeTag(rise) { return s => { const e = Math.max(.7, Math.min(1.25, F / s[2] * .085)), W1 = 74 * e, H1 = 30 * e, x = s[0], y = s[1] - 46 * e; g.strokeStyle = '#8b918e'; g.lineWidth = 3.5 * e; g.beginPath(); g.moveTo(x, y); g.lineTo(x, s[1]); g.stroke(); g.fillStyle = '#111'; blob(g, x - W1 / 2, y - H1 / 2, W1, H1, 5 * e); g.fill(); g.fillStyle = '#ffd400'; blob(g, x - W1 / 2 + 2 * e, y - H1 / 2 + 2 * e, W1 - 4 * e, H1 - 4 * e, 4 * e); g.fill(); g.fillStyle = '#111'; const d = rise ? 1 : -1; g.beginPath(); g.moveTo(x - 30 * e, y + 7 * e); g.lineTo(x - 10 * e, y + 7 * e); g.lineTo(x - 20 * e + d * 10 * e, y - 8 * e); g.closePath(); g.fill(); g.font = `800 ${15 * e}px -apple-system,"PingFang TC",sans-serif`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(rise ? '上坡' : '下坡', x - 4 * e, y + e); g.textAlign = 'center'; }; }
   // 藍色轉向牌
   for (const s of r.steps.filter((s, i) => i > 0 && s.at > at + 18 && s.at < at + 330 && turning(s.maneuver)).slice(0, 2)) { const c = poseAt(w, s.at); put(c.p, sp => { const e = Math.max(.62, Math.min(1, F / sp[2] * .1)), sd = sideOf(s.maneuver) || 1, x = sp[0] - sd * 44 * e, y = sp[1] - 62 * e, a = arrow2D(s.maneuver); g.strokeStyle = '#8b918e'; g.lineWidth = 4 * e; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y + 20 * e); g.lineTo(sp[0], sp[1]); g.stroke(); g.save(); g.translate(x, y); g.rotate(Math.PI / 4); for (const [h, c] of [[23, '#ffffff'], [21.5, '#111111'], [19, '#ffd400']]) { g.fillStyle = c; blob(g, -h * e, -h * e, h * 2 * e, h * 2 * e, 5 * e); g.fill(); } g.restore(); g.save(); g.translate(x, y); g.scale(.55 * e * (a.flip ? -1 : 1), .55 * e); g.translate(-30, -30); g.strokeStyle = '#111'; g.lineWidth = 8.5; g.lineCap = 'round'; g.stroke(a.p); g.restore(); }, c.z); }
@@ -2330,7 +2390,7 @@ function begin(sim) {
   try { audio ||= new (window.AudioContext || window.webkitAudioContext)(); audio.resume?.(); } catch {}
   nav = { r, sim, seg: 0, at: 0, off: 0, said: new Set(), follow: true, lastReroute: 0, dest: to, clock: 0, began: Date.now(), vias: stopsNow().map(v => v.p), stops: [...r.stops], key: touched ? keyOf(r) : '', plan: { routes, pick }, rate: 3 };
   world = job = null; laneView.k = 0; show('simbar', sim); show('sheet', false); $('pause').textContent = '暫停'; $('simrate').textContent = '3 倍速';
-  for (const id of HUD) show(id, true);
+  foldBar(true); for (const id of HUD) show(id, true);
   for (const id of ['panel', 'locate', 'recenter']) show(id, false);
   document.body.classList.add('nav'); fromMark.remove(); clearPois(); autoLook(); drawRoutes(); roadDetail(true); keepAwake(); beamMarks(); loadHazards(r);
   show('voice', true); r.hazards?.forEach(h => { h.said = h.near = h.done = false; });
@@ -2374,8 +2434,9 @@ function placeProgress(s, speed) {
   const lights = (r.hazards || []).filter(h => h.kind === 'sig' && h.at > s.at + 8 && h.at < step.at + 40), atLight = lights.some(h => Math.abs(h.at - step.at) < 40);
   const nth = atLight && d < 600 && turning(step.maneuver) ? lights.length : 0;
   const multi = (world?.S || []).some(x => x.n > 1 && Math.abs(x.at - s.at) < 20), hint = turning(m) && side && !lanes?.length && d < 500 && d > 30 && multi ? (mode === 'moto' && /^(sharp )?left$/.test(m.modifier || '') ? '左轉請留意兩段式左轉標誌' : '請提前' + (side < 0 ? '靠左' : '靠右')) : '';
-  const toward = [nth ? (nth > 1 ? '第 ' + nth + ' 個紅綠燈' : '下一個紅綠燈') : '', step.destinations ? '去往 ' + step.destinations.split(/[,:]\s*/).slice(0, 2).join('、') : '', hint].filter(Boolean).join('　');
-  $('sign').classList.toggle('far', d > 400 && !ramp); show('toward', !!toward); $('toward').textContent = toward; $('toward').classList.toggle('tip', !!hint);
+  const lift1 = step.fast && d < 1500 ? step.down ? '下高架' : step.up ? '上高架' : step.otherUp ? '走平面，不上高架' : '' : ''; forkCard(step, d);
+  const toward = lift1 ? (side < 0 ? '靠左' : '靠右') + lift1 : [nth ? (nth > 1 ? '第 ' + nth + ' 個紅綠燈' : '下一個紅綠燈') : '', step.destinations ? '去往 ' + step.destinations.split(/[,:]\s*/).slice(0, 2).join('、') : '', hint].filter(Boolean).join('　');
+  $('sign').classList.toggle('far', d > 400 && !ramp); show('toward', !!toward); $('toward').textContent = toward; $('toward').classList.toggle('tip', !!hint && !lift1); $('toward').classList.toggle('up', !!lift1);
   $('arrow').innerHTML = arrowPath(step.maneuver);
   const soon = after && after.at - step.at < 350 && d < 1200; show('next', !!soon); if (soon) $('next').lastChild.innerHTML = arrowPath(after.maneuver);
   const here = cur.name || cur.ref || ''; n.here = here; const lim0 = limitAt(r, s.at); show('road', !!here); $('road').lastElementChild.textContent = here; $('road').firstElementChild.hidden = !lim0; $('road').firstElementChild.textContent = lim0 || '';
@@ -2385,6 +2446,7 @@ function placeProgress(s, speed) {
   const rest = r.steps.slice(k).reduce((t, x) => t + x.duration, 0) + cur.duration * Math.min(1, d / (cur.len || 1));
   $('left').textContent = fmtDist(r.total - s.at) + '　' + fmtTime(rest + (n.late = delayOf(r, s.at)));
   $('eta').textContent = new Date(Date.now() + (rest + n.late) * 1000).toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit', hour12: false }) + ' 抵達' ;
+  $('mini').lastChild.textContent = (n.sim ? '模擬　' : '') + $('left').textContent + '　' + $('eta').textContent;
   if (n.stops.length && s.at > n.stops[0] - 15) { n.stops.shift(); n.vias.shift(); toast(n.vias.length ? '已到經過點，還有 ' + n.vias.length + ' 個' : '已到經過點，繼續前往' + n.dest.name); speak('已到經過點，繼續導航'); }
   if (r.total - s.at < 20) { speak('已抵達目的地，' + n.dest.name); toast('已抵達 ' + n.dest.name); trackEnd(true); const end = n.dest; finish(); return openLook(end, null, '已抵達 ' + end.name); }
   const close = r.total - s.at < 400 && !n.vias.length; if (close && !n.seen) { n.seen = true; $('destlook').onclick = () => openLook(n.dest, null); } show('destlook', close);
@@ -2798,7 +2860,7 @@ function livePanel() {
     liveOn ? row('關閉即時路況', '', () => { setLive(false); back(); }) : '', row('路況金鑰', cred || ttKey ? '已儲存 ' + [cred && 'TDX', ttKey && 'TomTom'].filter(Boolean).join('、') : '', () => keyForm()), row('返回', '路況會繼續開著', back)); $('list').scrollTop = 0; livePaint();
 }
 /* ===== 版本：有新版時提示，導航中不出現，也不會自己重新整理 ===== */
-const VER = 28, BETA = /beta\.html$/.test(location.pathname); let newVer = 0, verAt = 0, verNo = 0;
+const VER = 29, BETA = /beta\.html$/.test(location.pathname); let newVer = 0, verAt = 0, verNo = 0;
 async function checkVer() {
   if (location.protocol === 'file:' || document.hidden) return;
   if (Date.now() - verAt > 3e5) { verAt = Date.now(); try { const d = await getJSON('version.json?t=' + Date.now(), {}, 8000), v = d[BETA ? 'beta' : 'live']; newVer = v > VER ? v : 0; } catch (e) { console.warn('version', e.message); } }
@@ -3000,7 +3062,7 @@ function animate(now) {
   if (!n.follow || n.hold) { cam = null; return; }   // 手指按著時先停鏡頭，才拖得動地圖
   if (lane) { if (now - (n.synced || 0) < 900 || n.syncP && meters(n.syncP, p) < 45) return; n.synced = now; n.syncP = p; }   // 底圖只需偶爾跟上，供載入前方圖磚
   const st = r.steps.find((x, i) => i > 0 && x.at > (n.shown ?? 0)), gap = st ? st.at - (n.shown ?? 0) : 999, big = false, jn = junction(r, n.shown ?? 0, 10);
-  const want = { b: n.north ? 0 : n.face, z: (mode === 'foot' ? 18 : gap < 600 || jn.passed ? 17.5 : 17) + jn.near * .4 + jn.close * 1.3, t: n.north ? 0 : 66, y: n.north ? 0 : Math.min(innerHeight * .5, innerHeight * (big ? .46 : .32)) };
+  const want = { b: n.north ? 0 : n.face, z: (mode === 'foot' ? 18 : gap < 600 || jn.passed ? 17.5 : 17) + jn.near * .4 + jn.close * 1.3 + Math.log2(zoomU) * (1 - jn.close), t: n.north ? 0 : 66, y: n.north ? 0 : Math.min(innerHeight * .5, innerHeight * (big ? .46 : .32)) };
   if (lane) { cam = null; map.jumpTo({ center: p, bearing: n.face, pitch: 50, zoom: 16.2, padding: { top: innerHeight * .3, bottom: 0, left: 0, right: 0 } }); return; }
   cam ||= { b: map.getBearing(), z: map.getZoom(), t: map.getPitch(), y: 0 };
   cam.b += (((want.b - cam.b + 540) % 360 + 360) % 360 - 180) * .1; for (const q of ['z', 't', 'y']) cam[q] = ease(cam[q], want[q], .05);
@@ -3070,6 +3132,21 @@ $('more').onclick = () => { if (nav?.choosing) return resume(); $('sheet').hidde
 $('recenter').onclick = resume;
 $('view').onclick = () => { nav?.choosing ? resume() : openRoutes(); };
 $('north').onclick = () => { if (!nav) return; nav.north = !nav.north; $('north').firstElementChild.textContent = nav.north ? '平面' : '立體'; $('north').setAttribute('aria-pressed', !nav.north); resume(); };
+/* 面板收合 */
+function foldPanel(on) {
+  const p = $('panel'); p.classList.toggle('folded', on); const r = routes[pick], b = $('fold'); b.setAttribute('aria-expanded', !on); b.setAttribute('aria-label', on ? '展開面板' : '收起面板');
+  b.lastChild.textContent = !on ? '' : r && to ? '往 ' + to.name + '　' + fmtDist(r.total) : '搜尋與路線'; if (r && !nav) fit(r.line);
+}
+$('fold').onclick = () => { document.activeElement?.blur?.(); foldPanel(!$('panel').classList.contains('folded')); };
+document.addEventListener('click', e => { if (e.target.closest?.('.maplibregl-marker') && $('panel').classList.contains('folded') && !nav) setTimeout(() => foldPanel(false), 0); }, true);   // 點地圖上的店家時把內容彈出來
+let barT = 0; function foldBar(on) { clearTimeout(barT); $('bar').classList.toggle('folded', on); $('mini').setAttribute('aria-expanded', !on); $('mini').setAttribute('aria-label', on ? '展開導航選單' : '收起導航選單'); if (!on) barT = setTimeout(() => nav && !nav.choosing && $('sheet').hidden ? foldBar(true) : nav && foldBar(false), 9000); }
+$('mini').onclick = () => foldBar(!$('bar').classList.contains('folded'));
+$('bar').addEventListener('pointerdown', () => { if (!$('bar').classList.contains('folded')) foldBar(false); }); $('simpos').addEventListener('input', () => foldBar(false));
+$('bigger').onclick = () => setSize(zoomU * 1.15); $('smaller').onclick = () => setSize(zoomU / 1.15); setSize(zoomU, true);
+{ let d0 = 0, u0 = 1; const box = map.getContainer(), len = e => Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY), eat = e => { e.preventDefault(); e.stopPropagation(); };
+  box.addEventListener('touchstart', e => { if (e.touches.length === 2 && nav?.follow && !nav.choosing) { d0 = len(e); u0 = zoomU; nav.hold = false; clearTimeout(nav.held); eat(e); } }, { capture: true, passive: false });   // 兩指開合調整大小，不會離開跟車
+  box.addEventListener('touchmove', e => { if (d0 && e.touches.length === 2) { setSize(u0 * len(e) / d0, true); eat(e); } }, { capture: true, passive: false });
+  box.addEventListener('touchend', e => { if (d0) { d0 = 0; setSize(zoomU); eat(e); } }, { capture: true, passive: false }); }
 for (const ev of ['dragstart', 'zoomstart', 'rotatestart', 'pitchstart']) map.on(ev, e => { if (nav && e.originalEvent) release(); });
 map.getCanvasContainer().addEventListener('pointerdown', () => { if (!nav) return; nav.hold = true; clearTimeout(nav.held); const n = nav; n.held = setTimeout(() => { n.hold = false; }, 4000); });   // 系統手勢可能吃掉放開的事件，逾時自動解除
 for (const ev of ['pointerup', 'pointercancel', 'touchend']) addEventListener(ev, () => { if (nav) nav.hold = false; });
