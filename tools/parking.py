@@ -16,6 +16,7 @@ def wgs(x, y):
 TOK = re.compile(r'(?P<skip>身障機車|身障車|大型重型機車|重機|大型車|大客車|大貨車|貨車|貨櫃車|聯結車|拖車|遊覽車)|(?P<moto>機車)|(?P<car>小型車|汽車|小客車|自用車)|(?P<month>月租|季租|月票|季繳|年租)|(?P<hour>計時|臨停|臨時停車)|(?P<once>計次)|(?P<top>上限|最高)|(?P<per>1H/(?P<n0>\d+)元?)|(?P<num>(?P<n>\d[\d,]*)\s*元?\s*(?:/|每)?\s*(?P<u>半小時|小時|時|次|日|天|月|季|年|雙月)?(?P<y>元)?)|(?P<free>免費)|(?P<end>。)')
 def fees(text):
     """回傳 {'car': [每小時最低, 最高, 計次, 當日上限], 'moto': …}；讀不出來的留 None"""
+    text = re.sub(r'/\s*(?:H|一小時)', '/時', text); text = re.sub(r'(?<![未逾])(?:每|全程)?半小時\s*(\d+)\s*元?', r'\1元/半小時 ', text); text = re.sub(r'每小時\s*(\d+)\s*元?', r'\1元/時 ', text)
     text = re.sub(r'[（(][^（）()]*[)）]', '', text.replace('\u3000', ' ')); text = re.sub(r'\d+\s*(?:分鐘?|格|歲|樓)[^，。；;]*?免費', '', text); text = re.sub(r'\d{1,2}[:：]\d{2}|\d+\s*[-~～至]\s*\d+\s*[時點:：]?|滿\s*\d+\s*小時|逾\s*\d+\s*小時|以\s*\d+\s*小時|\d+\s*(?:分鐘?|分)', '', text)
     text = re.sub(r'\s*(?:及|、|/|和|與|含)\s*(?:大型重型機車|大型重機|大重機|重型機車|重機)', '', text); who, how = 'car', ''; out = {k: {'h': [], 'o': [], 'top': None, 'free': False} for k in ('car', 'moto', 'skip')}
     for m in TOK.finditer(text):
