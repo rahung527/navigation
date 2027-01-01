@@ -218,6 +218,28 @@ button{border:0;background:none;cursor:pointer;min-height:44px;touch-action:mani
 #ask .file{flex:1;display:grid;place-items:center;text-align:center;min-height:46px;border-radius:8px;border:1px solid var(--line);font-size:14px;cursor:pointer}#ask a.row{color:inherit;text-decoration:none}#ask .shop{margin:8px 0}
 @media(orientation:landscape) and (max-height:560px){#still,#train{left:72vw;top:12px;width:230px}}
 .tabs{display:flex;gap:6px;padding:4px 0 2px}.tabs button{flex:1;min-height:44px;border-radius:8px;border:1px solid var(--line);font-size:15px;font-weight:600;background:none;color:inherit}.tabs button[aria-pressed=true]{background:var(--route,#6a35dc);color:#fff;border-color:transparent}
+/* ===== v21 ===== */
+#sign{right:auto;width:fit-content;max-width:min(calc(100vw - 20px),460px);margin:0;padding:6px 12px 6px 8px;border-radius:9px;box-shadow:inset 0 0 0 2px #ffffffcc,0 3px 12px #0005;cursor:pointer}
+.dark #sign{box-shadow:inset 0 0 0 2px #ffffff9c,0 3px 12px #0007}
+#sign .main{gap:8px}#sign .what{min-width:0;flex:0 1 auto}#sign .top{flex-direction:row;align-items:baseline;gap:8px}
+#tile{width:44px;padding:0}#arrow{width:42px;height:42px}#tile.ramp{padding:2px}#tile.ramp #arrow{width:34px;height:32px}#exit{font-size:12px}
+#dist{font-size:28px}#dist small{font-size:15px}#text{font-size:20px;min-width:0}#toward{font-size:14px;line-height:1.2;margin:0}
+#next{display:flex;align-items:center;width:auto;gap:2px;font-size:12px;padding:0 0 0 7px}#next[hidden]{display:none}#next svg{width:24px;height:24px;margin:0}
+#lanes{margin:4px 0 0;padding-top:4px;justify-content:flex-start}#lanes span{height:34px;flex:0 1 42px}#lanes svg{width:27px;height:27px}
+#sign.far #toward:not(.tip){display:none}#sign.far #tile{width:36px}#sign.far #arrow{width:34px;height:34px}#sign.far #dist{font-size:24px}#sign.far #text{font-size:17px}
+#sign.mini .what #text,#sign.mini #toward,#sign.mini #next,#sign.mini #lanes{display:none}
+@media(orientation:landscape) and (max-height:500px){#sign{width:fit-content;max-width:44vw}}
+#north b:only-child{font-size:16px}
+.tabs.small button{min-height:40px;font-size:14px}
+.row.lot{display:block}.row.lot .lt{display:flex;justify-content:space-between;gap:10px;align-items:baseline}.row.lot .lt b{font-weight:600;min-width:0}.row.lot .lt em{flex:none;font-style:normal;font-weight:700;color:var(--route,#6a35dc)}.row.lot .lt em.none{font-weight:400;opacity:.7;color:inherit}
+.dark .row.lot .lt em:not(.none){color:#bda6ff}
+.lotpin{font:700 13px/1 system-ui;min-width:30px;padding:6px 7px;border-radius:7px;border:2px solid #fff;background:#1d57c4;color:#fff;box-shadow:0 2px 6px #0006}.lotpin.none{background:#69707c}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;padding:4px 0 8px;font-size:14px}.legend i{display:inline-block;width:22px;height:6px;border-radius:3px;margin-right:6px;vertical-align:middle}
+#livebox .state{font-weight:700}.srcs{display:flex;flex-wrap:wrap;gap:6px}.srcs span{font-size:13px;padding:4px 8px;border-radius:7px;border:1px solid var(--line)}
+.cam img{width:100%;border-radius:8px;display:block;min-height:120px;background:#111}
+.lotpin{min-height:0;height:28px;padding:0 7px}
+@media(max-width:700px){#panel:has(.lotbar) .modes,#panel:has(.lotbar) .near,#panel:has(#livebox) .modes{display:none}#panel:has(.lotbar) #list,#panel:has(#livebox) #list,#panel:has(.cam) #list{max-height:40dvh}}
+#ask .items{margin:0 0 10px;padding-left:20px}#lamp p{margin:4px 0 8px;font-size:13px;line-height:1.35}
 </style>
 </head>
 <body>
@@ -279,7 +301,7 @@ button{border:0;background:none;cursor:pointer;min-height:44px;touch-action:mani
 <div id="road" hidden><span class="lim" hidden></span><span></span></div>
 <div id="tools" hidden>
   <button id="refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 11a8 8 0 0 0-14.500-4M4 13a8 8 0 0 0 14.500 4M5 3v4.500h4.500M19 21v-4.500h-4.500"/></svg>刷新</button>
-  <button id="north" aria-pressed="true"><b>立體</b><span>跟車</span></button>
+  <button id="north" aria-pressed="true"><b>立體</b></button>
   <button id="voice"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l6 5V4L7 9Z"/><path d="M16 8a6 6 0 0 1 0 8M18.500 5a10 10 0 0 1 0 14" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>詳細</span></button>
 </div>
 <section id="bar" hidden>
@@ -584,7 +606,7 @@ map.on('style.load', () => {
   map.addLayer({ id: 'case', type: 'line', source: 'route', layout: cap, paint: { 'line-color': '#ffffff', 'line-width': rw(13) } }, b3);
   map.addLayer({ id: 'route', type: 'line', source: 'route', layout: cap, paint: { 'line-color': ['match', ['get', 'lv'], 1, LV[1], 2, LV[2], 3, LV[3], 4, LV[4], 5, LV[5], 6, LV[6], LV[0]], 'line-width': rw(9) } }, b3);
   map.addLayer({ id: 'done', type: 'line', source: 'done', layout: cap, paint: { 'line-color': '#9aa4b1', 'line-width': rw(9) } }, b3);
-  map.addLayer({ id: 'traffic', type: 'line', source: 'traffic', layout: cap, paint: { 'line-width': 4, 'line-color': ['match', ['get', 'lv'], 1, '#19a55b', 2, '#f2a900', 3, LV[3], 4, LV[4], 5, LV[5], 6, LV[6], '#19a55b'] } }, 'alts');
+  map.addLayer({ id: 'traffic', type: 'line', source: 'traffic', layout: cap, paint: { 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 3, 13, 5, 17, 9], 'line-color': ['match', ['get', 'lv'], 1, '#19a55b', 2, '#f2a900', 3, LV[3], 4, LV[4], 5, LV[5], 6, LV[6], '#19a55b'] } }, 'alts');
   addPic('chev', pic(12, 12, g => { g.strokeStyle = '#fff'; g.lineWidth = 2.400; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(4, 2.500); g.lineTo(8.500, 6); g.lineTo(4, 9.500); g.stroke(); }));
   addPic('zebra', pic(28, 14, g => { g.fillStyle = '#fff'; for (let i = 0; i < 7; i++) g.fillRect(i * 4 + .8, 0, 2.400, 14); }));
   addPic('tip', pic(36, 30, g => { g.beginPath(); g.moveTo(18, 2); g.lineTo(34, 27); g.lineTo(18, 21); g.lineTo(2, 27); g.closePath(); g.fillStyle = '#ffd400'; g.strokeStyle = '#08090a'; g.lineWidth = 2.500; g.lineJoin = 'round'; g.fill(); g.stroke(); }));
@@ -627,9 +649,24 @@ function drawRoutes() {
   const sig = routes.map(r => (r.uid ||= ++viaNo) + ':' + Math.round(etaOf(r) / 60)).join() + pick + !!nav + !!nav?.choosing; if (sig !== drawRoutes.sig) { drawRoutes.sig = sig; tagRoutes(); }
 }
 
+/* ===== 事前說明：有疑慮的功能，都先說明用到什麼、傳出什麼，同意才開 ===== */
+const agreed = k => { try { return localStorage.getItem('nav-ok-' + k) || ''; } catch { return agreed[k] || ''; } }, agree = (k, v) => { agreed[k] = v; try { localStorage.setItem('nav-ok-' + k, v); } catch {} };
+const TELL = {
+  start: ['使用前請先看', ['你的位置與車速只在這支手機裡計算，用來顯示位置和導航。', '規劃路線時，起點、終點和經過點會傳給 OpenStreetMap 的路線服務；搜尋時會傳你輸入的文字和大概的地圖位置。', '為了顯示別人回報的路況，會向本站資料庫查詢附近約 2 公里的方格，不含準確位置、車速和身分，也不會儲存。', '資料可能有誤，請以現場標誌、號誌和交通法規為準。行車中請勿操作手機。'], '同意並開始', '不使用定位'],
+  lamp: ['要開啟紅綠燈倒數嗎？', ['會用你的位置和車速，判斷你是不是停在某個紅綠燈前。這些只在手機裡計算，車速不會傳出去。', '按「剛變綠」「剛變紅」或填秒數時，先記在這支手機。第一次會另外問你要不要分享；同意後才會傳出路口位置、行進方向、燈色、時間和一組隨機代碼。', '秒數是推算的，可能有誤，不能當成起步或通過的依據，請看現場號誌。', '按鈕請由乘客操作。', '隨時可以在導航的「更多」關閉。'], '我了解，開啟', '不使用'],
+  mic: ['要使用語音輸入嗎？', ['按下後，聲音會交給瀏覽器的語音辨識服務轉成文字。iPhone 由 Apple 處理，Chrome 由 Google 處理。', '本網頁只拿到文字，不錄音也不儲存聲音。', '只有按下麥克風時才會收音，講完就停止。'], '同意使用', '不使用'],
+  past: ['要自動記錄軌跡嗎？', ['導航時會記下走過的路、時間和抵達的地方。', '只存在這支手機的瀏覽器，不會上傳。', '拿得到這支手機的人可能看得到，可以隨時刪除或關閉。'], '同意記錄', '不使用']
+};
+function notice(k, yes, no) {
+  const [t, items, a, b] = TELL[k], ul = el('ul', 'items'), go = el('div', 'go'), x = el('button', 'second', b), y = el('button', 'primary', a); for (const i of items) ul.append(el('li', '', i));
+  x.onclick = () => { agree(k, '0'); $('ask')?.remove(); no?.(); }; y.onclick = () => { agree(k, '1'); $('ask')?.remove(); yes?.(); }; go.append(x, y);
+  ask(el('h2', '', t), ul, el('p', '', '如果有疑慮，請不要開啟。'), go);
+}
+const need = (k, yes, no) => agreed(k) === '1' ? yes() : notice(k, yes, no);
 /* ===== 定位 ===== */
 const GEO_ERR = { 1: '定位權限被拒絕，請在瀏覽器設定中允許', 2: '目前收不到定位訊號', 3: '定位逾時，請到空曠處再試' };
-function startWatch() {
+const startWatch = () => agreed('start') === '1' ? watch0() : new Promise((ok, no) => notice('start', () => { netPull(); watch0().then(ok, no); }, () => no(Object.assign(new Error('你選了不使用定位。起點可以直接輸入；之後想用時再按「我的位置」'), { code: 9 }))));
+function watch0() {
   if (!navigator.geolocation) return Promise.reject(new Error('這個瀏覽器不支援定位'));
   return new Promise((ok, no) => {
     if (me && watchId !== null) return ok(me);
@@ -924,6 +961,7 @@ function micHelp(code) {
   $('list').scrollTop = 0;
 }
 function listen(which, btn) {
+  if (agreed('mic') !== '1') return notice('mic', () => listen(which, btn), () => $(which).focus());
   const keys = why => { $(which).focus(); toast(why + '請改按鍵盤右下角的麥克風說話', 6000); }, SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (ear) return ear.stop(); if (!SR) return keys('這個瀏覽器沒有語音按鈕功能，');
   const r = ear = new SR(); let text = '', err = ''; r.lang = 'zh-TW'; r.interimResults = true; r.maxAlternatives = 1;
@@ -938,8 +976,10 @@ function openAbout() {
   const a = (t, u) => { const x = el('a', '', t); x.href = u; x.target = '_blank'; x.rel = 'noopener'; return x; }, item = (t, ...k) => { const d = el('div', 'src'); d.append(el('b', '', t), ...k); return d; }, s = t => el('small', '', t);
   const odbl = ['ODbL 授權', 'https://www.openstreetmap.org/copyright'], ogdl = ['政府資料開放授權條款', 'https://data.gov.tw/license'], by = ['CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'];
   $('list').replaceChildren(el('p', '', '使用前請注意'), s('這是個人製作的免費試用網頁，不是政府或任何地圖公司的官方服務，也沒有獲得它們背書。路線、速限、測速、紅綠燈、車道與路況可能有誤或過時，請以現場標誌、號誌和交通法規為準，行車中請勿操作手機。'),
-    el('p', '', '位置與隱私'), s('這個網頁不會把你的位置存到伺服器。「軌跡與去過的地方」預設關閉，開啟後也只存在這台手機。規劃路線和搜尋時，起點、終點、經過點與搜尋文字會傳給下列路線與搜尋服務。天氣資料是整份下載到手機再比對，不會送出你的位置。最近搜尋、喜愛項目與金鑰只存在這台裝置的瀏覽器。開啟「光線感應」時會使用後鏡頭，只在手機內計算亮度，影像不儲存也不上傳，也不收聲音。分享連結裡只有你選的地點；「用我的位置」當起點時不會附上你的位置。'), ...(shareUrl ? [s('共用回報：你同意後，才會把紅綠燈的路口、方向、燈色與時間，或事故的種類與地點，連同一組隨機代碼傳到本站的 Cloudflare 資料庫。不含姓名、起訖點與軌跡。紅綠燈紀錄保留 30 天，事故過期一天後刪除。回報內容未經查證。'), row(shareSay === 'yes' ? '✓ 已同意分享回報，點一下關閉' : '目前不分享回報，點一下開啟', '', () => { shareSay = shareSay === 'yes' ? 'no' : 'yes'; try { localStorage.setItem('nav-share', shareSay); } catch {} openAbout(); })] : [s('紅綠燈的按鈕紀錄只存在這台手機。')]),
+    el('p', '', '位置與隱私'), s('這個網頁不會把你的位置和車速存到伺服器。查詢別人回報的路況時，會送出附近約 2 公里的方格編號，不會儲存。紅綠燈倒數要你同意才會開啟，車速只在手機裡判斷，不會傳出去。語音輸入由瀏覽器的語音辨識服務處理，本網頁不錄音。「軌跡與去過的地方」預設關閉，開啟後也只存在這台手機。規劃路線和搜尋時，起點、終點、經過點與搜尋文字會傳給下列路線與搜尋服務。天氣資料是整份下載到手機再比對，不會送出你的位置。最近搜尋、喜愛項目與金鑰只存在這台裝置的瀏覽器。開啟「光線感應」時會使用後鏡頭，只在手機內計算亮度，影像不儲存也不上傳，也不收聲音。分享連結裡只有你選的地點；「用我的位置」當起點時不會附上你的位置。'), ...(shareUrl ? [s('共用回報：你同意後，才會把紅綠燈的路口、方向、燈色與時間，或事故的種類與地點，連同一組隨機代碼傳到本站的 Cloudflare 資料庫。不含姓名、起訖點與軌跡。紅綠燈紀錄保留 30 天，事故過期一天後刪除。回報內容未經查證。'), row(shareSay === 'yes' ? '✓ 已同意分享回報，點一下關閉' : '目前不分享回報，點一下開啟', '', () => { shareSay = shareSay === 'yes' ? 'no' : 'yes'; try { localStorage.setItem('nav-share', shareSay); } catch {} openAbout(); })] : [s('紅綠燈的按鈕紀錄只存在這台手機。')]),
     el('p', '', '資料來源與授權'),
+    row('重新看一次使用前說明', '可以改變是否使用定位', () => notice('start', () => useMe())),
+    item('停車場收費', s('臺北市停車場資訊、新北市路外公共停車場資訊、桃園市路外停車資訊，每天下載一次；其他縣市在有 TDX 金鑰時用 TDX 補充。收費與類型由公告文字整理，以現場為準。'), a(...ogdl)),
     item('道路、號誌、速限、地名', s('© OpenStreetMap 貢獻者，部分經 Overture Maps 與 Layercake 整理'), a(...odbl), a('回報地圖錯誤', 'https://www.openstreetmap.org/fixthemap')),
     item('底圖', s('OpenFreeMap、© OpenMapTiles'), a('openfreemap.org', 'https://openfreemap.org/')),
     item('路線計算', s('FOSSGIS 的 OSRM 與 Valhalla 公用服務'), a('使用說明', 'https://routing.openstreetmap.de/about.html')),
@@ -992,7 +1032,17 @@ async function findNear(kind, where) {   // where：me 我附近、map 地圖中
   try {
     let c = null, note = ''; if (where === 'me') { try { const m = me && Date.now() - (me.t || 0) < 6e4 ? me : await startWatch(); c = m.p; note = m.acc > 300 ? '你的定位誤差約 ' + fmtDist(m.acc) + '，距離僅供參考' : ''; } catch (e) { where = 'map'; note = '讀不到你的位置，改從地圖中間找'; } }
     if (id !== searchReq) return; if (where === 'map') { const low = $('panel').getBoundingClientRect(), wide = low.width < innerWidth * .8; c = map.unproject(wide ? [low.right + (innerWidth - low.right) / 2, innerHeight / 2] : [innerWidth / 2, Math.max(60, low.top / 2)]).toArray(); }
-    const way = where === 'way' && r; let found = way ? await stopsAlong(kind, r) : await stopsNear(kind, c, 1500); if (!way && found.length < 5) found = await stopsNear(kind, c, 6000); if (!way && 'pm'.includes(kind)) { const no = f => f.name.startsWith('沒有'); found = [...found.filter(f => !no(f)).slice(0, 14), ...found.filter(no).slice(0, 8)]; } else found = found.slice(0, way ? 25 : 20);
+    const way = where === 'way' && r;
+    if ('pm'.includes(kind)) {
+      const lots = await lotsFor(way ? r.line[0] : c), near = async max => joinLots(await stopsNear(kind, c, max), lots.map(f => ({ ...f, off: meters(c, f.p) })).filter(f => f.off <= max)); let all;
+      if (way) { const e = .006, b = r.line.reduce((b, p) => [Math.min(b[0], p[0]), Math.min(b[1], p[1]), Math.max(b[2], p[0]), Math.max(b[3], p[1])], [999, 99, 0, 0]); all = joinLots(await stopsAlong(kind, r), lots.filter(f => f.p[0] > b[0] - e && f.p[0] < b[2] + e && f.p[1] > b[1] - e && f.p[1] < b[3] + e).map(f => ({ f, s: onRoute(r, f.p, 350) })).filter(x => x.s).map(x => ({ ...x.f, off: x.s.off, at: x.s.at }))); }
+      else { all = await near(1500); if (all.length < 5) all = await near(6000); }
+      if (id !== searchReq) return; const tab = (w, t) => { const b = el('button', '', t); b.setAttribute('aria-pressed', where === w); b.onclick = () => findNear(kind, w); return b; };
+      const draw1 = () => { const tabs = el('div', 'tabs'); tabs.append(tab('me', '我附近'), tab('map', '地圖中間'), ...(r ? [tab('way', '沿途')] : [])); return lotList(all, { way, tabs, note, redo: draw1, go: { label: r ? '加為經過點' : '到這裡停車', fn: f => { const pl = { p: f.p, name: f.name, sub: f.sub || '' }; if (!r) return choose('to', pl); clearPois(); const v = viaRows.find(v => !v.pl); v ? setVia(v, pl) : addVia(pl); plan(); } } }); };
+      const list = draw1(); if (!way && list.length) { const q = new maplibregl.LngLatBounds(c, c); list.slice(0, 6).forEach(f => q.extend(f.p)); map.fitBounds(q, { padding: { top: 70, left: 40, right: 60, bottom: Math.min(innerHeight * .7, innerWidth < 800 ? innerHeight - $('panel').getBoundingClientRect().top + 30 : 60) }, maxZoom: 16 }); }
+      return;
+    }
+    let found = way ? await stopsAlong(kind, r) : await stopsNear(kind, c, 1500); if (!way && found.length < 5) found = await stopsNear(kind, c, 6000); found = found.slice(0, way ? 25 : 20);
     if (id !== searchReq) return; clearPois(); const tab = (w, t) => { const b = el('button', '', t); b.setAttribute('aria-pressed', where === w); b.onclick = () => findNear(kind, w); return b; }, tabs = el('div', 'tabs'); tabs.append(tab('me', '我附近'), tab('map', '地圖中間'), ...(r ? [tab('way', '沿途')] : []));
     pois = found.map(f => new maplibregl.Marker({ color: '#e08a00', scale: .75 }).setLngLat(f.p).addTo(map));
     const pickOne = f => { const pl = { p: f.p, name: f.name, sub: f.sub || '' }; if (!r) return choose('to', pl); clearPois(); const v = viaRows.find(v => !v.pl); v ? setVia(v, pl) : addVia(pl); plan(); };
@@ -1797,9 +1847,8 @@ const googleTrip = (a, b) => `https://www.google.com/maps/dir/?api=1&origin=${a[
 async function parkNear() {
   const id = ++searchReq; show('go', false); message('正在找目的地附近的停車場…');
   try {
-    const ps = (await stopsNear('p', to.p, 800)).slice(0, 12); if (id !== searchReq) return;
-    clearPois(); pois = ps.map(f => new maplibregl.Marker({ color: '#1d6bf3', scale: .75 }).setLngLat(f.p).addTo(map));
-    $('list').replaceChildren(el('p', '', ps.length ? '距目的地由近到遠，沒有即時空位資料' : '800 公尺內沒有停車場資料。'), ...ps.map(f => row(f.name, '離目的地 ' + fmtDist(f.off), () => choose('to', f))), row('返回', '', back));
+    const c = to.p, lots = await lotsFor(c), all = joinLots(await stopsNear('p', c, 800), lots.map(f => ({ ...f, off: meters(c, f.p) })).filter(f => f.off <= 800)); if (id !== searchReq) return;
+    const draw1 = () => lotList(all, { end: true, redo: draw1, go: { label: '改停這裡', fn: f => choose('to', { p: f.p, name: f.name, sub: f.sub || '' }) } }); draw1();
   } catch (e) { if (id === searchReq) message('停車場資料讀取失敗：' + why(e) + '。'); }
 }
 $('modes').onclick = e => {
@@ -1822,7 +1871,7 @@ async function tdxToken() {
 async function tdx(path, ttl) {
   if (cache[path]?.until > Date.now()) return cache[path].v;
   if (!token || token.until < Date.now()) await tdxToken();
-  const d = await getJSON(`${API.tdx}/${path}?$format=JSON`, { headers: { authorization: 'Bearer ' + token.v } });
+  const d = await getJSON(`${path[0] === '@' ? API.tdx.replace('v2/Road/Traffic', '') + path.slice(1) : API.tdx + '/' + path}?$format=JSON`, { headers: { authorization: 'Bearer ' + token.v } });
   const v = Array.isArray(d) ? d : Object.values(d).find(Array.isArray) || [];
   cache[path] = { v, until: Date.now() + ttl }; return v;
 }
@@ -1971,10 +2020,10 @@ function trafficOn(r, features, dets = []) {   // 把路況貼到路線上，路
 }
 async function drawLive() {
   if (!liveOn || !ready || !(cred || ttKey)) return;
-  let ok = 0, bad = ''; const features = [];
-  if (ttKey) { const t = await tomtomLive(); features.push(...t.features); bad = t.bad; if (!bad) ok++; }
-  if (cred) for (const a of areas(LIVE)) {
-    try {
+  let ok = 0, bad = ''; const features = []; if (!liveBusy) liveLog = new Map(); liveBusy = true; livePaint();
+  if (ttKey) { const t = await tomtomLive(); features.push(...t.features); bad = t.bad; if (!bad) ok++; liveStep('TomTom', bad ? '讀不到' : t.features.length + ' 段', features); }
+  if (cred) for (const a of areas(LIVE).sort((a, b) => b.startsWith('City/') - a.startsWith('City/'))) {
+    const n0 = features.length; liveStep(areaName(a), '讀取中…'); try {
       const shapes = await tdx('SectionShape/' + a, 864e5), live = await tdx('Live/' + a, 110000);
       const lv = new Map(live.map(x => [x.SectionID, x])), city = a.startsWith('City/'); ok++;
       for (const g of shapes) {
@@ -1982,7 +2031,8 @@ async function drawLive() {
         const raw = +x.CongestionLevel || 0, s0 = +x.TravelSpeed, sp = s0 > 0 && s0 < 200 ? Math.round(s0) : 0, v = raw === -1 ? 6 : city ? (sp ? cityLevel(sp, 50) : 0) : raw > 0 && raw < 6 ? raw : 0; if (!v) continue;   // 沒有有效車速或等級就不上色
         features.push({ type: 'Feature', properties: { lv: v, sp, city }, geometry: { type: 'MultiLineString', coordinates: wkt(g.Geometry) } });
       }
-    } catch (e) { console.warn(a, e); }
+      liveStep(areaName(a), features.length - n0 ? features.length - n0 + ' 段' : '目前沒有資料', features);
+    } catch (e) { console.warn(a, e); liveStep(areaName(a), /401|403/.test(e.message) ? '金鑰不被接受' : /429/.test(e.message) ? '讀取太頻繁，稍後再試' : '讀不到'); }
   }
   const dets = [], rs = nav ? [nav.r] : routes, near = l => areas(l).filter(a => a.startsWith('City/'));
   if (cred && routes[pick]) {
@@ -1993,28 +2043,32 @@ async function drawLive() {
     if (blank(60) && await detectors('Highway', dets)) ok++;   // 省道與國道只在還有空缺時才讀
     if (blank(80) && await detectors('Freeway', dets)) ok++;
   }
-  if (!liveOn) return;
-  if (!ok) { setLive(false); return toast(bad ? 'TomTom 路況讀取失敗（' + bad + '），請檢查金鑰與網域設定' : '路況讀取失敗，請檢查金鑰；也可能是 TDX 不接受網頁直接連線', 7000); }
+  liveBusy = false; if (!liveOn) return livePaint();
+  if (!ok) { setLive(false); livePaint(); return toast(bad ? 'TomTom 路況讀取失敗（' + bad + '），請檢查金鑰與網域設定' : '路況讀取失敗，請檢查金鑰；也可能是 TDX 不接受網頁直接連線', 7000); }
   if (bad) toast('TomTom 路況讀取失敗（' + bad + '），暫時只用 TDX', 5000);
   if (!ready) return;
   map.getSource('traffic').setData({ type: 'FeatureCollection', features });
   for (const r of nav && !nav.choosing ? [nav.r] : routes) trafficOn(r, features, dets);
-  liveAt = new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit', hour12: false }); if (!nav && routes.length && !$('go').hidden) { sortRoutes(routes[pick]); listRoutes(); } else if (nav?.choosing) nav.redraw?.();
+  liveCount = countLive(features); liveAt = new Date().toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit', hour12: false }); if (!nav && routes.length && !$('go').hidden) { sortRoutes(routes[pick]); listRoutes(); } else if (nav?.choosing) nav.redraw?.();
   drawRoutes(); if (nav) { nav.arrowK = -1; beamMarks(); }
-  if (!features.length && !dets.length) toast('這一帶目前沒有路況資料');
+  livePaint(); if (!features.length && !dets.length && !$('livebox')) toast('這一帶目前沒有路況資料');
 }
-$('live').onclick = () => { if (!cred && !ttKey) return keyForm(); setLive(!liveOn); if (liveOn) { toast('讀取即時路況…', 2000); drawLive(); } };
+$('live').onclick = () => { if (!cred && !ttKey) return keyForm('即時路況會把現在的車速用顏色畫在地圖和路線上。資料來自交通部 TDX，要先申請免費金鑰並填在下面，只要填一次。'); if (!liveOn) { setLive(true); drawLive(); } livePanel(); };
 setInterval(drawLive, 120000);
 const web = u => { try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : ''; } catch { return ''; } };
-function openCam(c) {
-  const kids = [el('p', '', c.name)], img = web(c.img);
-  if (img.startsWith('https:')) { const i = el('img'); i.alt = c.name + ' 即時影像'; i.src = img + (img.includes('?') ? '&' : '?') + 't=' + Date.now(); i.onerror = () => i.remove(); kids.push(i); }
-  if (web(c.url)) { const a = el('a', '', '開啟即時影像'); a.href = web(c.url); a.target = '_blank'; a.rel = 'noopener'; kids.push(a); }
-  kids.push(row('回監視器清單', '', listCams)); $('list').replaceChildren(...kids);
+const camBad = new Set(), hostOf = u => { try { return new URL(u).host; } catch { return ''; } };
+const CAMSITE = { 'City/Taoyuan': ['桃園市交通局的即時路況網站', 'https://tcc.tycg.gov.tw/ATISNew/'], Freeway: ['高速公路局的即時路況網站', 'https://1968.freeway.gov.tw/'] };
+const camUrls = c => [...new Set([web(c.img), web(c.url)])].filter(u => u.startsWith('https:'));
+const tryCam = (u, img, ms) => new Promise(ok => { const t = setTimeout(() => ok(false), ms); img.onload = () => { clearTimeout(t); ok(img.naturalWidth > 40); }; img.onerror = () => { clearTimeout(t); ok(false); }; img.src = /mjpe?g|stream/i.test(u) ? u : u + (u.includes('?') ? '&' : '?') + 't=' + Date.now(); });
+async function openCam(c) {
+  const id = ++searchReq, box = el('div', 'cam', '正在開啟影像…'), site = CAMSITE[c.area], link = (t, u, s) => { const a = el('a', 'row', t); a.href = u; a.target = '_blank'; a.rel = 'noopener'; if (s) a.append(el('small', '', s)); return a; };
+  $('list').replaceChildren(el('p', '', c.name), box, ...(c.next ? [row('看下一支', c.next.name, () => { map.flyTo({ center: c.next.p, zoom: 15 }); openCam(c.next); })] : []), row('回監視器清單', '', listCams));
+  for (const u of camUrls(c)) { const i = el('img'); i.alt = c.name + ' 即時影像'; const ok = await tryCam(u, i, 9000); if (id !== searchReq) { i.src = ''; return; } if (ok) { box.replaceChildren(i); camBad.delete(hostOf(u)); return; } i.removeAttribute('src'); camBad.add(hostOf(u)); }
+  box.replaceChildren(el('p', '', '這支沒辦法直接在這裡顯示。可能是機關換了網址，或影像只能在他們自己的網頁播放。'), ...(site ? [link('改看' + site[0], site[1], '在那裡找同一個路口')] : []), ...(web(c.url) ? [link('仍要開啟原本的網址', web(c.url), '出現 404 就是機關已經停用這個網址')] : []));
 }
 async function listCams() {
   if (!cred) return keyForm();
-  const id = ++searchReq, r = routes[pick], c = map.getCenter().toArray(); let ok = 0, found = [];
+  const id = ++searchReq, r = routes[pick], mine = me && !r, c = mine ? me.p : map.getCenter().toArray(); let ok = 0, found = [];
   show('go', false); message('正在讀取監視器…');
   for (const a of areas(CCTV)) {
     try {
@@ -2022,19 +2076,19 @@ async function listCams() {
       for (const x of cams) {
         const p = [+x.PositionLon, +x.PositionLat]; if (!p[0] || !(x.VideoStreamURL || x.VideoImageURL)) continue;
         const s = r ? nearestOn(r.line, r.cum, p, 0, r.line.length) : { off: meters(c, p), at: meters(c, p) };
-        if (s.off < (r ? 120 : 3000)) found.push({ p, at: s.at, name: x.SurveillanceDescription || [x.RoadName, x.LocationMile].filter(Boolean).join(' ') || '監視器', url: x.VideoStreamURL, img: x.VideoImageURL });
+        if (s.off < (r ? 120 : 3000)) found.push({ p, at: s.at, name: x.SurveillanceDescription || [x.RoadName, x.LocationMile].filter(Boolean).join(' ') || '監視器', url: x.VideoStreamURL, img: x.VideoImageURL, area: a });
       }
     } catch (e) { console.warn(a, e); }
   }
   if (id !== searchReq || nav) return;
   if (!ok) return keyForm('監視器讀取失敗。請檢查金鑰；也可能是 TDX 不接受網頁直接連線。');
-  clearPois(); found = found.sort((a, b) => a.at - b.at).slice(0, 60);
+  clearPois(); found = found.sort((a, b) => a.at - b.at).slice(0, 60); found.forEach((f, i) => f.next = found[i + 1]);
   pois = found.map(f => {
     const m = new maplibregl.Marker({ color: '#5b3fa8', scale: .75 }).setLngLat(f.p).addTo(map);
     m.getElement().addEventListener('click', e => { e.stopPropagation(); openCam(f); }); return m;
   });
-  $('list').replaceChildren(el('p', '', found.length ? (r ? '沿途' : '附近') + '監視器 ' + found.length + ' 支，請停車時再看。' : '這一帶沒有公開的監視器。'),
-    ...found.map(f => row(f.name, (r ? '距起點 ' : '') + fmtDist(f.at), () => { map.flyTo({ center: f.p, zoom: 15 }); openCam(f); })), row('返回', '', back));
+  $('list').replaceChildren(el('p', '', found.length ? (r ? '沿途' : '附近') + '監視器 ' + found.length + ' 支，' + (r ? '依路線順序' : mine ? '離你由近到遠' : '離地圖中間由近到遠') + '，請停車時再看。' : '這一帶沒有公開的監視器。'),
+    ...found.map(f => row(f.name, (r ? '距起點 ' : '') + fmtDist(f.at) + (camUrls(f).length && camUrls(f).every(u => camBad.has(hostOf(u))) ? '，同一來源剛才打不開' : ''), () => { map.flyTo({ center: f.p, zoom: 15 }); openCam(f); })), row('返回', '', back));
 }
 $('cctv').onclick = listCams;
 
@@ -2102,7 +2156,7 @@ function placeProgress(s, speed) {
   const nth = atLight && d < 600 && turning(step.maneuver) ? lights.length : 0;
   const multi = (world?.S || []).some(x => x.n > 1 && Math.abs(x.at - s.at) < 20), hint = turning(m) && side && !lanes?.length && d < 500 && d > 30 && multi ? (mode === 'moto' && /^(sharp )?left$/.test(m.modifier || '') ? '左轉請留意兩段式左轉標誌' : '請提前' + (side < 0 ? '靠左' : '靠右')) : '';
   const toward = [nth ? (nth > 1 ? '第 ' + nth + ' 個紅綠燈' : '下一個紅綠燈') : '', step.destinations ? '去往 ' + step.destinations.split(/[,:]\s*/).slice(0, 2).join('、') : '', hint].filter(Boolean).join('　');
-  show('toward', !!toward); $('toward').textContent = toward; $('toward').classList.toggle('tip', !!hint);
+  $('sign').classList.toggle('far', d > 400 && !ramp); show('toward', !!toward); $('toward').textContent = toward; $('toward').classList.toggle('tip', !!hint);
   $('arrow').innerHTML = arrowPath(step.maneuver);
   const soon = after && after.at - step.at < 350 && d < 1200; show('next', !!soon); if (soon) $('next').lastChild.innerHTML = arrowPath(after.maneuver);
   const here = cur.name || cur.ref || ''; n.here = here; const lim0 = limitAt(r, s.at); show('road', !!here); $('road').lastElementChild.textContent = here; $('road').firstElementChild.hidden = !lim0; $('road').firstElementChild.textContent = lim0 || '';
@@ -2230,11 +2284,16 @@ function lampGuess(a, now) {   // 剛分享的剩餘秒數 > 剛看完一輪 > �
 function lampCard(s, speed) {
   const n = nav, r = n.r, h = (r.hazards || []).find(h => h.kind === 'sig' && h.at > s.at - 6 && h.at < s.at + 120), still = n.sim ? n.paused : speed < 1.2, on = h && (still || lampAt?.h === h && speed < 4);
   if (inTaipei(pointAt(r.line, r.cum, s.at))) openData('lamps.json'); crossCard(s);
+  if (agreed('lamp') === '0') { if (lampAt) { lampAt = null; show('lamp', false); } return; }
   if (!on) { if (lampAt) { lampAt = null; show('lamp', false); } return; } if (lampAt?.h === h) return;
   lampAt = { h, key: lampKey(h, headAt(r, Math.max(0, h.at - 20))), demo: n.sim }; lampDraw(true);
 }
 function lampDraw(full) {
   const a = lampAt; if (!a) return; if (!nav) { lampAt = null; return show('lamp', false); }
+  if (agreed('lamp') !== '1') {
+    if (agreed('lamp') === '0') return show('lamp', false); if (!full) return; const w = el('div', 'taps'), x = el('button', 'x', '不使用'), y = el('button', 's', '先看說明'), off = () => { agree('lamp', '0'); lampAt = null; show('lamp', false); toast('不使用倒數。之後可以在「更多」開啟', 3000); };
+    x.onclick = off; y.onclick = () => notice('lamp', () => lampDraw(true), off); w.append(x, y); $('lamp').className = ''; $('lamp').replaceChildren(el('b', '', '紅綠燈倒數'), el('p', '', '會用到位置和車速，有疑慮請不要開啟。'), w); return show('lamp', true);
+  }
   const now = netNow(), log = lampAll(a), f = lampGuess(a, now), box = $('lamp'), st = f && (f.live || !f.wait && lampState(f, now)), left = st && Math.ceil(st.left);
   const head = !st ? '紅綠燈倒數' : st.green ? (left > 5 ? '綠燈約剩 ' + left + ' 秒' : '快變燈了') : left > 5 ? (st.green === false ? '紅燈約剩 ' : '約 ') + left + ' 秒' + (st.green === null ? '後變綠' : '') : '請看現場號誌';
   const from = log.some(x => !x.mine && !a.demo) ? '大家的回報' : '紀錄', sub = f?.live ? (f.other ? '其他人剛分享' : '你剛分享') + '的秒數，以現場號誌為準' : f?.gov ? '依台北市公開時制推算，以現場號誌為準' : f?.wait ? '台北市公開時制：週期 ' + f.C + ' 秒。變燈時按一下就能倒數' : f ? (f.t0 ? '依剛才的' + from : '依 ' + f.n + ' 次' + from) + '推算，以現場號誌為準' : log.length ? '已有 ' + log.length + ' 筆' + from + '。看完一輪（綠、紅、再綠）就能倒數' : '還沒有這個路口的資料。請乘客在變燈時按一下';
@@ -2290,7 +2349,7 @@ function netLamps(a) {   // 同一個路口、同方向：座標可能差一個�
   const out = [], dir = a.key.at(-1); for (const [k, list] of lampNet) { const [x, y, d] = k.split(','); if (d === dir && meters([+x, +y], a.h.p) < 40) out.push(...list); } const mine = lampLog[a.key] || []; return out.filter(o => !mine.some(m => m.k === o.k && Math.abs(m.t - o.t) < 1500));
 }
 async function netPull() {
-  if (!shareUrl || netBusy || document.hidden || Date.now() < netFail) return; const n = nav, pts = [];
+  if (agreed('start') !== '1' || !shareUrl || netBusy || document.hidden || Date.now() < netFail) return; const n = nav, pts = [];
   if (n) { const at = n.at || 0; for (let d = -500; d < 9000; d += 700) pts.push(pointAt(n.r.line, n.r.cum, Math.min(n.r.total, Math.max(0, at + d)))); } else { if (!ready || map.getZoom() < 11) return; const c = map.getCenter(); for (const i of [0, -1, 1]) for (const j of [0, -1, 1]) pts.push([c.lng + i * .02, c.lat + j * .02]); }
   const cells = [...new Set(pts.map(gridOf))].slice(0, 12), key = cells.join(); netBusy = true; const t0 = Date.now();
   try {
@@ -2430,7 +2489,7 @@ function openTrack(t) {
 }
 function openPast() {
   searchReq++; show('go', false); $('list').dataset.v = ''; const save = () => { store('nav-been', been); openPast(); };
-  $('list').replaceChildren(row(keepPast ? '✓ 導航時自動記錄' : '開啟自動記錄', keepPast ? '點一下關閉。已存的紀錄會留著' : '導航時記下走過的路和抵達的地方，只存在這台手機，不會上傳', () => { keepPast = !keepPast; try { localStorage.setItem('nav-keep', keepPast ? '1' : '0'); } catch {} toast(keepPast ? '下次導航開始記錄' : '已停止記錄'); openPast(); }),
+  $('list').replaceChildren(row(keepPast ? '✓ 導航時自動記錄' : '開啟自動記錄', keepPast ? '點一下關閉。已存的紀錄會留著' : '導航時記下走過的路和抵達的地方，只存在這台手機，不會上傳', () => { if (!keepPast && agreed('past') !== '1') return notice('past', () => { keepPast = true; try { localStorage.setItem('nav-keep', '1'); } catch {} toast('下次導航開始記錄'); openPast(); }); keepPast = !keepPast; try { localStorage.setItem('nav-keep', keepPast ? '1' : '0'); } catch {} toast(keepPast ? '下次導航開始記錄' : '已停止記錄'); openPast(); }),
     el('p', '', '走過的路'), ...(past.length ? past.map(t => row(t.name, dayText(t.t) + '，' + fmtDist(t.d), () => openTrack(t))) : [el('small', '', '還沒有。開啟後，真正導航超過 200 公尺就會出現。')]),
     el('p', '', '去過的地方'), ...(been.length ? been.map(b => nameRow(row(b.name, dayText(b.t) + '，去過 ' + b.n + ' 次', () => choosePlace(b)), () => renameOf(b, save), () => { if (confirm('刪除「' + b.name + '」？')) { been = been.filter(x => x !== b); save(); } })) : [el('small', '', '還沒有。開啟後，抵達目的地就會出現。')]),
     ...(past.length || been.length ? [row('全部刪除', '', () => { if (confirm('刪除所有軌跡和去過的地方？不能復原。')) { past = []; been = []; store('nav-tracks', past); store('nav-been', been); openPast(); } })] : []), row('返回', '', back)); $('list').scrollTop = 0;
@@ -2444,6 +2503,68 @@ async function openInfo(pl) {
   ask(el('h2', '', pl.name), body, link('在 Google 地圖看評價、照片和營業時間', g), row('分享這個地點', '', () => sharePlace(pl))); let d = null; try { d = (await Promise.all([...new Set([[0, 0], [.0008, 0], [-.0008, 0], [0, .0008], [0, -.0008]].map(([a, b]) => shopCell([pl.p[0] + a, pl.p[1] + b])))].map(k => pack('shop', k)))).flatMap(x => x || []); } catch {}
   const k = canon(pl.name), hit = (d || []).filter(x => meters([x[1], x[2]], pl.p) < 120).map(x => ({ x, n: canon(x[0]) })).filter(({ n }) => n === k || n.includes(k) || k.includes(n)).sort((a, b) => (b.n === k) - (a.n === k) || meters([a.x[1], a.x[2]], pl.p) - meters([b.x[1], b.x[2]], pl.p))[0]?.x;
   if (!body.isConnected) return; const tel = hit?.[3], adr = hit?.[4] || pl.sub; body.replaceChildren(...(adr ? [el('p', '', '地址：' + adr)] : []), ...(tel ? [link('撥打 ' + tel, 'tel:' + tel.replace(/[^\d+]/g, ''))] : []), el('small', '', hit ? '電話與地址來自 Overture Maps 開放資料，可能已變更。' : '開放資料裡沒有這一家的電話，請到 Google 地圖查看。'));
+}
+/* ===== 停車場收費：台北、新北、桃園每天下載的公開資料，其他縣市用 TDX 補充 ===== */
+const LOT = { u: '室內地下', s: '立體停車場', i: '室內，附設在大樓', m: '機械式', t: '機械塔', o: '露天平面', f: '平面車位，室內外未註明' }, LOTSET = { in: 'usi', out: 'o', mech: 'mt' };
+let lotAsk = null, lotDate = '', lotSort = 'near', lotType = 'all'; try { lotSort = localStorage.getItem('nav-lotsort') || 'near'; } catch {}
+const lotsReady = () => lotAsk ||= getJSON(OPEN + 'parking.json', {}, 40000).then(d => { lotDate = d.date; return d.lots.map(([name, x, y, sub, car, moto, t, n, nm, pay, hours]) => ({ p: [x, y], name, sub, lot: { car, moto, t, n, nm, pay, hours } })); }).catch(e => { console.warn('parking', e.message); lotAsk = null; return []; });
+const LOTCITY = ['Taipei', 'NewTaipei', 'Taoyuan'], zh = o => typeof o === 'string' ? o : o?.Zh_tw || '';
+function readFee(t) {   // TDX 只有文字，只認得寫法明確的小型車每小時收費
+  const s = t.split(/機車|月租/)[0], h = [...s.matchAll(/(\d+)\s*元?\s*(?:\/|每)\s*(?:小)?時|每(?:小)?時\s*(\d+)\s*元/g)].map(m => +(m[1] || m[2])).filter(v => v <= 400);
+  return h.length ? [Math.min(...h), Math.max(...h), null, null] : null;
+}
+async function tdxLots(c) {
+  if (!cred) return []; const a = Object.keys(CITY).sort((a, b) => meters(c, CITY[a]) - meters(c, CITY[b]))[0]; if (LOTCITY.includes(a)) return [];
+  const d = await tdxTry('@v1/Parking/OffStreet/CarPark/City/' + a, 864e5); return (d || []).map(x => { const pay = zh(x.FareDescription), name = zh(x.CarParkName), more = name + zh(x.Description) + (x.Address || ''); return { p: [+x.CarParkPosition?.PositionLon, +x.CarParkPosition?.PositionLat], name: name || '停車場', sub: x.Address || '', lot: { car: readFee(pay), moto: null, t: /塔/.test(more) ? 't' : /機械/.test(more) ? 'm' : /立體/.test(more) ? 's' : /地下|B\d/.test(more) ? 'u' : /平面|空地|露天/.test(more) ? 'o' : '', n: 0, nm: 0, pay, hours: '', tdx: true } }; }).filter(x => x.p[0] && x.p[1]);
+}
+async function lotsFor(c) { const [a, b] = await Promise.all([lotsReady(), tdxLots(c)]); return a.concat(b).filter(x => mode === 'moto' ? x.lot.moto || x.lot.nm : x.lot.car || x.lot.n || x.lot.tdx || !x.lot.moto); }
+const feeOf = f => f.lot?.[mode === 'moto' ? 'moto' : 'car'], costOf = f => { const q = feeOf(f); return !q ? 1e9 : q[2] !== null ? q[2] : Math.min(q[1] * 2, q[3] || 1e9); };
+const feeText = f => { const q = feeOf(f); if (!f.lot) return '沒有收費資料'; if (!q) return /月租|月票|季租/.test(f.lot.pay) && !/時|次/.test(f.lot.pay.replace(/計時/, '')) ? '只公布月租' : f.lot.pay ? '收費請看說明' : '收費未公布'; return q[1] === 0 ? '免費' : q[2] !== null ? '一次 ' + q[2] + ' 元' : '每小時 ' + (q[0] === q[1] ? q[1] : q[0] + '～' + q[1]) + ' 元'; };
+function joinLots(list, lots) {   // 同一座停車場只留有收費資料的那一筆
+  const same = f => lots.some(x => { const g = meters(f.p, x.p); if (g > 120) return false; if (g < 35 && (f.name.startsWith('沒有') || f.name === '停車場')) return true; const a = canon(f.name).replace(/停車場|地下|平面|立體/g, ''), b = canon(x.name).replace(/停車場|地下|平面|立體/g, ''); return a.length > 1 && b.length > 1 && (a.includes(b) || b.includes(a)); });
+  return [...list.filter(f => !same(f)), ...lots];
+}
+function openLot(f, go) {
+  const q = f.lot, li = (a, b) => b ? el('p', '', a + '：' + b) : '', act = el('button', 'primary', go.label); act.onclick = () => { $('ask')?.remove(); go.fn(f); };
+  const box = el('div', 'go'), no = el('button', 'second', '關閉'); no.onclick = () => $('ask')?.remove(); box.append(no, act);
+  ask(el('h2', '', f.name), ...[li('收費', feeText(f) + (costOf(f) < 1e9 && costOf(f) ? '，停 2 小時約 ' + costOf(f) + ' 元' : '')), li('類型', q ? LOT[q.t] || '公告沒有註明' : '沒有資料'), li('車位', q ? [q.n ? '汽車 ' + q.n + ' 格' : '', q.nm ? '機車 ' + q.nm + ' 格' : ''].filter(Boolean).join('，') : ''), li('時間', q?.hours), li('地址', f.sub), li('公告原文', q?.pay)].filter(Boolean),
+    el('small', '', q ? (q.tdx ? '資料來自 TDX。' : '資料來自市政府公開資料，' + lotDate + ' 下載。') + '類型是從公告的名稱、地址和說明判斷，收費與類型以現場標示為準，沒有即時空位。' : '這一處沒有公開的收費資料，請看現場標示。'), box);
+}
+function lotList(all, o) {   // o：way 沿途、go 選定後的動作、note、title、tabs、redo
+  const moto = mode === 'moto', set = LOTSET[lotType], has = all.filter(f => !set || f.lot && f.lot.t && set.includes(f.lot.t));
+  const paid = has.filter(f => costOf(f) < 1e9), dist = f => o.way ? f.at : f.off, show1 = lotSort === 'fee' ? paid.sort((a, b) => costOf(a) - costOf(b) || dist(a) - dist(b)) : [...has].sort((a, b) => dist(a) - dist(b)), no = f => f.name.startsWith('沒有');
+  const list = lotSort === 'fee' ? show1.slice(0, 30) : show1.filter((f => { let k = 0; return f => !no(f) || ++k <= 6; })()).slice(0, 30);
+  const bar = (items, cur, set) => { const d = el('div', 'tabs small lotbar'); for (const [v, t] of items) { const b = el('button', '', t); b.setAttribute('aria-pressed', cur === v); b.onclick = () => { set(v); o.redo(); }; d.append(b); } return d; };
+  clearPois(); pois = list.map(f => { const q = feeOf(f), e = el('button', 'lotpin' + (q ? '' : ' none'), !q ? 'P' : q[1] === 0 ? '免費' : q[2] !== null ? q[2] + '元/次' : q[1] + '元'); e.onclick = ev => { ev.stopPropagation(); openLot(f, o.go); }; e.setAttribute('aria-label', f.name + '，' + feeText(f)); return new maplibregl.Marker({ element: e, anchor: 'bottom' }).setLngLat(f.p).addTo(map); });
+  const rows = list.map(f => { const b = el('button', 'row lot'), t = el('span', 'lt'), q = f.lot; t.append(el('b', '', f.name), el('em', costOf(f) < 1e9 ? '' : 'none', feeText(f)));
+    b.append(t, el('small', '', [q ? LOT[q.t] || '類型未註明' : '', lotSort === 'fee' && costOf(f) ? '停 2 小時約 ' + costOf(f) + ' 元' : '', q && (moto ? q.nm : q.n) ? (moto ? q.nm : q.n) + ' 格' : ''].filter(Boolean).join('，')), el('small', '', (o.way ? '距起點 ' + fmtDist(f.at) + '，離路線約 ' + fmtDist(f.off) : (o.end ? '離目的地 ' : '直線 ') + fmtDist(f.off)) + (f.sub ? '，' + f.sub : ''))); b.onclick = () => openLot(f, o.go); return b; });
+  const say = !list.length ? (lotSort === 'fee' && has.length ? '附近的停車場都沒有公開臨停價，請改看「' + (o.way ? '依路線' : '由近到遠') + '」。' : '沒有找到符合的停車場。') : (lotSort === 'fee' ? '停 2 小時由便宜到貴。不同時段不同價時，用較高的價格算。' + (has.length > paid.length ? '另有 ' + (has.length - paid.length) + ' 處沒公布臨停價，沒有列入。' : '') : paid.length + ' 處有收費資料。') + (moto ? '顯示機車收費。' : '');
+  $('list').dataset.v = ''; $('list').replaceChildren(...(o.tabs ? [o.tabs] : []), bar([['near', o.way ? '依路線' : '由近到遠'], ['fee', '價錢低到高']], lotSort, v => { lotSort = v; try { localStorage.setItem('nav-lotsort', v); } catch {} }), bar([['all', '全部'], ['in', '室內'], ['out', '露天'], ['mech', '機械']], lotType, v => lotType = v),
+    el('p', '', say), ...(o.note ? [el('small', '', o.note)] : []), ...rows, row('返回', '', back)); $('list').scrollTop = 0; return list;
+}
+/* ===== 即時路況說明面板 ===== */
+const CN = { Taipei: '台北市', NewTaipei: '新北市', Keelung: '基隆市', Taoyuan: '桃園市', Hsinchu: '新竹市', HsinchuCounty: '新竹縣', MiaoliCounty: '苗栗縣', Taichung: '台中市', ChanghuaCounty: '彰化縣', NantouCounty: '南投縣', YunlinCounty: '雲林縣', Chiayi: '嘉義市', ChiayiCounty: '嘉義縣', Tainan: '台南市', Kaohsiung: '高雄市', PingtungCounty: '屏東縣', YilanCounty: '宜蘭縣', HualienCounty: '花蓮縣', TaitungCounty: '台東縣', KinmenCounty: '金門縣' };
+const areaName = a => a === 'Freeway' ? '國道' : a === 'Highway' ? '省道' : CN[a.slice(5)] || a;
+let liveLog = new Map(), liveBusy = false, liveCount = null;
+function liveStep(a, t, features) {   // 每讀完一個來源就先畫上去，不用等全部讀完
+  liveLog.set(a, t); if (features && ready && liveOn) map.getSource('traffic').setData({ type: 'FeatureCollection', features: [...features] }); $('list').scrollTop = 0; livePaint();
+}
+function livePaint() {
+  const box = $('livebox'); if (!box) return; const c = liveCount, out = [];
+  out.push(el('p', 'state', !liveOn ? '路況已關閉' : liveBusy ? '讀取中，讀到的會先畫在地圖上…' : c && c.n ? '已更新 ' + liveAt + '，地圖上有 ' + c.n + ' 段路有路況' : '讀完了，這一帶目前沒有路況資料'));
+  if (liveOn && liveLog.size) { const d = el('div', 'srcs'); for (const [a, t] of liveLog) d.append(el('span', '', a + '：' + t)); out.push(d); }
+  if (c && c.n && !liveBusy && liveOn) { out.push(el('p', '', '順暢 ' + c[1] + ' 段，車多 ' + c[2] + ' 段，壅塞 ' + (c[3] + c[4]) + ' 段' + (c[6] ? '，可能封閉 ' + c[6] + ' 段' : '') + '。' + (c.near ? (c.near.off > 1500 ? '離你最近的有資料路段在 ' + fmtDist(c.near.off) + '外，附近的小路沒有感測器。' : '') : ''))); if (c.near) out.push(row('把地圖移到最近的有資料路段', '距離 ' + fmtDist(c.near.off), () => map.flyTo({ center: c.near.p, zoom: 14 }))); }
+  box.replaceChildren(...out);
+}
+function countLive(features) {
+  const c = { n: 0, 1: 0, 2: 0, 3: 0, 4: 0, 6: 0, near: null }, o = me ? me.p : map.getCenter().toArray();
+  for (const f of features) { const v = f.properties.lv === 5 ? 4 : f.properties.lv; c.n++; c[v]++; for (const l of f.geometry.coordinates) for (const p of l) if (p[0]) { const off = meters(o, p); if (!c.near || off < c.near.off) c.near = { off, p }; } } return c;
+}
+function livePanel() {
+  show('go', false); searchReq++; clearPois(); const key = el('div', 'legend'); for (const [v, t] of [[1, '順暢'], [2, '車多'], [3, '壅塞'], [4, '嚴重壅塞'], [6, '可能封閉']]) { const s = el('span', '', t), i = el('i'); i.style.background = v === 1 ? '#19a55b' : v === 2 ? '#f2a900' : LV[v]; s.prepend(i); key.append(s); }
+  const box = el('div'); box.id = 'livebox';
+  $('list').dataset.v = ''; $('list').replaceChildren(el('p', '', '即時路況會把現在的車速畫在地圖上。規劃路線後，路線也會跟著變色，並把塞車的時間算進去，每 2 分鐘更新一次。'), key, box, el('small', '', '只有裝了感測器的國道、省道和主要市區道路才有顏色，巷弄沒有資料。' + (ttKey ? '' : '加上免費的 TomTom 金鑰可以多涵蓋一些市區道路。')),
+    liveOn ? row('關閉即時路況', '', () => { setLive(false); back(); }) : '', row('路況金鑰', cred || ttKey ? '已儲存 ' + [cred && 'TDX', ttKey && 'TomTom'].filter(Boolean).join('、') : '', () => keyForm()), row('返回', '路況會繼續開著', back)); $('list').scrollTop = 0; livePaint();
 }
 /* 右側路況光柱 */
 function beamMarks() {
@@ -2533,14 +2654,15 @@ const sheetOn = on => { show('sheet', on); $('more').setAttribute('aria-expanded
 function openSheet() {
   const btn = (t, fn, on) => { const b = el('button', '', t); if (on !== undefined) b.setAttribute('aria-pressed', on); b.onclick = fn; return b; }, grid = (...k) => { const d = el('div', 'grid'); d.append(...k); return d; };
   $('sheet').replaceChildren(el('h3', '', '沿途停靠'), grid(...Object.entries(STOPS).filter(([k]) => mode === 'moto' ? k !== 'p' : k !== 'm').map(([k, t]) => btn(t, () => sheetStops(k)))),
-    el('h3', '', '顯示與行程' + (awakeOk ? '　螢幕保持開啟中' : '')), grid(btn('配色：' + LOOKS[look], nextLook), btn('喜愛目的地', () => { toggleSpot(nav.dest); openSheet(); }, hasSpot(nav.dest)), btn('終點停車', () => sheetStops(mode === 'moto' ? 'm' : 'p', true)), btn('分享行程', shareTrip), ...(shareUrl ? [btn('回報路況', reportMenu)] : []), btn('Google', () => window.open(googleTrip(me && !nav.sim ? me.p : pointAt(nav.r.line, nav.r.cum, nav.at), nav.dest.p), '_blank', 'noopener')), ...(nav.vias.length ? [btn('取消經過', () => { nav.vias = []; sheetOn(false); $('refresh').onclick(); })] : [])));
+    el('h3', '', '顯示與行程' + (awakeOk ? '　螢幕保持開啟中' : '')), grid(btn('配色：' + LOOKS[look], nextLook), btn('喜愛目的地', () => { toggleSpot(nav.dest); openSheet(); }, hasSpot(nav.dest)), btn('終點停車', () => sheetStops(mode === 'moto' ? 'm' : 'p', true)), btn('分享行程', shareTrip), btn('紅綠燈倒數：' + (agreed('lamp') === '1' ? '開' : '關'), () => { const off = () => { lampAt = null; show('lamp', false); openSheet(); }; if (agreed('lamp') === '1') { agree('lamp', '0'); off(); } else notice('lamp', openSheet, off); }, agreed('lamp') === '1'), ...(shareUrl ? [btn('回報路況', reportMenu)] : []), btn('Google', () => window.open(googleTrip(me && !nav.sim ? me.p : pointAt(nav.r.line, nav.r.cum, nav.at), nav.dest.p), '_blank', 'noopener')), ...(nav.vias.length ? [btn('取消經過', () => { nav.vias = []; sheetOn(false); $('refresh').onclick(); })] : [])));
   sheetOn(true);
 }
 async function sheetStops(kind, end) {
   const n = nav, r = n.r; $('sheet').replaceChildren(el('p', '', '正在讀取…'));
   try {
-    const list = (end ? await stopsNear(kind, n.dest.p, 800) : await stopsAlong(kind, r, n.at)).slice(0, 12); if (nav !== n) return;
-    $('sheet').replaceChildren(el('h3', '', list.length ? (end ? '終點附近的' : '前方順路的') + STOPS[kind] + '，點一下就改道' : '沒有找到' + STOPS[kind]), ...list.map(f => row(f.name, end ? '離終點 ' + fmtDist(f.off) + '，沒有即時空位資料' : '前方 ' + fmtDist(f.at - n.at) + '，離路線約 ' + fmtDist(f.off), () => {
+    let list = end ? await stopsNear(kind, n.dest.p, 800) : await stopsAlong(kind, r, n.at);
+    if (end) { const c = n.dest.p; list = joinLots(list, (await lotsFor(c)).map(f => ({ ...f, off: meters(c, f.p) })).filter(f => f.off <= 800)).sort((a, b) => costOf(a) - costOf(b) || a.off - b.off); } list = list.slice(0, 12); if (nav !== n) return;
+    $('sheet').replaceChildren(el('h3', '', list.length ? (end ? '終點附近的' : '前方順路的') + STOPS[kind] + '，點一下就改道' : '沒有找到' + STOPS[kind]), ...list.map(f => row(f.name, end ? [feeText(f), LOT[f.lot?.t], '離終點 ' + fmtDist(f.off)].filter(Boolean).join('，') : '前方 ' + fmtDist(f.at - n.at) + '，離路線約 ' + fmtDist(f.off), () => {
       if (end) { n.dest = to = f; toMark.setLngLat(f.p); } else n.vias.unshift(f.p); sheetOn(false); $('refresh').onclick();
     })), row('返回', '', openSheet));
   } catch (e) { $('sheet').replaceChildren(el('p', '', '讀取失敗：' + why(e) + '。'), row('返回', '', openSheet)); }
@@ -2549,17 +2671,19 @@ async function shareTrip() {
   const text = `我正前往「${nav.dest.name}」，${$('eta').textContent}，還有 ${$('left').textContent.split('　')[0]}。`;
   try { if (navigator.share) await navigator.share({ text, url: placeUrl(nav.dest) }); else { await navigator.clipboard.writeText(text + '\n' + placeUrl(nav.dest)); toast('已複製行程文字'); } } catch (e) { if (e.name !== 'AbortError') toast('這個瀏覽器不能分享'); }
 }
+let signMini = false; try { signMini = localStorage.getItem('nav-sign') === 'mini'; } catch {} $('sign').classList.toggle('mini', signMini);
+$('sign').onclick = () => { signMini = !signMini; $('sign').classList.toggle('mini', signMini); try { localStorage.setItem('nav-sign', signMini ? 'mini' : ''); } catch {} toast(signMini ? '路牌已縮到最小，再點一下還原' : '路牌已還原', 1800); };
 $('more').onclick = () => { if (nav?.choosing) return resume(); $('sheet').hidden ? openSheet() : sheetOn(false); };
 $('recenter').onclick = resume;
 $('view').onclick = () => { nav?.choosing ? resume() : openRoutes(); };
-$('north').onclick = () => { if (!nav) return; nav.north = !nav.north; $('north').firstElementChild.textContent = nav.north ? '平面' : '立體'; $('north').lastElementChild.textContent = nav.north ? '北朝上' : '跟車'; $('north').setAttribute('aria-pressed', !nav.north); resume(); };
+$('north').onclick = () => { if (!nav) return; nav.north = !nav.north; $('north').firstElementChild.textContent = nav.north ? '平面' : '立體'; $('north').setAttribute('aria-pressed', !nav.north); resume(); };
 for (const ev of ['dragstart', 'zoomstart', 'rotatestart', 'pitchstart']) map.on(ev, e => { if (nav && e.originalEvent) release(); });
 map.getCanvasContainer().addEventListener('pointerdown', () => { if (!nav) return; nav.hold = true; clearTimeout(nav.held); const n = nav; n.held = setTimeout(() => { n.hold = false; }, 4000); });   // 系統手勢可能吃掉放開的事件，逾時自動解除
 for (const ev of ['pointerup', 'pointercancel', 'touchend']) addEventListener(ev, () => { if (nav) nav.hold = false; });
 map.getCanvasContainer().addEventListener('wheel', () => { if (nav) release(); }, { passive: true });
 setTimeout(openLink, 0);
 camsReady.then(() => { if (!nav && routes[pick] && !$('go').hidden) { buildHazards(routes[pick]); listRoutes(); } });
-autoLook(); home(); useMe(true);   // 一開網頁就取得我的位置
+autoLook(); home(); if (agreed('start') === '0') fromHint('起點：點 ◎ 用我的位置', true); else useMe(true);   // 一開網頁就取得我的位置
 }
 </script>
 </body>

@@ -11,6 +11,7 @@
 - `place/`：車站、地標與店家名稱索引。車站、學校、醫院、機場等取自 © OpenStreetMap 貢獻者（ODbL），店家與其他地點取自 Overture Maps 2026-12-16.0 的 places（CDLA Permissive 2.0 等，見 Overture 授權說明），已去除重複與位置明顯有誤的項目
 - `cameras.json`：測速、闖紅燈與科技執法地點來自內政部警政署及各縣市警察局等機關的開放資料，依[政府資料開放授權條款](https://data.gov.tw/license)使用；平交道與部分座標 © OpenStreetMap 貢獻者（ODbL）。整理自 [tw-speed-cameras](https://github.com/HansChen00021/tw-speed-cameras)，資料日期 2027-01-01，位置與速限以現場標誌為準。已排除該專案註明不得再利用的民間網站、Google 地圖座標等來源。
 - `freeway.json`、`minor/`：國道與台61線上的定位點，以及窄巷、偏僻小路、產業道路的位置，取自 Overture Maps 2026-12-16.0 與 Layercake，原始資料 © OpenStreetMap 貢獻者（ODbL）。窄路是依道路等級、路寬與名稱推估，不保證完整
+- 停車場收費（`open-data` 分支的 `parking.json`，每天由 `tools/parking.py` 整理）：臺北市停車場資訊、新北市路外公共停車場資訊、桃園市路外停車資訊，依[政府資料開放授權條款](https://data.gov.tw/license)使用；收費與類型由公告文字判讀。其他縣市在使用者有 TDX 金鑰時由 TDX 補充
 - `bld/`：建物輪廓，取自 Overture Maps 2026-12-16.0 的 buildings，原始資料為 © OpenStreetMap 貢獻者（ODbL）與 Shi 等人的東亞建物資料集（[zenodo 8174931](https://zenodo.org/records/8174931)，CC BY 4.0）；已簡化輪廓並略去 45 平方公尺以下的建物。多數建物沒有高度資料，高度為推估值
 - 天氣：中央氣象署氣象資料開放平臺（O-A0003-001 測站觀測、O-A0002-001 雨量、F-D0047-093 鄉鎮天氣預報），依[政府資料開放授權條款](https://data.gov.tw/license)使用，網頁直接讀取官方公開的 [AWS 存放區](https://registry.opendata.aws/cwa_opendata)，不送出使用者位置。
 - `shop/`：店家電話與地址，取自 Overture Maps 2026-12-16.0 的 places（授權見 Overture 說明）。Google 評價不在本站顯示，只提供前往 Google 地圖的連結。
