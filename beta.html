@@ -294,6 +294,7 @@ body.routed #panel #go[hidden]{display:flex!important}body.routed #panel.folded{
 .pin{width:0;height:0;z-index:2}.pin.on{z-index:3}.pin .tag{position:absolute;transform:translate(-50%,-50%);border:2px solid #8b98a5}.pin.on .tag{border-color:#fff}.pin i{position:absolute;left:0;top:-1.5px;height:3px;background:#8b98a5;transform-origin:0 50%}.pin.on i{background:var(--route)}.pin u{position:absolute;left:-6px;top:-6px;width:12px;height:12px;border-radius:50%;background:#8b98a5;border:2px solid #fff;box-sizing:border-box}.pin.on u{background:var(--route)}
 @media(max-width:700px),(max-height:700px){body.routed #panel:has(#go[hidden]) .modes{display:none}body.routed #panel:has(#go[hidden]) .strips{display:flex;overflow-x:auto;gap:6px;padding:0 12px;scrollbar-width:none}body.routed #panel:has(#go[hidden]) .strips .near{display:flex;flex:none;padding:10px 0 0}body.routed #panel:has(#go[hidden]) .strips button{flex:none;padding:0 13px}}
 body.zoomed #alerts.flat .pill:not(.shot){display:none}body.zoomed #alerts.flat{transform:scale(.84);transform-origin:top right}body.zoomed #alerts.flat:not(.right){transform-origin:top left}
+.vol{padding:0 4px 4px}.volrow{display:flex;align-items:center;gap:8px}.volrow input{flex:1;min-width:0;height:46px;accent-color:var(--route)}.volrow button{flex:none;width:46px;min-height:46px;border-radius:12px;background:var(--fill);font-size:22px;font-weight:700}.volrow .try{width:auto;padding:0 14px;font-size:16px;background:var(--route);color:#fff}.volrow output{flex:none;width:50px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}.vol small{display:block;color:var(--soft);font-size:13px;line-height:1.45}
 </style>
 </head>
 <body>
@@ -507,6 +508,18 @@ function drawLanes(step, d) {
 let calm = false; try { calm = localStorage.getItem('nav-calm') === '1'; } catch {}
 let voiceMode = 2;   // 2 詳細、1 精簡、0 靜音
 /* 語音：自己排隊，一次只交給系統一句。iPhone 在「取消後立刻再念」時常會整個沒聲音，所以中間留空檔，沒出聲就重試 */
+/* 語音音量：網頁只能在手機目前的音量以內調小，100% 就是手機本身的音量；存在這支手機 */
+let vol = 100; try { const v = parseInt(localStorage.getItem('nav-vol') ?? '100', 10); vol = v >= 10 && v <= 100 ? v : 100; } catch {}
+function setVol(v) { vol = Math.max(10, Math.min(100, Math.round(v / 10) * 10)); try { localStorage.setItem('nav-vol', vol); } catch {} for (const b of document.querySelectorAll('.vol')) { b.querySelector('output').textContent = vol + '%'; b.querySelector('input').value = vol; } }
+function tryVol() {
+  if (!voiceOn) { voiceMode = 2; voiceOn = true; $('voice').lastElementChild.textContent = '詳細'; $('voice').classList.remove('off'); }
+  try { audio ||= new (window.AudioContext || window.webkitAudioContext)(); audio.resume?.(); } catch {} hush(); speak('前方三百公尺，右轉。音量百分之' + vol); if (!('speechSynthesis' in window)) toast('這個瀏覽器不支援語音', 3000);
+}
+function volBox() {
+  const d = el('div', 'vol'), i = el('input'), o = el('output', '', vol + '%'), a = el('button', '', '－'), b = el('button', '', '＋'), t = el('button', 'try', '試聽'), row = el('div', 'volrow'); a.setAttribute('aria-label', '音量小一點'); b.setAttribute('aria-label', '音量大一點');
+  i.type = 'range'; i.min = 10; i.max = 100; i.step = 10; i.value = vol; i.setAttribute('aria-label', '導航語音音量'); i.oninput = () => setVol(+i.value); i.onchange = tryVol; a.onclick = () => { setVol(vol - 10); tryVol(); }; b.onclick = () => { if (vol > 99) toast('已經是最大。還要更大聲，請按手機側邊的音量鍵', 3500); else setVol(vol + 10); tryVol(); }; t.onclick = tryVol;
+  row.append(a, i, b, o, t); d.append(row, el('small', '', '100% 等於手機目前的音量。要更大聲，請在語音播放時按手機側邊的音量鍵。試聽時大小沒有變，表示這支手機的瀏覽器不讓網頁調整，也請改用側邊的音量鍵。')); return d;
+}
 let sayQ = [], sayNow = null, sayT = 0, sayMiss = 0, sayDead = false, sayVoice = null;
 function hush() { sayQ = []; sayNow = null; clearTimeout(sayT); window.speechSynthesis?.cancel(); }
 function speak(text, low) {   // low：警示排在轉彎提示後面，不打斷
@@ -517,7 +530,7 @@ function speak(text, low) {   // low：警示排在轉彎提示後面，不打�
 function sayPump() {
   if (sayNow || !sayQ.length || !voiceOn) return; const q = sayQ.shift(), u = new SpeechSynthesisUtterance(q.text);
   if (!sayVoice) { const vs = speechSynthesis.getVoices(); sayVoice = vs.find(v => /zh[-_]TW/i.test(v.lang)) || vs.find(v => /^zh/i.test(v.lang)) || null; }
-  u.lang = 'zh-TW'; if (sayVoice) u.voice = sayVoice; u.rate = 1.1; sayNow = u; clearTimeout(sayT);
+  u.lang = 'zh-TW'; if (sayVoice) u.voice = sayVoice; u.rate = 1.1; u.volume = vol / 100; sayNow = u; clearTimeout(sayT);
   const end = ok => { if (sayNow !== u) return; sayNow = null; clearTimeout(sayT); if (ok) { sayMiss = 0; sayDead = false; } setTimeout(sayPump, 60); };
   u.onstart = () => { u.on = true; sayMiss = 0; sayDead = false; }; u.onend = () => end(true); u.onerror = () => end(false);
   try { speechSynthesis.resume(); speechSynthesis.speak(u); } catch { return end(false); }
@@ -1076,7 +1089,7 @@ function home() {
   });
   const fav = Object.keys(FAV).map(k => row(favs[k] ? '到' + FAV[k] : '設定' + FAV[k], favs[k] ? favs[k].name : '設定後一按就能導航', () => { if (favs[k]) return choose('to', favs[k]); favSet = k; $('to').focus(); toast('請搜尋或點地圖選擇' + FAV[k] + '的位置'); }));
   if (favs.home || favs.work) fav.push(row('清除住家與公司', '', () => { favs = {}; try { localStorage.removeItem('nav-favs'); } catch {} home(); }));
-  $('list').dataset.v = ''; $('list').replaceChildren(...(me && !from ? [] : [hereRow()]), row('★ 喜愛路線與地點', trips.length + spots.length ? trips.length + ' 條路線，' + spots.length + ' 個地點' : '儲存後一按就能規劃', openFavs), row('AI 幫我規劃', aiKey ? '說一句話，就填好目的地、經過點和條件' : '選用，要填自己的 Google 金鑰', () => openAI()), row('匯入路線', 'Google、Apple 地圖的網址，或 GPX、KML 檔', openImport), row('軌跡與去過的地方', keepPast ? past.length + ' 條軌跡，' + been.length + ' 個地點' : '尚未開啟記錄，只會存在這台手機', openPast), ...(shareUrl ? [row('回報這裡的路況', '事故、故障車、壅塞、積水、封路、施工', reportMenu)] : []), ...recents.map(r => row(r.name, r.sub, () => choose('to', r))), ...fav, Object.assign(demo, { id: 'demo' }), ...(noteOk ? [row('回報問題或建議', '店家、路線、收費有錯，或想要的功能', () => openNote())] : []), ...(noteOk && boxKey ? [row('看使用者的回報', '只有你看得到', () => openBox())] : []), row('配色：' + LOOKS[look], look === 'auto' ? '依日出日落、隧道與當地天氣切換' : look === 'light' ? '依實際明暗切換，只在導航時感應' : '點一下可以改', nextLook), row('資料來源、隱私與免責說明', '', openAbout));
+  $('list').dataset.v = ''; $('list').replaceChildren(...(me && !from ? [] : [hereRow()]), row('★ 喜愛路線與地點', trips.length + spots.length ? trips.length + ' 條路線，' + spots.length + ' 個地點' : '儲存後一按就能規劃', openFavs), row('AI 幫我規劃', aiKey ? '說一句話，就填好目的地、經過點和條件' : '選用，要填自己的 Google 金鑰', () => openAI()), row('語音音量', '調整導航語音的大小，可以試聽', () => { const g = el('div', 'go'), x = el('button', 'second', '關閉'); x.onclick = () => $('ask')?.remove(); g.append(x); ask(el('h2', '', '語音音量'), volBox(), g); }), row('匯入路線', 'Google、Apple 地圖的網址，或 GPX、KML 檔', openImport), row('軌跡與去過的地方', keepPast ? past.length + ' 條軌跡，' + been.length + ' 個地點' : '尚未開啟記錄，只會存在這台手機', openPast), ...(shareUrl ? [row('回報這裡的路況', '事故、故障車、壅塞、積水、封路、施工', reportMenu)] : []), ...recents.map(r => row(r.name, r.sub, () => choose('to', r))), ...fav, Object.assign(demo, { id: 'demo' }), ...(noteOk ? [row('回報問題或建議', '店家、路線、收費有錯，或想要的功能', () => openNote())] : []), ...(noteOk && boxKey ? [row('看使用者的回報', '只有你看得到', () => openBox())] : []), row('配色：' + LOOKS[look], look === 'auto' ? '依日出日落、隧道與當地天氣切換' : look === 'light' ? '依實際明暗切換，只在導航時感應' : '點一下可以改', nextLook), row('資料來源、隱私與免責說明', '', openAbout));
 }
 $('addvia').onclick = () => addVia();
 $('swap').onclick = () => {
@@ -2441,7 +2454,7 @@ document.addEventListener('visibilitychange', () => { if (nav && !document.hidde
 let audio = null;
 function beep(n = 2) {
   if (!voiceOn || !audio) return;
-  for (let i = 0; i < n; i++) { const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + i * .22; o.frequency.value = 1040; g.gain.setValueAtTime(.25, t); g.gain.exponentialRampToValueAtTime(.001, t + .16); o.connect(g).connect(audio.destination); o.start(t); o.stop(t + .17); }
+  for (let i = 0; i < n; i++) { const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + i * .22; o.frequency.value = 1040; g.gain.setValueAtTime(.4 * vol / 100, t); g.gain.exponentialRampToValueAtTime(.001, t + .16); o.connect(g).connect(audio.destination); o.start(t); o.stop(t + .17); }
 }
 const sizes = new ResizeObserver(() => { const q = $('sign').getBoundingClientRect(), d = document.documentElement.style; if (q.height) d.setProperty('--signB', q.bottom + 'px'); if ($('bar').offsetHeight && $('sheet').hidden) d.setProperty('--barH', $('bar').offsetHeight + 'px'); if (nav) nav.topY = q.bottom + 6; }); sizes.observe($('sign')); sizes.observe($('bar'));
 const driving = () => mode === 'car' || mode === 'moto';
@@ -2922,7 +2935,7 @@ function livePanel() {
     liveOn ? row('關閉即時路況', '', () => { setLive(false); back(); }) : '', row('路況金鑰', cred || ttKey ? '已儲存 ' + [cred && 'TDX', ttKey && 'TomTom'].filter(Boolean).join('、') : '', () => keyForm()), row('返回', '路況會繼續開著', back)); $('list').scrollTop = 0; livePaint();
 }
 /* ===== 版本：有新版時提示，導航中不出現，也不會自己重新整理 ===== */
-const VER = 34, BETA = /beta\.html$/.test(location.pathname); let newVer = 0, verAt = 0, verNo = 0;
+const VER = 35, BETA = /beta\.html$/.test(location.pathname); let newVer = 0, verAt = 0, verNo = 0;
 async function checkVer() {
   if (location.protocol === 'file:' || document.hidden) return;
   if (Date.now() - verAt > 3e5) { verAt = Date.now(); try { const d = await getJSON('version.json?t=' + Date.now(), {}, 8000), v = d[BETA ? 'beta' : 'live']; newVer = v > VER ? v : 0; } catch (e) { console.warn('version', e.message); } }
@@ -3171,7 +3184,7 @@ $('simpos').oninput = e => {   // 拖進度條可直接跳到任一路段
 const sheetOn = on => { show('sheet', on); $('more').setAttribute('aria-expanded', on); };
 function openSheet() {
   const btn = (t, fn, on) => { const b = el('button', '', t); if (on !== undefined) b.setAttribute('aria-pressed', on); b.onclick = fn; return b; }, grid = (...k) => { const d = el('div', 'grid'); d.append(...k); return d; };
-  $('sheet').replaceChildren(el('h3', '', '沿途停靠'), grid(...Object.entries(STOPS).filter(([k]) => mode === 'moto' ? k !== 'p' : k !== 'm').map(([k, t]) => btn(t, () => sheetStops(k)))),
+  $('sheet').replaceChildren(el('h3', '', '語音音量'), volBox(), el('h3', '', '沿途停靠'), grid(...Object.entries(STOPS).filter(([k]) => mode === 'moto' ? k !== 'p' : k !== 'm').map(([k, t]) => btn(t, () => sheetStops(k)))),
     el('h3', '', '顯示與行程' + (awakeOk ? '　螢幕保持開啟中' : '')), grid(btn('配色：' + LOOKS[look], nextLook), btn('喜愛目的地', () => { toggleSpot(nav.dest); openSheet(); }, hasSpot(nav.dest)), btn('終點停車', () => sheetStops(mode === 'moto' ? 'm' : 'p', true)), btn('終點外觀', () => openLook(nav.dest, null)), btn('分享行程', shareTrip), btn('紅綠燈倒數：' + (agreed('lamp') === '1' ? '開' : '關'), () => { const off = () => { lampAt = null; show('lamp', false); openSheet(); }; if (agreed('lamp') === '1') { agree('lamp', '0'); off(); } else notice('lamp', openSheet, off); }, agreed('lamp') === '1'), ...(shareUrl ? [btn('回報路況', reportMenu)] : []), btn('Google', () => window.open(googleTrip(me && !nav.sim ? me.p : pointAt(nav.r.line, nav.r.cum, nav.at), nav.dest.p), '_blank', 'noopener')), ...(nav.vias.length ? [btn('取消經過', () => { nav.vias = []; sheetOn(false); $('refresh').onclick(); })] : [])));
   sheetOn(true);
 }
