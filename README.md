@@ -13,6 +13,9 @@
 - `freeway.json`、`minor/`：國道與台61線上的定位點，以及窄巷、偏僻小路、產業道路的位置，取自 Overture Maps 2026-12-16.0 與 Layercake，原始資料 © OpenStreetMap 貢獻者（ODbL）。窄路是依道路等級、路寬與名稱推估，不保證完整
 - `bld/`：建物輪廓，取自 Overture Maps 2026-12-16.0 的 buildings，原始資料為 © OpenStreetMap 貢獻者（ODbL）與 Shi 等人的東亞建物資料集（[zenodo 8174931](https://zenodo.org/records/8174931)，CC BY 4.0）；已簡化輪廓並略去 45 平方公尺以下的建物。多數建物沒有高度資料，高度為推估值
 - 天氣：中央氣象署氣象資料開放平臺（O-A0003-001 測站觀測、O-A0002-001 雨量、F-D0047-093 鄉鎮天氣預報），依[政府資料開放授權條款](https://data.gov.tw/license)使用，網頁直接讀取官方公開的 [AWS 存放區](https://registry.opendata.aws/cwa_opendata)，不送出使用者位置。
+- `shop/`：店家電話與地址，取自 Overture Maps 2026-12-16.0 的 places（授權見 Overture 說明）。Google 評價不在本站顯示，只提供前往 Google 地圖的連結。
+- 紅綠燈時制：臺北市政府交通局「路口號誌時制計畫」（[145720](https://data.gov.tw/dataset/145720)）；平交道列車推估：國營臺灣鐵路公司時刻表（[6138](https://data.gov.tw/dataset/6138)）與車站基本資料（[33425](https://data.gov.tw/dataset/33425)），皆依[政府資料開放授權條款第1版](https://data.gov.tw/license)。由 `.github/workflows/open-data.yml` 每天下載，經 `tools/open_data.py` 整理後放在 `open-data` 分支。秒數與通過時間都是推估，以現場號誌與警示為準。
+- `share/`：多人共用回報的 Cloudflare 程式，說明見 [share/README.md](share/README.md)。
 
 ## 使用說明與免責
 
