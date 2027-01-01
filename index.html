@@ -217,6 +217,7 @@ button{border:0;background:none;cursor:pointer;min-height:44px;touch-action:mani
 #ask .own{display:flex;gap:8px}#ask input,#ask textarea{flex:1;min-width:0;width:100%;box-sizing:border-box;font-size:16px;padding:10px;border-radius:8px;border:1px solid var(--line);background:transparent;color:inherit;font-family:inherit}#ask textarea{margin-top:10px}#ask .own button{flex:none;min-width:84px;min-height:46px;border-radius:8px}
 #ask .file{flex:1;display:grid;place-items:center;text-align:center;min-height:46px;border-radius:8px;border:1px solid var(--line);font-size:14px;cursor:pointer}#ask a.row{color:inherit;text-decoration:none}#ask .shop{margin:8px 0}
 @media(orientation:landscape) and (max-height:560px){#still,#train{left:72vw;top:12px;width:230px}}
+.tabs{display:flex;gap:6px;padding:4px 0 2px}.tabs button{flex:1;min-height:44px;border-radius:8px;border:1px solid var(--line);font-size:15px;font-weight:600;background:none;color:inherit}.tabs button[aria-pressed=true]{background:var(--route,#6a35dc);color:#fff;border-color:transparent}
 </style>
 </head>
 <body>
@@ -278,7 +279,7 @@ button{border:0;background:none;cursor:pointer;min-height:44px;touch-action:mani
 <div id="road" hidden><span class="lim" hidden></span><span></span></div>
 <div id="tools" hidden>
   <button id="refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M20 11a8 8 0 0 0-14.500-4M4 13a8 8 0 0 0 14.500 4M5 3v4.500h4.500M19 21v-4.500h-4.500"/></svg>刷新</button>
-  <button id="north" aria-pressed="true"><b>3D</b><span>車道級</span></button>
+  <button id="north" aria-pressed="true"><b>立體</b><span>跟車</span></button>
   <button id="voice"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l6 5V4L7 9Z"/><path d="M16 8a6 6 0 0 1 0 8M18.500 5a10 10 0 0 1 0 14" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>詳細</span></button>
 </div>
 <section id="bar" hidden>
@@ -635,7 +636,7 @@ function startWatch() {
     if (watchId !== null) navigator.geolocation.clearWatch(watchId);
     watchId = navigator.geolocation.watchPosition(g => {
       const c = g.coords;
-      me = { p: [c.longitude, c.latitude], acc: c.accuracy, speed: c.speed, heading: c.heading };
+      me = { t: Date.now(), p: [c.longitude, c.latitude], acc: c.accuracy, speed: c.speed, heading: c.heading };
       if (nav && !nav.sim) onFix(me); else if (!nav) { placeMe(me.p, me.heading); mineReady(); }
       ok(me);
     }, e => {
@@ -983,18 +984,22 @@ map.on('click', async e => {
   $('list').replaceChildren(row('到這裡：' + pl.name, pl.sub, () => choose('to', pl)), row('從這裡出發', '', () => choose('from', pl)), row('加為經過點', '', () => { const v = viaRows.find(v => !v.pl); v ? setVia(v, pl) : addVia(pl); searchReq++; to ? plan() : home(); }), row(hasSpot(pl) ? '★ 從喜愛地點移除' : '☆ 加入喜愛地點', '', () => { toggleSpot(pl); back(); }));
 });
 // 附近或沿途：有路線時找順路的，選了就加為停靠點
-$('near').onclick = async e => {
-  const b = e.target.closest('button'); if (!b) return;
-  const kind = b.dataset.k, r = routes[pick], c = map.getCenter().toArray(), id = ++searchReq;
-  show('go', false); message('正在找' + (r ? '沿途' : '附近') + '的' + b.textContent + '…');
+$('near').onclick = e => { const b = e.target.closest('button'); if (b) findNear(b.dataset.k); };
+const nearNo = { f: '沒有站名的加油站', p: '沒有名稱的停車場，可能是私人的', m: '沒有名稱的機車停車場', t: '廁所', s: '超商', e: '充電站' };
+async function findNear(kind, where) {   // where：me 我附近、map 地圖中間、way 沿途
+  const r = routes[pick], id = ++searchReq, what = STOPS[kind];
+  if (!where) where = 'me'; show('go', false); message('正在找' + what + '…');
   try {
-    const found = (r ? await stopsAlong(kind, r) : await stopsNear(kind, c, 3000)).slice(0, 25);
-    if (id !== searchReq) return;
-    clearPois(); if (!found.length) { message((r ? '沿途 350 公尺內' : '3 公里內') + '沒有找到' + b.textContent + '。'); $('list').append(row('返回', '', back)); return; }
+    let c = null, note = ''; if (where === 'me') { try { const m = me && Date.now() - (me.t || 0) < 6e4 ? me : await startWatch(); c = m.p; note = m.acc > 300 ? '你的定位誤差約 ' + fmtDist(m.acc) + '，距離僅供參考' : ''; } catch (e) { where = 'map'; note = '讀不到你的位置，改從地圖中間找'; } }
+    if (id !== searchReq) return; if (where === 'map') { const low = $('panel').getBoundingClientRect(), wide = low.width < innerWidth * .8; c = map.unproject(wide ? [low.right + (innerWidth - low.right) / 2, innerHeight / 2] : [innerWidth / 2, Math.max(60, low.top / 2)]).toArray(); }
+    const way = where === 'way' && r; let found = way ? await stopsAlong(kind, r) : await stopsNear(kind, c, 1500); if (!way && found.length < 5) found = await stopsNear(kind, c, 6000); if (!way && 'pm'.includes(kind)) { const no = f => f.name.startsWith('沒有'); found = [...found.filter(f => !no(f)).slice(0, 14), ...found.filter(no).slice(0, 8)]; } else found = found.slice(0, way ? 25 : 20);
+    if (id !== searchReq) return; clearPois(); const tab = (w, t) => { const b = el('button', '', t); b.setAttribute('aria-pressed', where === w); b.onclick = () => findNear(kind, w); return b; }, tabs = el('div', 'tabs'); tabs.append(tab('me', '我附近'), tab('map', '地圖中間'), ...(r ? [tab('way', '沿途')] : []));
     pois = found.map(f => new maplibregl.Marker({ color: '#e08a00', scale: .75 }).setLngLat(f.p).addTo(map));
-    $('list').replaceChildren(el('p', '', r ? '選一個加為經過點' : '選一個當目的地'), ...found.map(f => row(f.name, r ? '距起點 ' + fmtDist(f.at) + '，離路線約 ' + fmtDist(f.off) : fmtDist(f.off), () => { if (!r) return choose('to', f); clearPois(); const v = viaRows.find(v => !v.pl); v ? setVia(v, f) : addVia(f); plan(); })), row('返回', '', back));
+    const pickOne = f => { const pl = { p: f.p, name: f.name, sub: f.sub || '' }; if (!r) return choose('to', pl); clearPois(); const v = viaRows.find(v => !v.pl); v ? setVia(v, pl) : addVia(pl); plan(); };
+    $('list').dataset.v = ''; $('list').replaceChildren(tabs, el('p', '', found.length ? what + (way ? '，依路線順序' : '，由近到遠') + (r ? '。選一個加為經過點' : '。選一個當目的地') : (way ? '沿途 350 公尺內' : '6 公里內') + '沒有找到' + what), ...(note ? [el('small', '', note)] : []), ...found.map(f => row(f.name, [way ? '距起點 ' + fmtDist(f.at) + '，離路線約 ' + fmtDist(f.off) : '直線 ' + fmtDist(f.off), f.sub].filter(Boolean).join('，'), () => pickOne(f))), row('返回', '', back)); $('list').scrollTop = 0;
+    if (!way && found.length) { const q = new maplibregl.LngLatBounds(c, c); found.slice(0, 6).forEach(f => q.extend(f.p)); map.fitBounds(q, { padding: { top: 70, left: 40, right: 60, bottom: Math.min(innerHeight * .7, innerWidth < 800 ? innerHeight - $('panel').getBoundingClientRect().top + 30 : 60) }, maxZoom: 16 }); }
   } catch (e) { if (id === searchReq) message('附近搜尋無法使用：' + why(e) + '。'); }
-};
+}
 
 /* ===== 路線 ===== */
 function prepare(r) {
@@ -1264,13 +1269,13 @@ const unpack = ([x, y], a, b) => [x * GRID + a / 1e5, y * GRID + b / 1e5];
 const STOPS = { f: '加油站', p: '停車場', s: '超商', t: '廁所', e: '充電', m: '機車停車場' };
 async function stopsNear(kind, c, max) {
   const m = max / 1e5, out = [];
-  for (const [k, d] of await packsFor('poi', cellsAlong([c], m))) for (const [x, y, t, name] of d) { if (t !== kind) continue; const p = unpack(k, x, y), off = meters(c, p); if (off <= max) out.push({ p, off, name: name || STOPS[kind] }); }
+  for (const [k, d] of await packsFor('poi', cellsAlong([c], m))) for (const [x, y, t, name, sub] of d) { if (t !== kind) continue; const p = unpack(k, x, y), off = meters(c, p); if (off <= max) out.push({ p, off, name: name || nearNo[kind], sub }); }
   return out.sort((a, b) => a.off - b.off);
 }
 async function stopsAlong(kind, r, from = 0, max = 350) {
   const pts = []; for (let a = from; a < r.total; a += 800) pts.push(pointAt(r.line, r.cum, a)); pts.push(pointAt(r.line, r.cum, r.total));
   const out = [];
-  for (const [k, d] of await packsFor('poi', cellsAlong(pts.slice(0, 260), .006))) for (const [x, y, t, name] of d) { if (t !== kind) continue; const p = unpack(k, x, y), s = onRoute(r, p, max); if (s && s.at > from + 80) out.push({ p, off: s.off, at: s.at, name: name || STOPS[kind] }); }
+  for (const [k, d] of await packsFor('poi', cellsAlong(pts.slice(0, 260), .006))) for (const [x, y, t, name, sub] of d) { if (t !== kind) continue; const p = unpack(k, x, y), s = onRoute(r, p, max); if (s && s.at > from + 80) out.push({ p, off: s.off, at: s.at, name: name || nearNo[kind], sub }); }
   return out.sort((a, b) => a.at - b.at);
 }
 /* ===== 沿途警示：政府測速資料＋OpenStreetMap 號誌、斑馬線、速限 ===== */
@@ -1428,7 +1433,7 @@ function cut(r, a, b) {   // 取出路線的一段
   a = Math.max(0, a); b = Math.min(r.total, b);
   const out = [pointAt(r.line, r.cum, a)]; for (let i = 0; i < r.line.length; i++) if (r.cum[i] > a + .5 && r.cum[i] < b - .5) out.push(r.line[i]); out.push(pointAt(r.line, r.cum, b)); return out;
 }
-/* ===== 車道級立體畫面：用真實道路形狀即時畫出路面、車道線、號誌與轉彎箭頭 ===== */
+/* ===== 跟車立體畫面：用真實道路形狀即時畫出路面、車道線、號誌與轉彎箭頭 ===== */
 const LANE = 3.2, VIEW = 430;
 const SPEC = { motorway: [4, 3], trunk: [4, 2], primary: [4, 2], secondary: [4, 2], tertiary: [2, 2], minor: [2, 1], busway: [2, 1], service: [1, 1] };   // 沒有車道數資料時的常見值：[雙向, 單行]
 const RANK = { motorway: 6, trunk: 5, primary: 4, secondary: 3, tertiary: 2, minor: 1, busway: 1, service: 0 };
@@ -2547,7 +2552,7 @@ async function shareTrip() {
 $('more').onclick = () => { if (nav?.choosing) return resume(); $('sheet').hidden ? openSheet() : sheetOn(false); };
 $('recenter').onclick = resume;
 $('view').onclick = () => { nav?.choosing ? resume() : openRoutes(); };
-$('north').onclick = () => { if (!nav) return; nav.north = !nav.north; $('north').firstElementChild.textContent = nav.north ? '2D' : '3D'; $('north').lastElementChild.textContent = nav.north ? '北朝上' : '車道級'; $('north').setAttribute('aria-pressed', !nav.north); resume(); };
+$('north').onclick = () => { if (!nav) return; nav.north = !nav.north; $('north').firstElementChild.textContent = nav.north ? '平面' : '立體'; $('north').lastElementChild.textContent = nav.north ? '北朝上' : '跟車'; $('north').setAttribute('aria-pressed', !nav.north); resume(); };
 for (const ev of ['dragstart', 'zoomstart', 'rotatestart', 'pitchstart']) map.on(ev, e => { if (nav && e.originalEvent) release(); });
 map.getCanvasContainer().addEventListener('pointerdown', () => { if (!nav) return; nav.hold = true; clearTimeout(nav.held); const n = nav; n.held = setTimeout(() => { n.hold = false; }, 4000); });   // 系統手勢可能吃掉放開的事件，逾時自動解除
 for (const ev of ['pointerup', 'pointercancel', 'touchend']) addEventListener(ev, () => { if (nav) nav.hold = false; });
