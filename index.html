@@ -436,7 +436,7 @@ const autoLook = () => { if (look === 'light') lightOn(); else lightOff(); setTh
 let eyeUntil = 0, dim = null, eye = null, eyeWait = false, lum = null, flips = 0;   // dim：量到的是否昏暗；lum：平滑後的亮度 0 到 255
 const eyeBox = document.createElement('canvas'); eyeBox.width = 32; eyeBox.height = 24; const eyeG = eyeBox.getContext('2d', { willReadFrequently: true });
 function seeLight(v) {   // 亮暗門檻分開，連續三次才切換，避免閃爍
-  lum = lum === null ? v : lum * .5 + v * .5; const want = dim === null ? lum < 75 : lum < 60 ? true : lum > 90 ? false : dim; flips = want === dim ? 0 : flips + 1; if (dim === null || flips >= 3) { dim = want; flips = 0; autoLook(); }
+  const first = lum === null; lum = first ? v : lum * .5 + v * .5; const want = first ? lum < 75 : lum < 60 ? true : lum > 90 ? false : dim; flips = want === dim ? 0 : flips + 1; if (first || flips >= 3) { dim = want; flips = 0; autoLook(); }
 }
 function lightOff() { if (!eye) return; clearInterval(eye.timer); eye.stream.getTracks().forEach(t => t.stop()); eye.video.srcObject = null; eye = null; dim = lum = null; flips = 0; }
 async function lightOn() {
