@@ -635,7 +635,7 @@ map.on('style.load', () => {
   map.addLayer({ id: 'case', type: 'line', source: 'route', layout: cap, paint: { 'line-color': '#ffffff', 'line-width': rw(13) } }, b3);
   map.addLayer({ id: 'route', type: 'line', source: 'route', layout: cap, paint: { 'line-color': ['match', ['get', 'lv'], 1, LV[1], 2, LV[2], 3, LV[3], 4, LV[4], 5, LV[5], 6, LV[6], LV[0]], 'line-width': rw(9) } }, b3);
   map.addLayer({ id: 'done', type: 'line', source: 'done', layout: cap, paint: { 'line-color': '#9aa4b1', 'line-width': rw(9) } }, b3);
-  map.addLayer({ id: 'traffic', type: 'line', source: 'traffic', layout: cap, paint: { 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 3, 13, 5, 17, 9], 'line-color': ['match', ['get', 'lv'], 1, '#19a55b', 2, '#f2a900', 3, LV[3], 4, LV[4], 5, LV[5], 6, LV[6], '#19a55b'] } }, 'alts');
+  map.addLayer({ id: 'traffic', type: 'line', source: 'traffic', layout: { ...cap, 'line-sort-key': ['get', 'lv'] }, paint: { 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 2, 13, 3.5, 17, 7], 'line-offset': ['interpolate', ['linear'], ['zoom'], 9, 0, 11, 1.2, 13, 2.4, 17, 6], 'line-color': ['match', ['get', 'lv'], 1, '#19a55b', 2, '#f2a900', 3, LV[3], 4, LV[4], 5, LV[5], 6, LV[6], '#19a55b'] } }, 'alts');
   addPic('chev', pic(12, 12, g => { g.strokeStyle = '#fff'; g.lineWidth = 2.400; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(4, 2.500); g.lineTo(8.500, 6); g.lineTo(4, 9.500); g.stroke(); }));
   addPic('zebra', pic(28, 14, g => { g.fillStyle = '#fff'; for (let i = 0; i < 7; i++) g.fillRect(i * 4 + .8, 0, 2.400, 14); }));
   addPic('tip', pic(36, 30, g => { g.beginPath(); g.moveTo(18, 2); g.lineTo(34, 27); g.lineTo(18, 21); g.lineTo(2, 27); g.closePath(); g.fillStyle = '#ffd400'; g.strokeStyle = '#08090a'; g.lineWidth = 2.500; g.lineJoin = 'round'; g.fill(); g.stroke(); }));
@@ -2032,12 +2032,54 @@ async function tdxToken() {
     const t = await getJSON(API.tdxToken, { method: 'POST', body: new URLSearchParams({ grant_type: 'client_credentials', client_id: cred.id, client_secret: cred.secret }) });
     token = { v: t.access_token, until: Date.now() + (t.expires_in - 60) * 1000 };
 }
-async function tdx(path, ttl) {
-  if (cache[path]?.until > Date.now()) return cache[path].v;
+/* TDX 免費會員每分鐘只能讀 5 次：所有讀取排同一條隊，不常變的資料存在瀏覽器裡 */
+const tdxQ = [], tdxFly = new Map(); let TDXMIN = 61000, tdxMax = 5, tdxHits = [], tdxHold = 0, tdxOn = false;
+try { tdxHits = (JSON.parse(localStorage.getItem('nav-tdxhits')) || []).filter(t => t > Date.now() - TDXMIN && t <= Date.now()); tdxMax = Math.max(1, Math.min(600, +localStorage.getItem('nav-tdxmax') || 5)); } catch {}
+function tdxWait() { const now = Date.now(); tdxHits = tdxHits.filter(t => t > now - TDXMIN); return Math.max(0, tdxHold - now, tdxHits.length >= tdxMax ? tdxHits[tdxHits.length - tdxMax] + TDXMIN - now : 0); }
+async function tdxPump() {
+  if (tdxOn) return; tdxOn = true;
+  try { while (tdxQ.length) {
+    const i = Math.max(0, tdxQ.findIndex(j => j.top)), j = tdxQ[i];
+    if (!j.alive()) { tdxQ.splice(i, 1); j.no(new Error('stale')); continue; }
+    const w = tdxWait(); if (w > 0) { await new Promise(r => setTimeout(r, Math.min(w, 1000))); livePaint(); continue; }
+    tdxQ.splice(i, 1); await tdxSend(j.path).then(j.yes, j.no);
+  } } finally { tdxOn = false; }
+}
+async function tdxSend(path, again) {
   if (!token || token.until < Date.now()) await tdxToken();
-  const d = await getJSON(`${path[0] === '@' ? API.tdx.replace('v2/Road/Traffic', '') + path.slice(1) : API.tdx + '/' + path}?$format=JSON`, { headers: { authorization: 'Bearer ' + token.v } });
-  const v = Array.isArray(d) ? d : Object.values(d).find(Array.isArray) || [];
-  cache[path] = { v, until: Date.now() + ttl }; return v;
+  tdxHits.push(Date.now()); try { localStorage.setItem('nav-tdxhits', JSON.stringify(tdxHits.slice(-20))); } catch {}
+  const c = new AbortController(), t = setTimeout(() => c.abort(), 30000); let q;
+  try {
+    q = await fetch(`${path[0] === '@' ? API.tdx.replace('v2/Road/Traffic', '') + path.slice(1) : API.tdx + '/' + path}?$format=JSON`, { headers: { authorization: 'Bearer ' + token.v }, signal: c.signal });
+    const m = +q.headers.get('x-ratelimit-limit-minute'); if (m > 0) { tdxMax = m; try { localStorage.setItem('nav-tdxmax', m); } catch {} }
+    if (q.ok) { const d = await q.json(); return Array.isArray(d) ? d : Object.values(d).find(Array.isArray) || []; }
+  } catch (e) {
+    if (e.name !== 'TypeError' || navigator.onLine === false) throw e; if (!again) await tdxToken();   // 登入還連得上，代表不是斷線，多半是次數用完
+  } finally { clearTimeout(t); }
+  const code = q?.status || 429, say = q ? (await q.text().catch(() => '')).replace(/<[^>]*>|[{}"\\]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 90) : '';
+  if (!again && code === 401) { token = null; return tdxSend(path, true); }
+  if (code === 429) { tdxHold = Date.now() + Math.min(120, Math.max(5, +q?.headers.get('retry-after') || 61)) * 1000; if (!again) { while (tdxWait() > 0) { await new Promise(r => setTimeout(r, 1000)); livePaint(); } return tdxSend(path, true); } }
+  throw Object.assign(new Error('HTTP ' + code), { say });
+}
+const tdxBox = () => 'caches' in window ? caches.open('nav-tdx') : Promise.reject(new Error('no cache')), tdxUrl = p => 'https://tdx.local/' + encodeURIComponent(p);
+async function tdx(path, ttl, o = {}) {
+  if (cache[path]?.until > Date.now()) return cache[path].v;
+  if (ttl >= 36e5 && !cache[path]) try { const h = await (await tdxBox()).match(tdxUrl(path)); if (h) { const d = await h.json(); if (d.until > Date.now()) { cache[path] = d; return d.v; } } } catch {}
+  let f = tdxFly.get(path);
+  if (!f || o.top) { const old = tdxQ.find(j => j.path === path); if (old && o.top) old.top = true; }
+  if (!f) {
+    const alive = new Set(); f = new Promise((yes, no) => tdxQ.push({ path, yes, no, top: o.top, alive: () => [...alive].some(g => g()) })); f.alive = alive;
+    f = Object.assign(f.then(v => { cache[path] = { v, until: Date.now() + ttl }; if (ttl >= 36e5 && v.length) tdxBox().then(b => b.put(tdxUrl(path), new Response(JSON.stringify(cache[path])))).catch(() => {}); return v; }).finally(() => tdxFly.delete(path)), { alive });
+    tdxFly.set(path, f);
+  }
+  f.alive.add(o.alive || (() => true)); tdxPump(); return f;
+}
+function tdxWhy(e) {
+  const n = +/^HTTP (\d+)/.exec(e?.message)?.[1], s = e?.say ? '。TDX 的回覆：' + e.say : '';
+  if (n === 429) return 'TDX 的讀取次數用完了。免費會員每分鐘只能讀 ' + tdxMax + ' 次，每月也有額度' + s;
+  if (n === 401 || n === 403) return 'TDX 拒絕這組金鑰讀取資料（' + n + '）' + s;
+  if (n) return 'TDX 服務發生錯誤（' + n + '）' + s;
+  return e?.name === 'AbortError' ? 'TDX 等太久沒有回應' : '連不到 TDX，可能是網路中斷或服務暫停';
 }
 function areas(allowed) {   // 路線或畫面附近的縣市，加上國道與省道
   const ln = routes[pick]?.line, pts = ln ? [0, .25, .5, .75, 1].map(f => ln[Math.round((ln.length - 1) * f)]) : [map.getCenter().toArray()];
@@ -2126,7 +2168,7 @@ const VDS = ['HsinchuCounty', 'NantouCounty', 'YunlinCounty', 'PingtungCounty', 
 const TAGS = ['YilanCounty', 'HsinchuCounty', 'YunlinCounty', 'ChiayiCounty', 'PingtungCounty', 'TaitungCounty', 'Keelung', 'Hsinchu', 'Chiayi', 'Taichung', 'Taoyuan'];
 const DIR8 = { N: 0, NE: 45, E: 90, SE: 135, S: 180, SW: 225, W: 270, NW: 315 }, offUntil = {};
 // 讀不到的項目先停十分鐘，避免白白用掉 TDX 額度
-async function tdxTry(path, ttl) { if (offUntil[path] > Date.now()) return null; try { return await tdx(path, ttl); } catch (e) { offUntil[path] = Date.now() + 6e5; console.warn(path, e.message); return null; } }
+async function tdxTry(path, ttl, o) { if (offUntil[path] > Date.now()) return null; try { return await tdx(path, ttl, o); } catch (e) { if (!/stale|429/.test(e.message)) offUntil[path] = Date.now() + 6e5; console.warn(path, e.message); return null; } }
 const fresh = (t, min) => { const a = Date.now() - Date.parse(t); return a < min * 6e4 && a > -6e5; };
 function laneSpeed(lanes) {   // 各車道依車流量加權；公車、機車與路肩車道不算
   let w = 0, s = 0, full = 0, n = 0;
@@ -2137,8 +2179,8 @@ function laneSpeed(lanes) {   // 各車道依車流量加權；公車、機車�
   }
   return w ? Math.max(1, Math.round(s / w)) : n && full === n ? 1 : 0;   // 沒車速但整排占滿，代表車停著不動
 }
-async function detectors(area, out) {
-  const fixed = await tdxTry('VD/' + area, 864e5); if (!fixed?.length) return false; const live = await tdxTry('Live/VD/' + area, 55000); if (!live) return false;
+async function detectors(area, out, o) {
+  const fixed = await tdxTry('VD/' + area, 6048e5, o); if (!fixed?.length) return false; const live = await tdxTry('Live/VD/' + area, 110000, o); if (!live) return false;
   const now = new Map(live.map(x => [x.VDID, x]));
   for (const v of fixed) {
     const x = now.get(v.VDID), p = [+v.PositionLon, +v.PositionLat]; if (!x || +x.Status > 0 || !p[0] || !fresh(x.DataCollectTime, 15)) continue;
@@ -2149,8 +2191,8 @@ async function detectors(area, out) {
   }
   return true;
 }
-async function tagPairs(area, features) {
-  const pairs = await tdxTry('ETagPair/' + area, 864e5); if (!pairs?.length) return false; const live = await tdxTry('Live/ETag/' + area, 110000); if (!live) return false;
+async function tagPairs(area, features, o) {
+  const pairs = await tdxTry('ETagPair/' + area, 6048e5, o); if (!pairs?.length) return false; const live = await tdxTry('Live/ETag/' + area, 110000, o); if (!live) return false;
   const now = new Map(live.map(x => [x.ETagPairID, x]));
   for (const g of pairs) {
     const x = now.get(g.ETagPairID); if (!x || !/LINESTRING/i.test(g.Geometry || '') || !fresh(x.DataCollectTime, 30)) continue; let w = 0, s = 0;
@@ -2191,31 +2233,37 @@ function trafficOn(r, features, dets = []) {   // 把路況貼到路線上，路
 }
 async function drawLive() {
   if (!liveOn || !ready || !(cred || ttKey)) return;
-  let ok = 0, bad = ''; const features = []; if (!liveBusy) liveLog = new Map(); liveBusy = true; livePaint();
+  const my = ++liveRun, o = { alive: () => my === liveRun && liveOn }; let ok = 0, bad = '', fail = null; const features = [], dets = [], seen = new Map(); liveLog = new Map(); liveBusy = true; liveFail = ''; livePaint();
+  const tint = () => { for (const r of nav && !nav.choosing ? [nav.r] : routes) trafficOn(r, features, dets); if (routes[pick] && ready) { drawRoutes(); if (nav) beamMarks(); } };
   if (ttKey) { const t = await tomtomLive(); features.push(...t.features); bad = t.bad; if (!bad) ok++; liveStep('TomTom', bad ? '讀不到' : t.features.length + ' 段', features); }
-  if (cred) for (const a of areas(LIVE).sort((a, b) => b.startsWith('City/') - a.startsWith('City/'))) {
-    const n0 = features.length; liveStep(areaName(a), '讀取中…'); try {
-      const shapes = await tdx('SectionShape/' + a, 864e5), live = await tdx('Live/' + a, 110000);
+  const high = (nav?.r || routes[pick])?.high; if (!o.alive()) return;
+  if (cred) for (const a of areas(LIVE).filter(a => a !== 'Freeway' || !high || high.some(q => q.c < 3)).sort((a, b) => b.startsWith('City/') - a.startsWith('City/'))) {
+    const n0 = features.length; let twin = 0; liveStep(areaName(a), '讀取中…'); try {
+      const shapes = await tdx('SectionShape/' + a, 6048e5, o), live = await tdx('Live/' + a, 110000, o); if (!o.alive()) return;
       const lv = new Map(live.map(x => [x.SectionID, x])), city = a.startsWith('City/'); ok++;
       for (const g of shapes) {
         const x = lv.get(g.SectionID), old = x && Date.now() - Date.parse(x.DataCollectTime) > 18e5; if (!g.Geometry || !x || old) continue;   // 超過 30 分鐘的資料不用
         const raw = +x.CongestionLevel || 0, s0 = +x.TravelSpeed, sp = s0 > 0 && s0 < 200 ? Math.round(s0) : 0, v = raw === -1 ? 6 : city ? (sp ? cityLevel(sp, 50) : 0) : raw > 0 && raw < 6 ? raw : 0; if (!v) continue;   // 沒有有效車速或等級就不上色
-        features.push({ type: 'Feature', properties: { lv: v, sp, city }, geometry: { type: 'MultiLineString', coordinates: wkt(g.Geometry) } });
+        const was = seen.get(g.Geometry); if (was) { if (v > was.lv) Object.assign(was, { lv: v, sp, city }); twin++; continue; } const pr = { lv: v, sp, city }; seen.set(g.Geometry, pr);
+        features.push({ type: 'Feature', properties: pr, geometry: { type: 'MultiLineString', coordinates: wkt(g.Geometry) } });
       }
-      liveStep(areaName(a), features.length - n0 ? features.length - n0 + ' 段' : '目前沒有資料', features);
-    } catch (e) { console.warn(a, e); liveStep(areaName(a), /401|403/.test(e.message) ? '金鑰不被接受' : /429/.test(e.message) ? '讀取太頻繁，稍後再試' : '讀不到'); }
+      if (features.length - n0) tint(); liveStep(areaName(a), features.length - n0 ? features.length - n0 + ' 段' : twin ? '與前面相同' : '目前沒有資料', features);
+    } catch (e) { if (!o.alive()) return; fail = e; console.warn(a, e.message); liveStep(areaName(a), /401|403/.test(e.message) ? '金鑰被拒絕' : /429/.test(e.message) ? '次數用完' : '讀不到'); if (/HTTP 4[02][139]/.test(e.message)) break; }
   }
-  const dets = [], rs = nav ? [nav.r] : routes, near = l => areas(l).filter(a => a.startsWith('City/'));
-  if (cred && routes[pick]) {
-    for (const a of near(TAGS)) if (await tagPairs(a, features)) ok++;
-    for (const a of near(VDS)) if (await detectors(a, dets)) ok++;
+  if (!o.alive()) return; const rs = nav ? [nav.r] : routes, near = l => areas(l).filter(a => a.startsWith('City/'));
+  if (cred && routes[pick] && ok) {
+    for (const a of near(TAGS)) if (await tagPairs(a, features, o)) { ok++; tint(); }
+    for (const a of near(VDS)) if (await detectors(a, dets, o)) { ok++; tint(); }
     for (const r of rs) trafficOn(r, features, dets);
     const blank = min => rs.some(r => !r.traffic ? [0, .25, .5, .75].some(f => limitAt(r, r.total * f) >= min) : r.traffic.some(x => !x[2] && x[1] - x[0] > 500 && limitAt(r, (x[0] + x[1]) / 2) >= min));
-    if (blank(60) && await detectors('Highway', dets)) ok++;   // 省道與國道只在還有空缺時才讀
-    if (blank(80) && await detectors('Freeway', dets)) ok++;
+    if (blank(60) && await detectors('Highway', dets, o)) ok++;   // 省道與國道只在還有空缺時才讀
+    if (blank(80) && await detectors('Freeway', dets, o)) ok++;
   }
-  liveBusy = false; if (!liveOn) return livePaint();
-  if (!ok) { setLive(false); livePaint(); return toast(bad ? 'TomTom 路況讀取失敗（' + bad + '），請檢查金鑰與網域設定' : '路況讀取失敗，請檢查金鑰；也可能是 TDX 不接受網頁直接連線', 7000); }
+  if (my !== liveRun) return; liveBusy = false; if (!liveOn) return livePaint();
+  if (!ok) {
+    liveFail = [bad && 'TomTom 路況讀取失敗（' + bad + '），請檢查金鑰與網域設定', fail && tdxWhy(fail)].filter(Boolean).join('。') || '路況讀取失敗'; if (/HTTP 40[13]/.test(fail?.message) || !fail) setLive(false); else liveFail += '。2 分鐘內會自動再試';
+    livePaint(); if (!$('livebox')) toast(liveFail, 7000); return;
+  }
   if (bad) toast('TomTom 路況讀取失敗（' + bad + '），暫時只用 TDX', 5000);
   if (!ready) return;
   map.getSource('traffic').setData({ type: 'FeatureCollection', features });
@@ -2225,7 +2273,7 @@ async function drawLive() {
   livePaint(); if (!features.length && !dets.length && !$('livebox')) toast('這一帶目前沒有路況資料');
 }
 $('live').onclick = () => { if (!cred && !ttKey) return keyForm('即時路況會把現在的車速用顏色畫在地圖和路線上。資料來自交通部 TDX，要先申請免費金鑰並填在下面，只要填一次。'); if (!liveOn) { setLive(true); drawLive(); } livePanel(); };
-setInterval(drawLive, 120000);
+setInterval(() => { if (!liveBusy) drawLive(); }, 120000);
 const web = u => { try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : ''; } catch { return ''; } };
 const camBad = new Set(), hostOf = u => { try { return new URL(u).host; } catch { return ''; } };
 const CAMSITE = { 'City/Taoyuan': ['桃園市交通局的即時路況網站', 'https://tcc.tycg.gov.tw/ATISNew/'], Freeway: ['高速公路局的即時路況網站', 'https://1968.freeway.gov.tw/'] };
@@ -2239,20 +2287,20 @@ async function openCam(c) {
 }
 async function listCams() {
   if (!cred) return keyForm();
-  const id = ++searchReq, r = routes[pick], mine = me && !r, c = mine ? me.p : map.getCenter().toArray(); let ok = 0, found = [];
+  const id = ++searchReq, r = routes[pick], mine = me && !r, c = mine ? me.p : map.getCenter().toArray(); let ok = 0, found = [], camErr = null;
   show('go', false); message('正在讀取監視器…');
   for (const a of areas(CCTV)) {
     try {
-      const cams = await tdx('CCTV/' + a, 36e5); ok++;
+      const w = tdxWait(); if (w > 1500 && id === searchReq) message('TDX 免費會員每分鐘只能讀 ' + tdxMax + ' 次，約 ' + Math.ceil(w / 1000) + ' 秒後繼續讀監視器…'); const cams = await tdx('CCTV/' + a, 864e5, { top: true, alive: () => id === searchReq }); ok++;
       for (const x of cams) {
         const p = [+x.PositionLon, +x.PositionLat]; if (!p[0] || !(x.VideoStreamURL || x.VideoImageURL)) continue;
         const s = r ? nearestOn(r.line, r.cum, p, 0, r.line.length) : { off: meters(c, p), at: meters(c, p) };
         if (s.off < (r ? 120 : 3000)) found.push({ p, at: s.at, name: x.SurveillanceDescription || [x.RoadName, x.LocationMile].filter(Boolean).join(' ') || '監視器', url: x.VideoStreamURL, img: x.VideoImageURL, area: a });
       }
-    } catch (e) { console.warn(a, e); }
+    } catch (e) { if (id !== searchReq) return; camErr = e; console.warn(a, e); }
   }
   if (id !== searchReq || nav) return;
-  if (!ok) return keyForm('監視器讀取失敗。請檢查金鑰；也可能是 TDX 不接受網頁直接連線。');
+  if (!ok) return message('監視器讀取失敗：' + tdxWhy(camErr) + '。');
   clearPois(); found = found.sort((a, b) => a.at - b.at).slice(0, 60); found.forEach((f, i) => f.next = found[i + 1]);
   pois = found.map(f => {
     const m = new maplibregl.Marker({ color: '#5b3fa8', scale: .75 }).setLngLat(f.p).addTo(map);
@@ -2695,7 +2743,7 @@ function readFee(t) {   // TDX 只有文字，只認得寫法明確的小型車�
 }
 async function tdxLots(c) {
   if (!cred) return []; const a = Object.keys(CITY).sort((a, b) => meters(c, CITY[a]) - meters(c, CITY[b]))[0]; if (LOTCITY.includes(a)) return [];
-  const d = await tdxTry('@v1/Parking/OffStreet/CarPark/City/' + a, 864e5); return (d || []).map(x => { const pay = zh(x.FareDescription), name = zh(x.CarParkName), more = name + zh(x.Description) + (x.Address || ''); return { p: [+x.CarParkPosition?.PositionLon, +x.CarParkPosition?.PositionLat], name: name || '停車場', sub: x.Address || '', lot: { car: readFee(pay), moto: null, t: /塔/.test(more) ? 't' : /機械/.test(more) ? 'm' : /立體/.test(more) ? 's' : /地下|B\d/.test(more) ? 'u' : /平面|空地|露天/.test(more) ? 'o' : '', n: 0, nm: 0, pay, hours: '', tdx: true } }; }).filter(x => x.p[0] && x.p[1]);
+  const d = await Promise.race([tdxTry('@v1/Parking/OffStreet/CarPark/City/' + a, 864e5, { top: true }), new Promise(r => setTimeout(r, 7000))]); return (d || []).map(x => { const pay = zh(x.FareDescription), name = zh(x.CarParkName), more = name + zh(x.Description) + (x.Address || ''); return { p: [+x.CarParkPosition?.PositionLon, +x.CarParkPosition?.PositionLat], name: name || '停車場', sub: x.Address || '', lot: { car: readFee(pay), moto: null, t: /塔/.test(more) ? 't' : /機械/.test(more) ? 'm' : /立體/.test(more) ? 's' : /地下|B\d/.test(more) ? 'u' : /平面|空地|露天/.test(more) ? 'o' : '', n: 0, nm: 0, pay, hours: '', tdx: true } }; }).filter(x => x.p[0] && x.p[1]);
 }
 async function lotsFor(c) { const [a, b] = await Promise.all([lotsReady(), tdxLots(c)]); return a.concat(b).filter(x => mode === 'moto' ? x.lot.moto || x.lot.nm : x.lot.car || x.lot.n || x.lot.tdx || !x.lot.moto); }
 const feeOf = f => f.lot?.[mode === 'moto' ? 'moto' : 'car'], costOf = f => { const q = feeOf(f); return !q ? 1e9 : q[2] !== null ? q[2] : Math.min(q[1] * 2, q[3] || 1e9); };
@@ -2728,13 +2776,13 @@ function lotList(all, o) {   // o：way 沿途、go 選定後的動作、note、
 /* ===== 即時路況說明面板 ===== */
 const CN = { Taipei: '台北市', NewTaipei: '新北市', Keelung: '基隆市', Taoyuan: '桃園市', Hsinchu: '新竹市', HsinchuCounty: '新竹縣', MiaoliCounty: '苗栗縣', Taichung: '台中市', ChanghuaCounty: '彰化縣', NantouCounty: '南投縣', YunlinCounty: '雲林縣', Chiayi: '嘉義市', ChiayiCounty: '嘉義縣', Tainan: '台南市', Kaohsiung: '高雄市', PingtungCounty: '屏東縣', YilanCounty: '宜蘭縣', HualienCounty: '花蓮縣', TaitungCounty: '台東縣', KinmenCounty: '金門縣' };
 const areaName = a => a === 'Freeway' ? '國道' : a === 'Highway' ? '省道' : CN[a.slice(5)] || a;
-let liveLog = new Map(), liveBusy = false, liveCount = null;
+let liveRun = 0, liveFail = '', liveLog = new Map(), liveBusy = false, liveCount = null;
 function liveStep(a, t, features) {   // 每讀完一個來源就先畫上去，不用等全部讀完
-  liveLog.set(a, t); if (features && ready && liveOn) map.getSource('traffic').setData({ type: 'FeatureCollection', features: [...features] }); $('list').scrollTop = 0; livePaint();
+  liveLog.set(a, t); if (features && ready && liveOn) map.getSource('traffic').setData({ type: 'FeatureCollection', features: [...features] }); livePaint();
 }
 function livePaint() {
   const box = $('livebox'); if (!box) return; const c = liveCount, out = [];
-  out.push(el('p', 'state', !liveOn ? '路況已關閉' : liveBusy ? '讀取中，讀到的會先畫在地圖上…' : c && c.n ? '已更新 ' + liveAt + '，地圖上有 ' + c.n + ' 段路有路況' : '讀完了，這一帶目前沒有路況資料'));
+  const w = liveBusy && tdxQ.length ? Math.ceil(tdxWait() / 1000) : 0; if (liveFail) out.push(el('p', 'state', liveFail + '。')); out.push(el('p', 'state', !liveOn ? '路況已關閉' : w > 1 ? 'TDX 免費會員每分鐘只能讀 ' + tdxMax + ' 次，約 ' + w + ' 秒後繼續。讀到的已先畫在地圖上' : liveFail ? '等待下一次更新' : liveBusy ? '讀取中，讀到的會先畫在地圖上…' : c && c.n ? '已更新 ' + liveAt + '，地圖上有 ' + c.n + ' 段路有路況' : '讀完了，這一帶目前沒有路況資料'));
   if (liveOn && liveLog.size) { const d = el('div', 'srcs'); for (const [a, t] of liveLog) d.append(el('span', '', a + '：' + t)); out.push(d); }
   if (c && c.n && !liveBusy && liveOn) { out.push(el('p', '', '順暢 ' + c[1] + ' 段，車多 ' + c[2] + ' 段，壅塞 ' + (c[3] + c[4]) + ' 段' + (c[6] ? '，可能封閉 ' + c[6] + ' 段' : '') + '。' + (c.near ? (c.near.off > 1500 ? '離你最近的有資料路段在 ' + fmtDist(c.near.off) + '外，附近的小路沒有感測器。' : '') : ''))); if (c.near) out.push(row('把地圖移到最近的有資料路段', '距離 ' + fmtDist(c.near.off), () => map.flyTo({ center: c.near.p, zoom: 14 }))); }
   box.replaceChildren(...out);
@@ -2750,7 +2798,7 @@ function livePanel() {
     liveOn ? row('關閉即時路況', '', () => { setLive(false); back(); }) : '', row('路況金鑰', cred || ttKey ? '已儲存 ' + [cred && 'TDX', ttKey && 'TomTom'].filter(Boolean).join('、') : '', () => keyForm()), row('返回', '路況會繼續開著', back)); $('list').scrollTop = 0; livePaint();
 }
 /* ===== 版本：有新版時提示，導航中不出現，也不會自己重新整理 ===== */
-const VER = 27, BETA = /beta\.html$/.test(location.pathname); let newVer = 0, verAt = 0, verNo = 0;
+const VER = 28, BETA = /beta\.html$/.test(location.pathname); let newVer = 0, verAt = 0, verNo = 0;
 async function checkVer() {
   if (location.protocol === 'file:' || document.hidden) return;
   if (Date.now() - verAt > 3e5) { verAt = Date.now(); try { const d = await getJSON('version.json?t=' + Date.now(), {}, 8000), v = d[BETA ? 'beta' : 'live']; newVer = v > VER ? v : 0; } catch (e) { console.warn('version', e.message); } }
