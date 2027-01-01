@@ -30,6 +30,15 @@ jobs:
           for p in 0 1 2; do get pk_newtaipei$p.json "https://data.ntpc.gov.tw/api/datasets/b1464ef0-9c7c-4a6f-abf7-6bdf32847e68/json?page=$p&size=1000"; done
           get pk_taoyuan.xml https://opendata.tycg.gov.tw/api/dataset/f4cc0b12-86ac-40f9-8745-885bddc18f79/resource/0daad6e6-0632-44f5-bd25-5e1de1e9146f/download
           get pk_taipei.xml https://tcgbusfs.blob.core.windows.net/blobtcmsv/TCMSV_alldesc.xml
+          # 充電站、換電站與公廁
+          get ev_taoyuan.csv https://opendata.tycg.gov.tw/api/dataset/2845c689-5ad9-4cb9-8553-120c0eae510c/resource/70804e85-a9f6-4f27-965e-f6c299ed2eb7/download
+          T=https://data.taipei/api/dataset/668313d7-bcfc-4c90-b769-e398b08a1b2d/resource
+          get ev_taipei_car.csv $T/739cec36-ed1b-4b92-b1f3-ffadf05fe6c7/download
+          get ev_taipei_moto.csv $T/c940eb09-c131-46e5-837c-5c96e7897253/download
+          get ev_taipei_swap.csv $T/c0f07b6c-ff55-4fae-a390-ddfe9374d4d7/download
+          # 全國公廁：網址與公開代碼取自 data.gov.tw 資料集 30794 的下載連結，每次 1000 筆
+          W="https://data.moenv.gov.tw/api/v2/fac_p_07?api_key=af57253c-e838-46da-a1f5-12b43afd75f3&limit=1000&format=JSON"
+          for i in $(seq 0 79); do curl -sSL --connect-timeout 15 -m 60 --retry 2 -o wc$i.json "$W&offset=$((i*1000))" || break; [ $(stat -c %s wc$i.json) -gt 2000 ] || break; done; echo "wc $(ls wc*.json | wc -l) $(cat wc*.json | wc -c)" >> log.txt
           # 台鐵時刻表：從清單頁找出今天和明天的檔案
           for d in 0 1; do
             day=$(TZ=Asia/Taipei date -d "+$d day" +%Y%m%d)
@@ -38,7 +47,7 @@ jobs:
             if [ -n "$href" ]; then get "tra$d.json" "https://ods.trc.com.tw$href"; fi
           done
           cd .. && python3 tools/open_data.py open web && (python3 tools/parking.py open web || echo 'parking failed' >> open/log.txt)
-          cp open/log.txt open/stations.json web/; ls -la web
+          cp open/log.txt open/stations.json web/; mkdir -p web/raw; cp open/ev_* open/wc0.json open/wc1.json web/raw/ || true; ls -la web
       - name: Save
         run: |
           git config user.name "github-actions[bot]"
