@@ -2625,7 +2625,8 @@ async function tdxLots(c) {
 }
 async function lotsFor(c) { const [a, b] = await Promise.all([lotsReady(), tdxLots(c)]); return a.concat(b).filter(x => mode === 'moto' ? x.lot.moto || x.lot.nm : x.lot.car || x.lot.n || x.lot.tdx || !x.lot.moto); }
 const feeOf = f => f.lot?.[mode === 'moto' ? 'moto' : 'car'], costOf = f => { const q = feeOf(f); return !q ? 1e9 : q[2] !== null ? q[2] : Math.min(q[1] * 2, q[3] || 1e9); };
-const feeText = f => { const q = feeOf(f); if (!f.lot) return '業者沒有公開收費'; if (!q) return /月租|月票|季租/.test(f.lot.pay) && !/時|次/.test(f.lot.pay.replace(/計時/, '')) ? '只公布月租' : f.lot.pay ? '收費請看說明' : '收費未公布'; return q[1] === 0 ? '免費' : q[2] !== null ? '一次 ' + q[2] + ' 元' : '每小時 ' + (q[0] === q[1] ? q[1] : q[0] + '～' + q[1]) + ' 元'; };
+const feeText = f => { const q = feeOf(f); if (!f.lot) return brandOf(f) ? '請看業者官網' : '沒有收費資料'; if (!q) return /月租|月票|季租/.test(f.lot.pay) && !/時|次/.test(f.lot.pay.replace(/計時/, '')) ? '只公布月租' : f.lot.pay ? '收費請看說明' : '收費未公布'; return q[1] === 0 ? '免費' : q[2] !== null ? '一次 ' + q[2] + ' 元' : '每小時 ' + (q[0] === q[1] ? q[1] : q[0] + '～' + q[1]) + ' 元'; };
+const BRAND = [[/times/i, 'Times', 'https://www.park24.com.tw/service_locations/'], [/嘟嘟房/, '嘟嘟房', 'https://www.dodohome.com.tw/p2_map.aspx']], brandOf = f => BRAND.find(b => b[0].test(f.name));
 const lotKey = n => canon(n).replace(/桃園市?區?|臺北市?|台北市?|新北市?|公有|市立|基地|停車場|地下|平面|立體|[()（）第]/g, '').replace(/[0-9]/g, c => '〇一二三四五六七八九'[c]).replace(/清溪/g, '青溪');
 function joinLots(list, lots) {   // 同一座停車場只留有收費資料的那一筆
   const pair = t => new Set([...t].slice(1).map((c, i) => t[i] + c)), like = (a, b) => { if (a.length < 2 || b.length < 2) return false; if (a.includes(b) || b.includes(a)) return true; const x = pair(a), y = pair(b); let n = 0; for (const k of x) if (y.has(k)) n++; return 2 * n / (x.size + y.size) >= .6; };
@@ -2636,7 +2637,7 @@ function openLot(f, go) {
   const q = f.lot, li = (a, b) => b ? el('p', '', a + '：' + b) : '', act = el('button', 'primary', go.label); act.onclick = () => { $('ask')?.remove(); go.fn(f); };
   const box = el('div', 'go'), no = el('button', 'second', '關閉'); no.onclick = () => $('ask')?.remove(); box.append(no, act);
   ask(el('h2', '', f.name), ...[li('收費', feeText(f) + (costOf(f) < 1e9 && costOf(f) ? '，停 2 小時約 ' + costOf(f) + ' 元' : '')), li('類型', q ? LOT[q.t] || '公告沒有註明' : '沒有資料'), li('車位', q ? [q.n ? '汽車 ' + q.n + ' 格' : '', q.nm ? '機車 ' + q.nm + ' 格' : ''].filter(Boolean).join('，') : ''), li('時間', q?.hours), li('地址', f.sub), li('公告原文', q?.pay)].filter(Boolean),
-    el('small', '', q ? (q.tdx ? '資料來自 TDX。' : '資料來自市政府公開資料，' + lotDate + ' 下載。') + '類型是從公告的名稱、地址和說明判斷，收費與類型以現場標示為準，沒有即時空位。' : '名稱來自地圖資料，裡面沒有收費。政府公開的收費以公有停車場為主，民營業者多半沒有提供，請到 Google 地圖查看或看現場標示。'), f.lot ? '' : gmapRow(f), lookBox(f), noteOk ? row('資訊有錯，回報', '', () => openNote('park', f.name + '：', f.p)) : '', box);
+    el('small', '', q ? (q.tdx ? '資料來自 TDX。' : '資料來自市政府公開資料，' + lotDate + ' 下載。') + '類型是從公告的名稱、地址和說明判斷，收費與類型以現場標示為準，沒有即時空位。' : '名稱來自地圖資料，裡面沒有收費。政府公開的收費以公有停車場為主，民營業者的收費不在裡面，請到業者官網或 Google 地圖查，並以現場標示為準。'), ...(f.lot ? [] : [brandRow(f), gmapRow(f)].filter(Boolean)), lookBox(f), noteOk ? row('資訊有錯，回報', '', () => openNote('park', f.name + '：', f.p)) : '', box);
 }
 function lotList(all, o) {   // o：way 沿途、go 選定後的動作、note、title、tabs、redo
   const moto = mode === 'moto', set = LOTSET[lotType], has = all.filter(f => !set || f.lot && f.lot.t && set.includes(f.lot.t));
@@ -2675,7 +2676,7 @@ function livePanel() {
     liveOn ? row('關閉即時路況', '', () => { setLive(false); back(); }) : '', row('路況金鑰', cred || ttKey ? '已儲存 ' + [cred && 'TDX', ttKey && 'TomTom'].filter(Boolean).join('、') : '', () => keyForm()), row('返回', '路況會繼續開著', back)); $('list').scrollTop = 0; livePaint();
 }
 /* ===== 版本：有新版時提示，導航中不出現，也不會自己重新整理 ===== */
-const VER = 25, BETA = /beta\.html$/.test(location.pathname); let newVer = 0, verAt = 0, verNo = 0;
+const VER = 26, BETA = /beta\.html$/.test(location.pathname); let newVer = 0, verAt = 0, verNo = 0;
 async function checkVer() {
   if (location.protocol === 'file:' || document.hidden) return;
   if (Date.now() - verAt > 3e5) { verAt = Date.now(); try { const d = await getJSON('version.json?t=' + Date.now(), {}, 8000), v = d[BETA ? 'beta' : 'live']; newVer = v > VER ? v : 0; } catch (e) { console.warn('version', e.message); } }
@@ -2815,6 +2816,7 @@ function lookPics(p) {   // 各來源分開讀，壞一個不影響其他
   const k = p.map(v => v.toFixed(5)).join(); if (!lookMem.has(k)) lookMem.set(k, Promise.all(LOOKSRC.map(f => f(p).catch(e => { console.warn('look', e.message); return null; }))).then(a => { if (a.some(x => !x)) lookMem.delete(k); return { bad: a.every(x => !x), list: a.flatMap(x => x || []).sort((a, b) => a.rank - b.rank).slice(0, 6) }; }));
   return lookMem.get(k);
 }
+const brandRow = f => { const b = brandOf(f); if (!b) return ''; const a = el('a', 'row'); a.href = b[2]; a.target = '_blank'; a.rel = 'noopener'; a.append(el('b', '', '到 ' + b[1] + ' 官網查收費'), el('small', '', '選縣市後找這一站' + (f.sub ? '：' + f.sub : ''))); return a; };
 const gmapRow = f => { const a = el('a', 'row'); a.href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent((f.name.startsWith('沒有') ? '停車場' : f.name) + ' ' + f.p[1].toFixed(5) + ',' + f.p[0].toFixed(5)); a.target = '_blank'; a.rel = 'noopener'; a.append(el('b', '', '到 Google 地圖查收費'), el('small', '', '會把這個停車場的名稱和位置傳給 Google')); return a; };
 function lookBox(pl) {
   const d = el('div', 'look'), a = el('a', 'row street'), pics = el('div', 'pics'); a.href = streetUrl(pl.p); a.target = '_blank'; a.rel = 'noopener'; a.append(el('b', '', '看街景外觀'), el('small', '', '開啟 Google 街景，會把這個地點的位置傳給 Google'));
