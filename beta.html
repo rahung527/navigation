@@ -2040,7 +2040,7 @@ function paintLane(now, at, free) {
   // 大箭頭：通過下一個路口的實際走法
   const nextSig = (r.hazards || []).find(h => h.kind === 'sig' && h.at > at - 6), cross = st && gap < 130 ? { at: st.at, turn: true } : nextSig && nextSig.at - at < 55 ? { at: nextSig.at } : null;
   const big = jn.wide && !jn.passed && jn.gap < 420 ? jn.close : 0; if (big) { const end = Math.min(r.total, jn.st.at + 34 + 20 * (1 - big)), from = Math.max(at + 9, jn.st.at - 60), ln = w.mid.filter(p => p[2] > from && p[2] < end); if (ln.length > 3) bigArrow(ln, 1.25 + big * .5); }
-  if (cross && !ramp) {
+  if (cross && !ramp && !(big && cross.turn)) {
     const a = Math.max(at + 3.5, cross.at - (cross.turn ? 30 : 26)), b = Math.min(r.total, cross.at + (cross.turn ? 11 : 14)); const line = w.mid.filter(p => p[2] > a && p[2] < b);
     if (line.length > 3) bigArrow(line, 1.15);
   }
@@ -2083,7 +2083,7 @@ function paintLane(now, at, free) {
   if (r.total - at < 300) put(w.loc(r.line.at(-1)), s => { const e = Math.max(.6, Math.min(1.1, F / s[2] * .09)); g.fillStyle = '#e5281d'; g.beginPath(); g.arc(s[0], s[1] - 34 * e, 17 * e, Math.PI * .85, Math.PI * .15); g.lineTo(s[0], s[1]); g.fill(); g.fillStyle = '#fff'; g.font = `800 ${16 * e}px -apple-system,sans-serif`; g.fillText('終', s[0], s[1] - 33 * e); }, zRoute(w, r.total));
   up.sort((a, b) => b.s[2] - a.s[2]).forEach(u => u.fn(u.s));
   paintDecks(ink, true); const zr = free ? 0 : zRoute(w, at), me2 = P(pose.p[0], pose.p[1], zr); if (me2[2] > NEAR + 2 && me2[1] < H + 60) paintRider(g, (x, y, z = 0) => P(x, y, z + zr), pose, F, hh, J);
-  if (J > .3 && !jn.passed && (me2[2] <= NEAR + 2 || me2[1] > carY + 78)) { const t = '你的車在後方，' + fmtDist(Math.max(10, jn.gap)) + '後到路口'; g.font = '700 15px -apple-system,"PingFang TC","Noto Sans TC",sans-serif'; const tw = g.measureText(t).width + 46, x = (wide ? W * .64 : W / 2) - tw / 2, y = carY - 6; g.globalAlpha = Math.min(1, (J - .3) * 3); g.fillStyle = '#111c'; blob(g, x, y, tw, 32, 16); g.fill(); g.fillStyle = '#ff8a1e'; g.beginPath(); g.moveTo(x + 14, y + 12); g.lineTo(x + 28, y + 12); g.lineTo(x + 21, y + 21); g.fill(); g.fillStyle = '#fff'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(t, x + 34, y + 17); g.textAlign = 'center'; g.globalAlpha = 1; }
+  if (J > .3 && !jn.passed && (me2[2] <= NEAR + 2 || me2[1] > carY + 78)) { const t = '你的車在後方，' + fmtDist(Math.max(10, jn.gap)) + '後到路口'; g.font = '700 15px -apple-system,"PingFang TC","Noto Sans TC",sans-serif'; const tw = g.measureText(t).width + 46, x = (wide ? W * .68 : W / 2) - tw / 2, y = carY - (wide ? 62 : 6); g.globalAlpha = Math.min(1, (J - .3) * 3); g.fillStyle = '#111c'; blob(g, x, y, tw, 32, 16); g.fill(); g.fillStyle = '#ff8a1e'; g.beginPath(); g.moveTo(x + 14, y + 12); g.lineTo(x + 28, y + 12); g.lineTo(x + 21, y + 21); g.fill(); g.fillStyle = '#fff'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(t, x + 34, y + 17); g.textAlign = 'center'; g.globalAlpha = 1; }
   w.stale = w.stale || false; nav.fps = (nav.fps || 0) + 1; return true;
 }
 /* 自己的車：方位圈＋立體車身（機車模式畫機車） */
@@ -2922,7 +2922,7 @@ function livePanel() {
     liveOn ? row('關閉即時路況', '', () => { setLive(false); back(); }) : '', row('路況金鑰', cred || ttKey ? '已儲存 ' + [cred && 'TDX', ttKey && 'TomTom'].filter(Boolean).join('、') : '', () => keyForm()), row('返回', '路況會繼續開著', back)); $('list').scrollTop = 0; livePaint();
 }
 /* ===== 版本：有新版時提示，導航中不出現，也不會自己重新整理 ===== */
-const VER = 32, BETA = /beta\.html$/.test(location.pathname); let newVer = 0, verAt = 0, verNo = 0;
+const VER = 33, BETA = /beta\.html$/.test(location.pathname); let newVer = 0, verAt = 0, verNo = 0;
 async function checkVer() {
   if (location.protocol === 'file:' || document.hidden) return;
   if (Date.now() - verAt > 3e5) { verAt = Date.now(); try { const d = await getJSON('version.json?t=' + Date.now(), {}, 8000), v = d[BETA ? 'beta' : 'live']; newVer = v > VER ? v : 0; } catch (e) { console.warn('version', e.message); } }
