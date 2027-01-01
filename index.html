@@ -201,6 +201,7 @@ button{border:0;background:none;cursor:pointer;min-height:44px;touch-action:mani
  #speed{left:calc(44vw + 14px);top:auto;bottom:38px}#beam,.nav #beam{left:calc(44vw + 14px);right:14px;top:auto;bottom:12px}#tools{left:auto;right:12px;bottom:38px;grid-template-columns:1fr}#tools button+button{border:0}#road{left:74vw;bottom:38px}
  #alerts{left:calc(44vw + 14px);top:12px}#alerts.right{left:auto;right:76px;top:12px}.nav .maplibregl-ctrl-bottom-right{bottom:24px;right:72px}
 }
+#wx{margin:8px 0;padding:9px 12px;border-radius:8px;background:var(--fill);border-left:6px solid #00a36c}#wx.bad{border-color:#ffb400}#wx b,#wx small{display:block}#wx small{color:var(--soft);font-size:14px}
 </style>
 </head>
 <body>
@@ -432,7 +433,57 @@ function sunHigh(p, t = Date.now()) {   // 太陽仰角（度），誤差約半�
 }
 const isNight = () => sunHigh(nav ? pointAt(nav.r.line, nav.r.cum, nav.at) : me?.p || [121, 23.8]) < 0;
 const inTunnel = () => !!nav && (nav.r.tunnels || []).some(([a, b]) => nav.at > a - 25 && nav.at < b - 10);   // 入口前一點就切換，進洞後可能收不到定位
-const autoLook = () => { if (look === 'light') lightOn(); else lightOff(); setTheme(look === 'auto' ? isNight() || inTunnel() : look === 'light' ? (dim ?? matchMedia('(prefers-color-scheme: dark)').matches) || inTunnel() : look === 'night'); };
+/* 天氣：中央氣象署公開資料（免金鑰）。測站實測約 10 分鐘一筆，鄉鎮預報每 3 小時一段 */
+const CWA = 'https://cwaopendata.s3.ap-northeast-1.amazonaws.com/', wxKeep = {};
+function keep(k, min, fn) {   // 同一份資料在期限內只抓一次；失敗兩分鐘後才再試
+  const c = wxKeep[k]; if (c && c.until > Date.now()) return c.job; const job = fn(); wxKeep[k] = { until: Date.now() + min * 6e4, job }; job.catch(() => { wxKeep[k].until = Date.now() + 12e4; }); return job;
+}
+const wgs = s => { const c = s.GeoInfo.Coordinates.find(c => c.CoordinateName === 'WGS84') || s.GeoInfo.Coordinates[0]; return [+c.StationLongitude, +c.StationLatitude]; };
+const stationsNow = () => keep('obs', 15, async () => (await getJSON(CWA + 'Observation/O-A0003-001.json', {}, 25000)).cwaopendata.dataset.Station.map(s => ({ p: wgs(s), at: Date.parse(s.ObsTime.DateTime), city: s.GeoInfo.CountyCode, sky: s.WeatherElement.Weather, deg: +s.WeatherElement.AirTemperature, high: +s.GeoInfo.StationAltitude })));
+const rainNow = () => keep('rain', 10, async () => (await getJSON(CWA + 'Observation/O-A0002-001.json', {}, 25000)).cwaopendata.dataset.Station.map(s => ({ p: wgs(s), at: Date.parse(s.ObsTime.DateTime), m10: +s.RainfallElement.Past10Min.Precipitation, h1: +s.RainfallElement.Past1hr.Precipitation })).filter(s => s.m10 >= 0 && s.h1 >= 0 && Date.now() - s.at < 45 * 6e4));
+const nearestTo = (list, p, max) => { let b = null, d = max; for (const s of list) { if (Math.abs(s.p[1] - p[1]) * 111000 > d) continue; const m = meters(s.p, p); if (m < d) { d = m; b = s; } } return b; };
+/* 預報壓縮檔有 4.8 MB，只取需要的縣市（每個約 0.1 MB） */
+async function bytes(range) { const r = await fetch(CWA + 'Forecast/F-D0047-093.zip', { headers: { Range: 'bytes=' + range } }); if (r.status !== 206) throw new Error('HTTP ' + r.status); return new DataView(await r.arrayBuffer()); }
+const zipIndex = () => keep('zip', 20, async () => {
+  const v = await bytes('-24000'); let e = v.byteLength - 22; while (e >= 0 && v.getUint32(e, true) !== 0x06054b50) e--; if (e < 0) throw new Error('zip');
+  const size = v.getUint32(e + 12, true), out = {}; let i = e - size; if (i < 0) throw new Error('zip index');
+  while (i < e && v.getUint32(i, true) === 0x02014b50) { const n = v.getUint16(i + 28, true), name = new TextDecoder().decode(new Uint8Array(v.buffer, i + 46, n)); out[name] = { how: v.getUint16(i + 10, true), size: v.getUint32(i + 20, true), at: v.getUint32(i + 42, true) }; i += 46 + n + v.getUint16(i + 30, true) + v.getUint16(i + 32, true); }
+  return out;
+});
+const townForecast = city => keep('fc' + city, 60, async () => {
+  const f = (await zipIndex())[city.replace(/^(6\d)000$/, '$1') + '_72hr_CH.xml']; if (!f) throw new Error('forecast ' + city);
+  const v = await bytes(f.at + '-' + (f.at + f.size + 400)); if (v.getUint32(0, true) !== 0x04034b50) { delete wxKeep.zip; throw new Error('zip moved'); }
+  const s = 30 + v.getUint16(26, true) + v.getUint16(28, true), body = new Blob([new Uint8Array(v.buffer, s, f.size)]), xml = await (f.how ? new Response(body.stream().pipeThrough(new DecompressionStream('deflate-raw'))) : new Response(body)).text();
+  const tag = (t, n) => (t.match(new RegExp('<' + n + '>([^<]*)</' + n + '>')) || [])[1], part = (loc, name, key) => { const i = loc.indexOf('<ElementName>' + name + '<'); if (i < 0) return []; return loc.slice(i, loc.indexOf('</WeatherElement>', i)).split('<Time>').slice(1).map(t => ({ a: Date.parse(tag(t, 'StartTime') || tag(t, 'DataTime')), v: tag(t, key) })); };
+  return xml.split('<Location>').slice(1).map(l => ({ name: tag(l, 'LocationName'), p: [+tag(l, 'Longitude'), +tag(l, 'Latitude')], sky: part(l, '天氣現象', 'Weather'), pop: part(l, '3小時降雨機率', 'ProbabilityOfPrecipitation'), deg: part(l, '溫度', 'Temperature') }));
+});
+const slot = (a, t) => { let b = null; for (const x of a) { if (x.a > t) break; b = x; } return b?.v; };
+let gloomy = false, obsList = null;
+/* 白天夠不夠亮：太陽高度推算晴天照度，再依測站回報的天氣打折 */
+function gloom() {
+  const p = nav ? pointAt(nav.r.line, nav.r.cum, nav.at) : me?.p, h = p ? sunHigh(p) : 0; if (!p || h < 0) return gloomy = false;
+  stationsNow().then(l => { if (l !== obsList) { obsList = l; autoLook(); } }).catch(e => console.warn('weather', e)); if (!obsList) return gloomy;
+  const s = nearestTo(obsList.filter(s => s.sky && s.sky !== '-99' && Date.now() - s.at < 9e5 * 6), p, 30000); if (!s) return gloomy = false; const t = s.sky, k = /雷|大雨|豪雨/.test(t) ? .03 : /雨/.test(t) ? .1 : /霧/.test(t) ? .2 : /陰/.test(t) ? .25 : /雲/.test(t) ? .6 : 1;
+  return gloomy = 120000 * Math.sin(h * RAD) ** 1.2 * k < (gloomy ? 4500 : 3000);
+}
+async function routeWeather(r) {   // 沿途最多七點：四十分鐘內看雨量站實測，之後看抵達當時的鄉鎮預報
+  const n = Math.max(1, Math.min(6, Math.round(r.total / 12000))), now = Date.now(), pts = [...Array(n + 1)].map((_, i) => ({ at: r.total * i / n, p: pointAt(r.line, r.cum, r.total * i / n), t: now + r.duration * 1000 * i / n })), safe = j => j.catch(e => { console.warn('weather', e); return []; });
+  const [st, rain] = await Promise.all([safe(stationsNow()), safe(rainNow())]); if (!st.length) return 0;
+  await Promise.all(pts.map(async x => {
+    const near = nearestTo(st, x.p, 40000); if (!near) return; const town = nearestTo(await safe(townForecast(near.city)), x.p, 40000), soon = x.t - now < 24e5, g = soon && nearestTo(rain, x.p, 9000), t0 = Math.max(x.t, town?.sky[0]?.a || 0);
+    const fine = nearestTo(st.filter(s => s.sky !== '-99' && now - s.at < 54e5 && s.high < 800), x.p, 25000), sky = soon && fine ? fine.sky : slot(town?.sky || [], t0), pop = +slot(town?.pop || [], t0); if (!sky) return;
+    const real = g && (g.m10 >= .5 || g.h1 >= 1) ? g : null, wet = soon && g ? !!real : /雨/.test(sky) && (soon || !(pop < 40));
+    x.w = { sky: real ? '下雨' : soon && g && /雨/.test(sky) ? '陰' : sky, wet, fog: /霧/.test(sky), pop, mm: real ? real.h1 : 0, deg: soon && fine?.deg > -30 ? fine.deg : +slot(town?.deg || [], t0), town: town?.name || '', soon };
+  }));
+  r.wx = pts.filter(x => x.w); return r.wx.length;
+}
+function wxText(r) {
+  const a = r.wx; if (!a?.length) return null; const hm = t => new Date(t).toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit', hour12: false }), one = w => w.sky + (Number.isFinite(w.deg) ? ' ' + Math.round(w.deg) + '°C' : ''), last = a.at(-1), bad = a.find(x => x.w.wet || x.w.fog), rainy = a.filter(x => x.w.wet), heavy = Math.max(0, ...rainy.map(x => x.w.mm));
+  const where = x => (x.at < 500 ? '' : x === last ? hm(x.t) + ' 抵達' : hm(x.t) + ' 到') + x.w.town + (x.at < 500 ? '' : '附近');
+  return { bad, head: a[0].w.town + '現在' + one(a[0].w) + (last !== a[0] && last.at > 3000 ? '，' + hm(last.t) + ' ' + last.w.town + one(last.w) : ''),
+    sub: bad ? where(bad) + (bad.w.wet ? (bad.w.soon ? '正在下雨' + (bad.w.mm ? '（過去 1 小時 ' + bad.w.mm + ' 毫米）' : '') : '可能下雨（降雨機率 ' + bad.w.pop + '%）') : '有霧') + (heavy >= 40 ? '。雨勢很大，建議晚點出發' : '，請減速並保持距離') + (mode === 'moto' && rainy.length ? '，記得帶雨衣' : '') : a.some(x => x.w.pop >= 30) ? '沿途目前沒有雨，之後降雨機率最高 ' + Math.max(...a.map(x => x.w.pop || 0)) + '%' : '沿途沒有雨或濃霧' };
+}
+const autoLook = () => { if (look === 'light') lightOn(); else lightOff(); setTheme(look === 'auto' ? isNight() || inTunnel() || gloom() : look === 'light' ? (dim ?? matchMedia('(prefers-color-scheme: dark)').matches) || inTunnel() : look === 'night'); };
 let eyeUntil = 0, dim = null, eye = null, eyeWait = false, lum = null, flips = 0;   // dim：量到的是否昏暗；lum：平滑後的亮度 0 到 255
 const eyeBox = document.createElement('canvas'); eyeBox.width = 32; eyeBox.height = 24; const eyeG = eyeBox.getContext('2d', { willReadFrequently: true });
 function seeLight(v) {   // 亮暗門檻分開，連續三次才切換，避免閃爍
@@ -442,6 +493,11 @@ function lightOff() { if (!eye) return; clearInterval(eye.timer); eye.stream.get
 async function lightOn() {
   if (eye?.stream.getVideoTracks()[0]?.readyState === 'live' || eyeWait || document.hidden || !nav && Date.now() > eyeUntil) return; lightOff(); eyeWait = true;
   try {
+    if ('AmbientLightSensor' in window) try {   // 少數安卓手機可直接讀感光元件，就不必開相機
+      const sensor = new AmbientLightSensor({ frequency: 1 }); await new Promise((ok, no) => { sensor.onreading = ok; sensor.onerror = e => no(e.error); setTimeout(no, 2500); sensor.start(); });
+      const read = () => seeLight(Math.min(255, Math.log10(1 + sensor.illuminance) * 30)); sensor.onreading = read; read();   // 約 320 勒克斯以下算昏暗
+      eye = { stream: { getTracks: () => [{ stop: () => sensor.stop() }], getVideoTracks: () => [{ readyState: 'live' }] }, video: {} }; return;
+    } catch (e) { console.warn('sensor', e); }
     if (!navigator.mediaDevices?.getUserMedia) throw new Error('none');
     const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment', width: { ideal: 320 }, height: { ideal: 240 }, frameRate: { ideal: 5 } }, audio: false }), video = document.createElement('video');
     if (look !== 'light' || document.hidden) return stream.getTracks().forEach(t => t.stop());
@@ -456,7 +512,7 @@ function setTheme(on) {
   if (on !== dark) { dark = on; document.body.classList.toggle('dark', on); document.querySelector('meta[name=theme-color]').content = on ? '#05090a' : '#8ec9d6'; }
   if (mapDark !== dark && !(nav && !$('lane').hidden)) { mapDark = dark; ready = false; map.setStyle(dark ? API.night : API.style, { diff: false }); }   // 3D 畫面蓋住地圖時，底圖等看得到再換，進出隧道才不會停頓
 }
-function nextLook() { look = { auto: 'light', light: 'day', day: 'night', night: 'auto' }[look] || 'auto'; eyeUntil = Date.now() + 10000; try { localStorage.setItem('nav-look', look); } catch {} autoLook(); toast(look === 'auto' ? '自動：依日出日落與隧道切換' : look === 'light' ? '光線感應：用後鏡頭量明暗，只在導航時開啟，影像不儲存也不上傳。請別遮住鏡頭' : '固定使用' + LOOKS[look] + '配色', 2500); }
+function nextLook() { look = { auto: 'light', light: 'day', day: 'night', night: 'auto' }[look] || 'auto'; eyeUntil = Date.now() + 10000; try { localStorage.setItem('nav-look', look); } catch {} autoLook(); toast(look === 'auto' ? '自動：依日出日落、天氣與隧道切換' : look === 'light' ? '光線感應：用後鏡頭量明暗，只在導航時開啟，影像不儲存也不上傳。請別遮住鏡頭' : '固定使用' + LOOKS[look] + '配色', 2500); }
 setInterval(autoLook, 30000);
 const meterWide = m => ['interpolate', ['exponential', 2], ['zoom'], 14, m / 4.33, 20, m * 14.78];   // 以公尺為單位的線寬（台灣緯度）
 const cls = (o, rest) => ['match', ['get', 'class'], ...Object.entries(o).flat(), rest];
@@ -851,7 +907,7 @@ function openAbout() {
   const a = (t, u) => { const x = el('a', '', t); x.href = u; x.target = '_blank'; x.rel = 'noopener'; return x; }, item = (t, ...k) => { const d = el('div', 'src'); d.append(el('b', '', t), ...k); return d; }, s = t => el('small', '', t);
   const odbl = ['ODbL 授權', 'https://www.openstreetmap.org/copyright'], ogdl = ['政府資料開放授權條款', 'https://data.gov.tw/license'], by = ['CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'];
   $('list').replaceChildren(el('p', '', '使用前請注意'), s('這是個人製作的免費試用網頁，不是政府或任何地圖公司的官方服務，也沒有獲得它們背書。路線、速限、測速、紅綠燈、車道與路況可能有誤或過時，請以現場標誌、號誌和交通法規為準，行車中請勿操作手機。'),
-    el('p', '', '位置與隱私'), s('這個網頁不會儲存你的位置。規劃路線和搜尋時，起點、終點、經過點與搜尋文字會傳給下列路線與搜尋服務。最近搜尋、喜愛項目與金鑰只存在這台裝置的瀏覽器。開啟「光線感應」時會使用後鏡頭，只在手機內計算亮度，影像不儲存也不上傳。'),
+    el('p', '', '位置與隱私'), s('這個網頁不會儲存你的位置。規劃路線和搜尋時，起點、終點、經過點與搜尋文字會傳給下列路線與搜尋服務。天氣資料是整份下載到手機再比對，不會送出你的位置。最近搜尋、喜愛項目與金鑰只存在這台裝置的瀏覽器。開啟「光線感應」時會使用後鏡頭，只在手機內計算亮度，影像不儲存也不上傳。'),
     el('p', '', '資料來源與授權'),
     item('道路、號誌、速限、地名', s('© OpenStreetMap 貢獻者，部分經 Overture Maps 與 Layercake 整理'), a(...odbl), a('回報地圖錯誤', 'https://www.openstreetmap.org/fixthemap')),
     item('底圖', s('OpenFreeMap、© OpenMapTiles'), a('openfreemap.org', 'https://openfreemap.org/')),
@@ -861,6 +917,7 @@ function openAbout() {
     item('門牌', s('各縣市政府開放資料，經 OpenAddresses 與 Overture Maps 整理'), a(...by)),
     item('建物輪廓', s('© OpenStreetMap 貢獻者；Shi 等人的東亞建物資料集。輪廓已簡化，高度多為推估'), a('資料集', 'https://zenodo.org/records/8174931'), a(...by)),
     item('測速與科技執法', s('內政部警政署及各縣市警察局公開資料，平交道 © OpenStreetMap 貢獻者' + (camDate ? '，資料日期 ' + camDate : '') + '，整理自 tw-speed-cameras'), a(...ogdl), a('整理專案', 'https://github.com/HansChen00021/tw-speed-cameras')),
+    item('天氣', s('中央氣象署開放資料：測站與雨量站觀測、鄉鎮天氣預報'), a('氣象資料開放平臺', 'https://opendata.cwa.gov.tw/'), a(...ogdl)),
     item('即時路況與監視器', s('交通部 TDX 運輸資料流通服務與 TomTom，需使用者自己的金鑰'), a('tdx.transportdata.tw', 'https://tdx.transportdata.tw/')), a('完整說明', 'https://github.com/rahung527/navigation#readme'), row('返回', '', back)); $('list').scrollTop = 0;
 }
 function home() {
@@ -871,7 +928,7 @@ function home() {
   });
   const fav = Object.keys(FAV).map(k => row(favs[k] ? '到' + FAV[k] : '設定' + FAV[k], favs[k] ? favs[k].name : '設定後一按就能導航', () => { if (favs[k]) return choose('to', favs[k]); favSet = k; $('to').focus(); toast('請搜尋或點地圖選擇' + FAV[k] + '的位置'); }));
   if (favs.home || favs.work) fav.push(row('清除住家與公司', '', () => { favs = {}; try { localStorage.removeItem('nav-favs'); } catch {} home(); }));
-  $('list').dataset.v = ''; $('list').replaceChildren(...(me && !from ? [] : [hereRow()]), row('★ 喜愛路線與地點', trips.length + spots.length ? trips.length + ' 條路線，' + spots.length + ' 個地點' : '儲存後一按就能規劃', openFavs), ...recents.map(r => row(r.name, r.sub, () => choose('to', r))), ...fav, demo, row('配色：' + LOOKS[look], look === 'auto' ? '依日出日落切換。點一下改用光線感應' : look === 'light' ? '依後鏡頭看到的明暗切換。點一下改成固定' : '點一下切換', () => { nextLook(); home(); }), row('資料來源、隱私與免責說明', '', openAbout));
+  $('list').dataset.v = ''; $('list').replaceChildren(...(me && !from ? [] : [hereRow()]), row('★ 喜愛路線與地點', trips.length + spots.length ? trips.length + ' 條路線，' + spots.length + ' 個地點' : '儲存後一按就能規劃', openFavs), ...recents.map(r => row(r.name, r.sub, () => choose('to', r))), ...fav, demo, row('配色：' + LOOKS[look], look === 'auto' ? '依日出日落與當地天氣切換。點一下改用光線感應' : look === 'light' ? '依後鏡頭看到的明暗切換。點一下改成固定' : '點一下切換', () => { nextLook(); home(); }), row('資料來源、隱私與免責說明', '', openAbout));
 }
 $('addvia').onclick = () => addVia();
 $('swap').onclick = () => {
@@ -1065,13 +1122,17 @@ function routeRow(r, i, fn) {
 function listRoutes() {
   const r = routes[pick]; if (!r) return; if (!r.failed) loadHazards(r); if (camData) routes.forEach(r => r.hazards || buildHazards(r)); const box = $('list'), top = box.scrollTop, same = box.dataset.v === 'r';
   drawRoutes(); show('go', true);
+  if (!r.failed && !(r.wxAsk > Date.now() - 12e5)) { r.wxAsk = Date.now(); routeWeather(r).then(n => { if (n && !nav && routes[pick] === r && box.dataset.v === 'r') listRoutes(); }); }
+  const sky = wxText(r);
   box.replaceChildren(...routes.map((r, i) => routeRow(r, i, () => { pick = i; touched = true; listRoutes(); })), ...(planning ? [el('p', '', '正在找其他走法…')] : []),
+    ...(sky ? [Object.assign(el('div', 'wx' + (sky.bad ? ' bad' : '')), { id: 'wx' })] : []),
     ...(mode === 'moto' && r.fwy ? [el('p', 'warn', '這條路線含國道、快速道路或高架道路，機車多半不能行駛。請改選其他路線，或加一個經過點避開。')] : []),
     ...(mode === 'moto' && r.ban > 80 ? [el('p', 'warn', '沿途約 ' + fmtDist(r.ban) + '可能禁行機車，請優先選其他路線並看現場標誌。')] : []),
     row('★ 儲存這條路線', '下次從「喜愛」一按就能用', saveTrip), row(hasSpot(to) ? '★ 目的地已在喜愛地點' : '☆ 把目的地加入喜愛地點', to.name, () => { toggleSpot(to); listRoutes(); }),
     row('用 Google 地圖對照路況', '會開啟 Google 地圖，並把起點和終點傳過去', () => window.open(googleTrip(r.line[0], to.p), '_blank', 'noopener')),
     ...(mode === 'car' ? [row(calm ? '✓ 一律避開國道與快速道路' : '一律避開國道與快速道路', calm ? '已開啟，點一下關閉' : '開啟後，之後每次都不走國道', () => { calm = !calm; try { localStorage.setItem('nav-calm', calm ? '1' : '0'); } catch {} plan(); }), row('改停在目的地附近的停車場', '', parkNear)] : []),
     Object.assign(el('small', '', liveNote(r)), { id: 'livenote' }), el('small', '', hazardText(r) + (r.traffic ? '時間已加上目前壅塞的估計延誤。' : '時間未計入即時路況。') + (camData ? '測速資料為 ' + camDate + ' 整理的政府公告，以現場標誌為準。' : '')));
+  if (sky) $('wx').append(el('b', '', sky.head), el('small', '', sky.sub));
   box.dataset.v = 'r'; box.scrollTop = same ? top : 0;
 }
 /* 地圖上的替代路線標籤，可以直接點 */
@@ -1955,7 +2016,7 @@ const driving = () => mode === 'car' || mode === 'moto';
 
 function begin(sim) {
   const r = routes[pick]; if (!r) return;
-  speak('開始導航，全程' + fmtDist(r.distance));   // 必須在點擊當下呼叫，iPhone 才會放行語音
+  { const sky = wxText(r); speak('開始導航，全程' + fmtDist(r.distance) + (sky?.bad ? '。' + sky.sub.replace(/（.*?）/g, '') : '')); }   // 必須在點擊當下呼叫，iPhone 才會放行語音
   try { audio ||= new (window.AudioContext || window.webkitAudioContext)(); audio.resume?.(); } catch {}
   nav = { r, sim, seg: 0, at: 0, off: 0, said: new Set(), follow: true, lastReroute: 0, dest: to, clock: 0, began: Date.now(), vias: stopsNow().map(v => v.p), stops: [...r.stops], key: touched ? keyOf(r) : '', plan: { routes, pick }, rate: 3 };
   world = job = null; laneView.k = 0; show('simbar', sim); show('sheet', false); $('pause').textContent = '暫停'; $('simrate').textContent = '3 倍速';
