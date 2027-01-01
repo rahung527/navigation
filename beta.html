@@ -1075,7 +1075,7 @@ function openAbout() {
   searchReq++; show('go', false); $('list').dataset.v = '';
   const a = (t, u) => { const x = el('a', '', t); x.href = u; x.target = '_blank'; x.rel = 'noopener'; return x; }, item = (t, ...k) => { const d = el('div', 'src'); d.append(el('b', '', t), ...k); return d; }, s = t => el('small', '', t);
   const odbl = ['ODbL 授權', 'https://www.openstreetmap.org/copyright'], ogdl = ['政府資料開放授權條款', 'https://data.gov.tw/license'], by = ['CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'];
-  $('list').replaceChildren(el('p', '', '使用前請注意'), s('這是個人製作的免費試用網頁，不是政府或任何地圖公司的官方服務，也沒有獲得它們背書。路線、速限、測速、紅綠燈、車道與路況可能有誤或過時。畫面上的中央線、邊線和護欄是依道路等級與車道數推估，橋的外型和國道跨越處的高度是示意，不能當成能否跨越或迴轉的依據。匝道的北上、南下是依開放街圖的道路走向推算，請以現場標誌為準。請以現場標誌、號誌和交通法規為準，行車中請勿操作手機。'),
+  $('list').replaceChildren(el('p', '', '使用前請注意'), s('這是個人製作的免費試用網頁，不是政府或任何地圖公司的官方服務，也沒有獲得它們背書。路線、速限、測速、紅綠燈、車道與路況可能有誤或過時。畫面上的中央線、邊線、分隔島、綠帶和護欄是依道路等級與車道數推估，橋的外型和國道跨越處的高度是示意，不能當成能否跨越或迴轉的依據。匝道的北上、南下是依開放街圖的道路走向推算，請以現場標誌為準。請以現場標誌、號誌和交通法規為準，行車中請勿操作手機。'),
     el('p', '', '位置與隱私'), s('這個網頁不會把你的位置和車速存到伺服器。查詢別人回報的路況時，會送出附近約 2 公里的方格編號，不會儲存。紅綠燈倒數要你同意才會開啟，車速只在手機裡判斷，不會傳出去。語音輸入由瀏覽器的語音辨識服務處理，本網頁不錄音。「軌跡與去過的地方」預設關閉，開啟後也只存在這台手機。規劃路線和搜尋時，起點、終點、經過點與搜尋文字會傳給下列路線與搜尋服務。天氣資料是整份下載到手機再比對，不會送出你的位置。最近搜尋、喜愛項目與金鑰只存在這台裝置的瀏覽器。開啟「光線感應」時會使用後鏡頭，只在手機內計算亮度，影像不儲存也不上傳，也不收聲音。分享連結裡只有你選的地點；「用我的位置」當起點時不會附上你的位置。'), ...(shareUrl ? [s('共用回報：你同意後，才會把紅綠燈的路口、方向、燈色與時間，或事故的種類與地點，連同一組隨機代碼傳到本站的 Cloudflare 資料庫。不含姓名、起訖點與軌跡。紅綠燈紀錄保留 30 天，事故過期一天後刪除。回報內容未經查證。'), row(shareSay === 'yes' ? '✓ 已同意分享回報，點一下關閉' : '目前不分享回報，點一下開啟', '', () => { shareSay = shareSay === 'yes' ? 'no' : 'yes'; try { localStorage.setItem('nav-share', shareSay); } catch {} openAbout(); })] : [s('紅綠燈的按鈕紀錄只存在這台手機。')]), s('AI 規劃（選用）：同意並填入自己的 Google 金鑰後，你寫的那句話會直接傳給 Google Gemini，不經過本站，也不附上你的位置。免費金鑰的內容，Google 會用來改進產品，也可能有真人查看。'), s('網頁版本 ' + VER + (BETA ? '（測試版）' : '') + '。有新版本時會跳出提示，不會自己重新整理。'),
     el('p', '', '資料來源與授權'),
     row('重新看一次使用前說明', '可以改變是否使用定位', () => notice('start', () => useMe())),
@@ -1725,7 +1725,7 @@ function* liftRoads(w, tick) {
     const keep = [0]; for (let i = 1; i < d.l.length - 1; i++) { const k = keep.at(-1), flat = Math.abs(d.z[i + 1] - 2 * d.z[i] + d.z[i - 1]) < .08 && Math.abs(d.z[i] - d.z[k] - (d.z[i + 1] - d.z[i])) < .6; if (!flat || turnGap(dirOf(d.l[k], d.l[i]), dirOf(d.l[i], d.l[i + 1])) > 1.5 || d.cum[i + 1] - d.cum[k] > 70) keep.push(i); } keep.push(d.l.length - 1); d.pl = keep.map(i => d.l[i]); d.pz = keep.map(i => d.z[i]);
   }
   // 護欄：和別條高架接在一起的那一側不畫
-  for (const d of T) { d.rail = []; for (let i = 1; i < d.pl.length; i++) { if (tick(20)) yield; const a = d.pl[i - 1], b = d.pl[i], m = mix(a, b, .5), h = dirOf(a, b) * RAD, z = (d.pz[i - 1] + d.pz[i]) / 2; d.rail.push([-1, 1].map(k => { const e = [m[0] + Math.cos(h) * k * (d.w / 2 + .3), m[1] - Math.sin(h) * k * (d.w / 2 + .3)]; return z > .8 && ![...w.around(e, 1)].some(s => { if (s.d === d || !s.d.top) return false; const f = footOf(s.a, s.b, e); return f.off < s.d.w / 2 + .4 && Math.abs(zOn(s.d, s.d.cum[s.i - 1] + s.L * f.t) - z) < 2.5; }); })); } }
+  for (const d of T) { d.rail = []; for (let i = 1; i < d.pl.length; i++) { if (tick(20)) yield; const a = d.pl[i - 1], b = d.pl[i], m = mix(a, b, .5), h = dirOf(a, b) * RAD, z = (d.pz[i - 1] + d.pz[i]) / 2; d.rail.push([-1, 1].map(k => { const e = [m[0] + Math.cos(h) * k * (d.w / 2 + .3), m[1] - Math.sin(h) * k * (d.w / 2 + .3)]; return (z > .8 || d.rank > 4 && !d.ramp) && ![...w.around(e, 1)].some(s => { if (s.d === d || !s.d.top) return false; const f = footOf(s.a, s.b, e); return f.off < s.d.w / 2 + .4 && Math.abs(zOn(s.d, s.d.cum[s.i - 1] + s.L * f.t) - z) < 2.5; }); })); } }
 }
 /* ===== 岔路要上高架還是走平面 ===== */
 function markUp(r) {   // 每個岔路走的那一邊是不是往高架
@@ -1773,8 +1773,13 @@ function paintDecks(t, over) {   // over：蓋在路線正上方的高架，畫�
     wall(col.side, -2.2, 0);
     fill(col.road, () => { each(l, (d, i) => { const [a, b] = edge(d, i, -1, d.w / 2 + .45), [c, e] = edge(d, i, 1, d.w / 2 + .45); lift([a, b, e, c], [d.pz[i - 1], d.pz[i], d.pz[i], d.pz[i - 1]]); }); w.topFills.forEach(p => p.lay === lay && lift(p, p.z)); });
     if (!over) fill(t.C.mark, () => each(l, (d, i) => { for (const k of [0, 1]) if (d.rail[i - 1][k]) { const [a, b] = edge(d, i, k ? 1 : -1, d.w / 2 - .48), [c, e] = edge(d, i, k ? 1 : -1, d.w / 2 - .28), y = d.pz[i - 1] + .02, z = d.pz[i] + .02; lift([a, b, e, c], [y, z, z, y]); } }));
-    wall(col.wall, 0, 1);
-    fill(col.cap, () => each(l, (d, i) => { for (const k of [0, 1]) if (d.rail[i - 1][k]) { const [a, b] = edge(d, i, k ? 1 : -1, d.w / 2 + .2), [c, e] = edge(d, i, k ? 1 : -1, d.w / 2 + .75), y = d.pz[i - 1] + 1, z = d.pz[i] + 1; lift([a, b, e, c], [y, z, z, y]); } }));
+    const K = WALL(), par = (c, x0, x1, y0, y1) => fill(c, () => each(l, (d, i) => { for (const k of [0, 1]) if (d.rail[i - 1][k]) { const [a, b] = edge(d, i, k ? 1 : -1, d.w / 2 + x0), [c, e] = edge(d, i, k ? 1 : -1, d.w / 2 + x1), y = d.pz[i - 1], z = d.pz[i]; lift([a, b, e, c], [y + y0, z + y0, z + y1, y + y1]); } }));
+    par(K.back, .8, .8, -1.5, 1.1); par(K.gap, .8, .8, -1.5, -1.15); par(K.low, .1, .3, 0, .45); par(K.face, .3, .3, .45, 1.1); par(K.cap, .3, .8, 1.1, 1.1);
+    const own = l.filter(d => d.own); if (own.length && !over) {
+      const posts = []; for (const d of own) for (let i = 1; i < d.pl.length; i++) for (const k of [0, 1]) if (d.rail[i - 1][k]) { const [a, b] = edge(d, i, k ? 1 : -1, d.w / 2 + .55), L = hyp(a, b), y = d.pz[i - 1], z = d.pz[i]; for (let s = 1.5; s < L; s += 4) posts.push([mix(a, b, s / L), mix(a, b, Math.min(1, (s + .14) / L)), y + (z - y) * s / L]); }
+      fill(dark ? '#9fb0b8' : '#6f7f88', () => { for (const [a, b, z] of posts) lift([a, b, b, a], [z + 1.1, z + 1.1, z + 1.75, z + 1.75]); each(own, (d, i) => { for (const k of [0, 1]) if (d.rail[i - 1][k]) { const [a, b] = edge(d, i, k ? 1 : -1, d.w / 2 + .55), y = d.pz[i - 1], z = d.pz[i]; lift([a, b, b, a], [y + 1.62, z + 1.62, z + 1.76, y + 1.76]); lift([a, b, b, a], [y + 1.34, z + 1.34, z + 1.42, y + 1.42]); } }); });
+      fill(dark ? '#3b4441' : '#55585a', () => { for (const d of own) for (let s = 20; s < d.cum.at(-1) - 4; s += 40) { let i = 1; while (i < d.l.length - 1 && d.cum[i] < s) i++; const p = mix(d.l[i - 1], d.l[i], (s - d.cum[i - 1]) / ((d.cum[i] - d.cum[i - 1]) || 1)), z = zOn(d, s) + .02; lift(w.quad(p, dirOf(d.l[i - 1], d.l[i]), -d.w / 2, d.w / 2, -.16, .16), z); } });   // 伸縮縫
+    }
   }
   if (!over) for (const [c, l] of [[t.C.mark, w.topWhite], [t.C.mid, w.topYellow]]) fill(c, () => l.forEach(p => lift(p, p.z + .02)));
   g.globalAlpha = 1;
@@ -1791,8 +1796,9 @@ function* islands(w, tick) {   // 沿路每 15 公尺量一次到對向車道的
       let h = dirOf(A, B); if (i > 1 && s - d.cum[i - 1] < .3) { const q = dirOf(d.l[i - 2], A); h = q + turnOf(h - q) / 2; } const u = [-Math.cos(h * RAD), Math.sin(h * RAD)]; let best = null;
       for (const t of w.around(p, 1)) { if (!t.d.one || t.d === d || !!t.d.top !== !!d.top || t.d.rank < 2 || turnGap(t.h, h) < 150) continue; const f = footOf(t.a, t.b, p), x = (f.q[0] - p[0]) * u[0] + (f.q[1] - p[1]) * u[1]; if (x > 3 && f.off < 32 && f.off - x < 2 && (!best || x < best.x)) best = { x, d: t.d }; }
       const x0 = d.w / 2 + .25, x1 = best && best.x - best.d.w / 2 - .25; if (!best || best.d.id < d.id || x1 - x0 < .5) { last = null; continue; }
-      const e = x => [p[0] + u[0] * x, p[1] + u[1] * x], k = Math.min(.5, (x1 - x0) / 3), now = { s, z: zOn(d, s), a: e(x0), b: e(x0 + k), c: e(x1 - k), d: e(x1) };
-      if (last && !cuts.some(c => (s + last.s) / 2 > c.s - c.c && (s + last.s) / 2 < c.s + c.c)) { const x = { top: !!d.top, p: last, q: now, head: run !== last, tail: true }; if (run === last && w.isles.length) w.isles.at(-1).tail = false; w.isles.push(x); run = now; }
+      const e = x => [p[0] + u[0] * x, p[1] + u[1] * x], k = Math.min(.5, (x1 - x0) / 3), fast = d.rank > 4, W = x1 - x0, now = { s, z: zOn(d, s), a: e(x0), b: e(x0 + k), c: e(x1 - k), d: e(x1), ...(fast ? { f: W > 5 ? [x0 + .7, x0 + .95, x0 + 1.3, x1 - 1.3, x1 - .95, x1 - .7].map(e) : [-.34, -.13, .13, .34].map(o => e((x0 + x1) / 2 + o)), W } : {}) };
+      if (fast && d.top && !(d.bank && !d.low) && W > 2.4) { last = null; continue; }   // 兩座分開的高架橋，中間是空的
+      if (last && !cuts.some(c => (s + last.s) / 2 > c.s - c.c && (s + last.s) / 2 < c.s + c.c)) { const x = { top: !!d.top, fast: fast && !!last.f && last.f.length === now.f.length, p: last, q: now, head: run !== last, tail: true }; if (run === last && w.isles.length) w.isles.at(-1).tail = false; w.isles.push(x); run = now; }
       last = now;
     }
   }
@@ -1842,6 +1848,7 @@ function bankUp(w, r) {
   }
 }
 function crossing(w) {   // 哪些高架從路線上方橫越；畫的時候要蓋在路線上面
+  for (const d of w.decks) d.own = w.S.some((s, j) => j % 2 && s.z > 2.5 && d.pl.some((p, i) => i && footOf(d.pl[i - 1], p, s.p).off < 2 && Math.abs((d.pz[i - 1] + d.pz[i]) / 2 - s.z) < 3.5 && (g => g < 40 || g > 140)(turnGap(dirOf(d.pl[i - 1], p), s.h))));
   w.cross = []; for (const d of w.decks) { d.crossAt = null; if (d.over) continue; if (d.bank && w.S.some((s, j) => j % 2 && d.pl.some((p, i) => i && footOf(d.pl[i - 1], p, s.p).off < 2 && Math.abs((d.pz[i - 1] + d.pz[i]) / 2 - s.z) < 2.5 && (g => g < 40 || g > 140)(turnGap(dirOf(d.pl[i - 1], p), s.h))))) { d.cover = false; continue; } d.cover = !!d.bank;
     for (let i = 1; i < d.pl.length; i++) for (let j = 2; j < w.S.length; j += 2) { const s = w.S[j], q = w.S[j - 2], a = d.pl[i - 1], b = d.pl[i], k = (b[0] - a[0]) * (s.p[1] - q.p[1]) - (b[1] - a[1]) * (s.p[0] - q.p[0]); if (Math.abs(k) < 1e-6) continue; const t = ((q.p[0] - a[0]) * (s.p[1] - q.p[1]) - (q.p[1] - a[1]) * (s.p[0] - q.p[0])) / k, u = ((q.p[0] - a[0]) * (b[1] - a[1]) - (q.p[1] - a[1]) * (b[0] - a[0])) / k; if (t < 0 || t > 1 || u < 0 || u > 1 || d.pz[i - 1] + (d.pz[i] - d.pz[i - 1]) * t - s.z < 3.2) continue; d.cover = true; const at = q.at + 6 * u; d.crossAt = at; if (!w.cross.some(c => Math.abs(c.at - at) < 2)) w.cross.push({ at, w: d.w }); } }
 }
@@ -1918,20 +1925,34 @@ function* barriers(w, tick) {   // 每 12 公尺一段；旁邊接著別的路�
     if (d.top || d.rank < 5 && !(d.ramp && d.one && [0, d.l.length - 1].some(i => [...w.around(d.l[i], 1)].some(s => s.d.rank > 4 && footOf(s.a, s.b, d.l[i]).off < 4)))) continue; const end = d.cum.at(-1); let last = null;
     for (let s = 0; s <= end + 11.9; s += 12) {
       if (tick(6)) yield; const at = Math.min(end, s); let i = 1; while (i < d.l.length - 1 && d.cum[i] < at) i++; const p = mix(d.l[i - 1], d.l[i], (at - d.cum[i - 1]) / ((d.cum[i] - d.cum[i - 1]) || 1)); if (Math.hypot(...p) > 260) { last = null; continue; } const h = dirOf(d.l[i - 1], d.l[i]) * RAD, n = [Math.cos(h), -Math.sin(h)], near = w.around(p, 1);
-      const now = [-1, 1].map(k => { const e = x => [p[0] + n[0] * k * (d.w / 2 + x), p[1] + n[1] * k * (d.w / 2 + x)], q = e(.5); for (const t of near) { if (t.d === d || t.d.c === 'service' && !t.d.top) continue; const f = footOf(t.a, t.b, q); if (f.off < t.d.w / 2 + 1.6) return null; if (k < 0 && d.one && turnGap(t.h, h / RAD) > 150 && f.off < t.d.w / 2 + 14) return null; } return { a: e(.25), b: e(.75), s: at }; });
+      const now = [-1, 1].map(k => { const e = x => [p[0] + n[0] * k * (d.w / 2 + x), p[1] + n[1] * k * (d.w / 2 + x)], q = e(.5); for (const t of near) { if (t.d === d || t.d.c === 'service' && !t.d.top) continue; const f = footOf(t.a, t.b, q); if (f.off < t.d.w / 2 + 1.6) return null; if (k < 0 && d.one && turnGap(t.h, h / RAD) > 150 && f.off < t.d.w / 2 + 14) return null; } return { o: e(.12), a: e(.36), b: e(.68), s: at }; });
       if (last) for (const k of [0, 1]) if (now[k] && last[k] && now[k].s > last[k].s) w.walls.push({ p: last[k], q: now[k], k }); last = now;
     }
   }
 }
+const WALL = () => dark ? { low: '#aab4af', face: '#8f9a95', back: '#56615d', cap: '#dfe5e2', gap: '#4a5450' } : { low: '#cbc8be', face: '#b1aea3', back: '#817e74', cap: '#f4f2ec', gap: '#77746b' };
 function paintWalls(t) {
-  const l = t.w.walls || []; if (!l.length) return; const { lift, fill } = t, H = .95, c = dark ? ['#5f6a66', '#8f9a95', '#d3dad6'] : ['#85837a', '#a3a198', '#e6e4dc'];
-  fill(c[0], () => { for (const x of l) lift([x.p.b, x.q.b, x.q.b, x.p.b], [0, 0, H, H]); }); fill(c[1], () => { for (const x of l) lift([x.p.a, x.q.a, x.q.a, x.p.a], [0, 0, H, H]); }); fill(c[2], () => { for (const x of l) lift([x.p.a, x.q.a, x.q.b, x.p.b], H); });
+  const l = t.w.walls || []; if (!l.length) return; const { lift, fill } = t, H = 1, C = WALL();
+  fill(C.back, () => { for (const x of l) lift([x.p.b, x.q.b, x.q.b, x.p.b], [0, 0, H, H]); }); fill(C.low, () => { for (const x of l) lift([x.p.o, x.q.o, x.q.a, x.p.a], [0, 0, .42, .42]); }); fill(C.face, () => { for (const x of l) lift([x.p.a, x.q.a, x.q.a, x.p.a], [.42, .42, H, H]); }); fill(C.cap, () => { for (const x of l) lift([x.p.a, x.q.a, x.q.b, x.p.b], H); });
+  fill(C.gap, () => { for (const x of l) { const k = .1 / (hyp(x.p.a, x.q.a) || 1), m = mix(x.p.a, x.q.a, k), o = mix(x.p.o, x.q.o, k); lift([x.p.o, o, m, x.p.a], [0, 0, .42, .42]); lift([x.p.a, m, m, x.p.a], [.42, .42, H, H]); } });
 }
 function paintIsles(t, top) {
-  const l = t.w.isles.filter(x => x.top === top), H = .8, { lift, fill } = t, c = dark ? ['#5f6a66', '#8f9a95', '#d3dad6'] : ['#85837a', '#bab8af', '#e6e4dc']; if (!l.length) return;
+  const all = t.w.isles.filter(x => x.top === top), l = all.filter(x => !x.fast), H = .8, { g, lift, fill, P, F } = t, c = dark ? ['#5f6a66', '#8f9a95', '#d3dad6'] : ['#85837a', '#bab8af', '#e6e4dc']; if (!all.length) return;
   const flat = (x, m, n) => lift([x.p[m], x.q[m], x.q[n], x.p[n]], [x.p.z + H, x.q.z + H, x.q.z + H, x.p.z + H]), wall = (a, b, y, z) => lift([a, b, b, a], [y, z, z + H, y + H]);
-  fill(c[0], () => { for (const x of l) { wall(x.p.a, x.q.a, x.p.z, x.q.z); wall(x.p.d, x.q.d, x.p.z, x.q.z); if (x.head) wall(x.p.a, x.p.d, x.p.z, x.p.z); if (x.tail) wall(x.q.a, x.q.d, x.q.z, x.q.z); } });
-  fill(c[1], () => l.forEach(x => flat(x, 'a', 'd'))); fill(c[2], () => l.forEach(x => { flat(x, 'a', 'b'); flat(x, 'c', 'd'); }));
+  if (l.length) {
+    fill(c[0], () => { for (const x of l) { wall(x.p.a, x.q.a, x.p.z, x.q.z); wall(x.p.d, x.q.d, x.p.z, x.q.z); if (x.head) wall(x.p.a, x.p.d, x.p.z, x.p.z); if (x.tail) wall(x.q.a, x.q.d, x.q.z, x.q.z); } });
+    fill(c[1], () => l.forEach(x => flat(x, 'a', 'd'))); fill(c[2], () => l.forEach(x => { flat(x, 'a', 'b'); flat(x, 'c', 'd'); }));
+  }
+  // 國道與快速道路：兩側內路肩，窄的中間一道水泥護欄，寬的兩道護欄夾一條綠帶。寬度依車道推估
+  const fs = all.filter(x => x.fast); if (!fs.length) return; const C = WALL(), lay = (x, a, b, y0, y1, pa = x.p, qa = x.q) => lift([pa.f[a], qa.f[a], qa.f[b], pa.f[b]], [x.p.z + y0, x.q.z + y0, x.q.z + y1, x.p.z + y1]), wideOnes = fs.filter(x => x.p.f.length > 4), slim = fs.filter(x => x.p.f.length < 5);
+  fill(dark ? '#191d1c' : '#3a3c3c', () => fs.forEach(x => lift([x.p.a, x.q.a, x.q.d, x.p.d], [x.p.z + .01, x.q.z + .01, x.q.z + .01, x.p.z + .01])));
+  fill(dark ? '#0007' : '#0000004d', () => { slim.forEach(x => lay(x, 0, 3, .02, .02)); wideOnes.forEach(x => { lay(x, 0, 2, .02, .02); lay(x, 3, 5, .02, .02); }); });
+  fill(dark ? '#2f5a3b' : '#7fa267', () => wideOnes.forEach(x => lay(x, 2, 3, .45, .45)));
+  fill(C.low, () => { slim.forEach(x => { lay(x, 0, 1, 0, 1.05); lay(x, 3, 2, 0, 1.05); }); wideOnes.forEach(x => { lay(x, 0, 1, 0, 1); lay(x, 5, 4, 0, 1); }); });
+  fill(C.back, () => wideOnes.forEach(x => { lay(x, 2, 2, .45, 1); lay(x, 3, 3, .45, 1); }));
+  fill(C.cap, () => { slim.forEach(x => lay(x, 1, 2, 1.05, 1.05)); wideOnes.forEach(x => { lay(x, 1, 2, 1, 1); lay(x, 3, 4, 1, 1); }); });
+  const buds = []; for (const x of wideOnes) { const L = x.q.s - x.p.s, rows = x.p.W > 9 ? [.3, .7] : [.5]; for (let s = Math.ceil(x.p.s / 6.5) * 6.5; s < x.q.s; s += 6.5) for (const r of rows) { const k = (s - x.p.s) / L, a = mix(x.p.f[2], x.p.f[3], r), b = mix(x.q.f[2], x.q.f[3], r), m = mix(a, b, k), q = P(m[0], m[1], x.p.z + (x.q.z - x.p.z) * k + .45); if (q[2] > 9 && q[2] < 230 && q[0] > -40 && q[0] < innerWidth + 40) buds.push([q, (Math.round(s * 7) % 5) / 12]); } }
+  buds.sort((a, b) => b[0][2] - a[0][2]); for (const [q, v] of buds) { const e = F / q[2], R = e * (.85 + v); for (const [x, y, k, c] of [[-.55, .35, .7, 0], [.55, .35, .72, 0], [0, .55, .95, 0], [-.15, .75, .6, 1]]) { if (c && R < 3) continue; g.fillStyle = c ? (dark ? '#356545' : '#6d9a5d') : dark ? '#21472c' : '#4f7a45'; g.beginPath(); g.arc(q[0] + x * R, q[1] - y * R, k * R * .85, 0, 7); g.fill(); } }
 }
 function* worldParts(r, at, me = at) {
   const o = pointAt(r.line, r.cum, at), kx = Math.cos(o[1] * RAD) * 111195, loc = p => [(p[0] - o[0]) * kx, (p[1] - o[1]) * 111195];
@@ -2184,7 +2205,7 @@ function paintLane(now, at, free) {
   hitR(() => true, C.road); fill(C.mark, () => { for (const d of w.roads) if (!d.top && d.rank) strip(d.l, d.w - .55); });   // 白色路面邊線：先畫寬的白色，再蓋上窄的柏油，路口會自然接通
   hitR(d => d.rank, C.road, -.95); fill(C.road, () => w.fills.forEach(add));
   fill(C.mark, () => w.white.forEach(add)); fill(C.mid, () => w.yellow.forEach(add));
-  const ink = { g, w, lift, P, fill, z0, F, C }; paintIsles(ink, false); paintWalls(ink); paintDecks(ink, false); paintIsles(ink, true); base = level;
+  const ink = { g, w, lift, P, fill, z0, F, C }; paintIsles(ink, false); paintWalls(ink); if (z0 > 2) { g.globalAlpha = Math.min(.5, z0 / 12 * .5); g.fillStyle = dark ? '#3d4b46' : '#cfc6b0'; g.fillRect(0, Math.max(0, hy), W, H); g.globalAlpha = 1; } paintDecks(ink, false); paintIsles(ink, true); base = level;
   // 路線：可行駛路面、建議車道
   const lo = at - 60, hi = at + 390; if (w.S.some(s => !s.got)) fill(C.road, () => band(w.left, w.right, lo, hi));
   const tr = r.traffic?.length ? r.traffic.filter(t => t[1] > lo && t[0] < hi) : [[lo, hi, 0]];
@@ -3107,7 +3128,7 @@ function livePanel() {
     liveOn ? row('關閉即時路況', agreed('live') === '1' ? '這次先關掉，下次打開會再自動載入' : '', () => { setLive(false); back(); }) : '', row('路況金鑰', cred || ttKey ? '已儲存 ' + [cred && 'TDX', ttKey && 'TomTom'].filter(Boolean).join('、') : '', () => keyForm()), row('返回', '路況會繼續開著', back)); $('list').scrollTop = 0; livePaint();
 }
 /* ===== 版本：有新版時提示，導航中不出現，也不會自己重新整理 ===== */
-const VER = 38, BETA = /beta\.html$/.test(location.pathname); let newVer = 0, verAt = 0, verNo = 0;
+const VER = 39, BETA = /beta\.html$/.test(location.pathname); let newVer = 0, verAt = 0, verNo = 0;
 async function checkVer() {
   if (location.protocol === 'file:' || document.hidden) return;
   if (Date.now() - verAt > 3e5) { verAt = Date.now(); try { const d = await getJSON('version.json?t=' + Date.now(), {}, 8000), v = d[BETA ? 'beta' : 'live']; newVer = v > VER ? v : 0; } catch (e) { console.warn('version', e.message); } }
