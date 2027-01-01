@@ -76,6 +76,7 @@ button{border:0;background:none;cursor:pointer;min-height:44px;touch-action:mani
 .pill{display:flex;align-items:center;gap:8px;background:var(--bg);color:var(--ink);border-radius:16px;padding:6px 13px 6px 7px;box-shadow:0 3px 14px #0004;font-weight:700}
 .pill img{width:44px;height:44px;object-fit:contain}
 .pill b{display:block;white-space:nowrap;font-size:21px;line-height:1.1;font-variant-numeric:tabular-nums}
+.pill .dot{flex:none;width:26px;height:26px;border-radius:50%;margin-left:4px}
 .pill small{font-size:14px;font-weight:600;color:var(--soft)}
 .pill.hot{background:#d5281d;color:#fff}.pill.hot small{color:#ffe1dd}
 .lim{flex:none;width:44px;height:44px;border-radius:50%;border:5px solid #d5281d;background:#fff;color:#14201b;display:grid;place-content:center;font-size:18px;font-weight:800;line-height:1}
@@ -349,7 +350,7 @@ function speak(text, low) {   // low：警示排在轉彎提示後面，不打�
   u.rate = 1.1; if (!low) speechSynthesis.cancel(); speechSynthesis.speak(u);
 }
 
-const LV = { 0: '#10b673', 1: '#12b76a', 2: '#ffb400', 3: '#f0453a', 4: '#c0241b', 5: '#8f1510' };
+const LV = { 0: '#10b673', 1: '#12b76a', 2: '#ffb400', 3: '#f0453a', 4: '#c0241b', 5: '#8f1510', 6: '#4a5060' };
 
 /* ===== 地圖 ===== */
 if (!window.maplibregl) { toast('地圖程式載入失敗，請檢查網路後重新整理', 1e6); throw new Error('maplibre missing'); }
@@ -400,9 +401,9 @@ map.on('style.load', () => {
   map.addLayer({ id: 'alts', type: 'line', source: 'alts', layout: cap, paint: { 'line-color': '#8b98a5', 'line-width': 7, 'line-opacity': .8 } }, b3);
   const rw = a => ['interpolate', ['linear'], ['zoom'], 12, a * .7, 16, a, 18, a * 1.5];
   map.addLayer({ id: 'case', type: 'line', source: 'route', layout: cap, paint: { 'line-color': '#ffffff', 'line-width': rw(13) } }, b3);
-  map.addLayer({ id: 'route', type: 'line', source: 'route', layout: cap, paint: { 'line-color': ['match', ['get', 'lv'], 1, LV[1], 2, LV[2], 3, LV[3], 4, LV[4], 5, LV[5], LV[0]], 'line-width': rw(9) } }, b3);
+  map.addLayer({ id: 'route', type: 'line', source: 'route', layout: cap, paint: { 'line-color': ['match', ['get', 'lv'], 1, LV[1], 2, LV[2], 3, LV[3], 4, LV[4], 5, LV[5], 6, LV[6], LV[0]], 'line-width': rw(9) } }, b3);
   map.addLayer({ id: 'done', type: 'line', source: 'done', layout: cap, paint: { 'line-color': '#9aa4b1', 'line-width': rw(9) } }, b3);
-  map.addLayer({ id: 'traffic', type: 'line', source: 'traffic', layout: cap, paint: { 'line-width': 4, 'line-color': ['match', ['get', 'lv'], 1, '#19a55b', 2, '#f2a900', -1, '#222222', '#d3271b'] } }, 'alts');
+  map.addLayer({ id: 'traffic', type: 'line', source: 'traffic', layout: cap, paint: { 'line-width': 4, 'line-color': ['match', ['get', 'lv'], 1, '#19a55b', 2, '#f2a900', 3, LV[3], 4, LV[4], 5, LV[5], 6, LV[6], '#19a55b'] } }, 'alts');
   addPic('chev', pic(12, 12, g => { g.strokeStyle = '#fff'; g.lineWidth = 2.400; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(4, 2.500); g.lineTo(8.500, 6); g.lineTo(4, 9.500); g.stroke(); }));
   addPic('zebra', pic(28, 14, g => { g.fillStyle = '#fff'; for (let i = 0; i < 7; i++) g.fillRect(i * 4 + .8, 0, 2.400, 14); }));
   addPic('tip', pic(36, 30, g => { g.beginPath(); g.moveTo(18, 2); g.lineTo(34, 27); g.lineTo(18, 21); g.lineTo(2, 27); g.closePath(); g.fillStyle = '#fff'; g.strokeStyle = '#0b3f94'; g.lineWidth = 2.500; g.lineJoin = 'round'; g.fill(); g.stroke(); }));
@@ -1277,16 +1278,20 @@ const back = () => { clearPois(); if (routes[pick]) { listRoutes(); fit(routes[p
 $('key').onclick = () => keyForm();
 const wkt = s => (s.match(/\([^()]+\)/g) || []).map(g => g.slice(1, -1).split(',').map(c => c.trim().split(/\s+/).slice(0, 2).map(Number)));
 function setLive(on) { liveOn = on; $('live').setAttribute('aria-pressed', on); if (!on && ready) { map.getSource('traffic').setData(EMPTY); for (const r of nav ? [nav.r] : routes) r.traffic = null; drawRoutes(); } }
+const JAM = { 2: '車多', 3: '壅塞', 4: '嚴重壅塞', 5: '嚴重壅塞', 6: '可能封閉' };
+// 各縣市的壅塞等級門檻不一（有些路段甚至沒設定），市區改用實測車速除以速限
+const cityLevel = (sp, lim) => { const q = sp / lim; return q >= .5 ? 1 : q >= .3 ? 2 : q >= .15 ? 3 : 4; };
 function trafficOn(r, features) {   // 把路況貼到路線上，路線和光柱才能分段變色
-  const segs = []; for (const f of features) for (const l of f.geometry.coordinates) for (let i = 1; i < l.length; i++) segs.push([l[i - 1], l[i], f.properties.lv]);
+  const segs = []; for (const f of features) for (const l of f.geometry.coordinates) for (let i = 1; i < l.length; i++) segs.push([l[i - 1], l[i], f.properties.lv, f.properties.sp, f.properties.city]);
   const out = [], d = Math.max(40, r.total / 600), e = 4e-4;
   for (let at = 0; at < r.total; at += d) {
-    const m = Math.min(r.total, at + d / 2), p = pointAt(r.line, r.cum, m), h = headAt(r, m); let lv = 0, off = 25;
+    const m = Math.min(r.total, at + d / 2), p = pointAt(r.line, r.cum, m), h = headAt(r, m); let hit = null, off = 20;
     for (const s of segs) {
       if (Math.min(s[0][0], s[1][0]) > p[0] + e || Math.max(s[0][0], s[1][0]) < p[0] - e || Math.min(s[0][1], s[1][1]) > p[1] + e || Math.max(s[0][1], s[1][1]) < p[1] - e) continue;
-      const o = nearestOn([s[0], s[1]], [0, 1], p, 0, 1).off; if (o < off && turnGap(bearing(s[0], s[1]), h) < 50) { off = o; lv = s[2] < 0 ? 5 : s[2]; }
+      const o = nearestOn([s[0], s[1]], [0, 1], p, 0, 1).off; if (o < off && turnGap(bearing(s[0], s[1]), h) < 30) { off = o; hit = s; }
     }
-    const end = Math.min(r.total, at + d); out.length && out.at(-1)[2] === lv ? out.at(-1)[1] = end : out.push([at, end, lv]);
+    const sp = hit?.[3] || 0, lv = !hit ? 0 : hit[4] && sp && hit[2] !== 6 ? cityLevel(sp, limitAt(r, m) || 50) : hit[2];
+    const end = Math.min(r.total, at + d); out.length && out.at(-1)[2] === lv && out.at(-1)[3] === sp ? out.at(-1)[1] = end : out.push([at, end, lv, sp]);
   }
   r.traffic = out.some(x => x[2]) ? out : null;
 }
@@ -1296,10 +1301,11 @@ async function drawLive() {
   for (const a of areas(LIVE)) {
     try {
       const shapes = await tdx('SectionShape/' + a, 864e5), live = await tdx('Live/' + a, 110000);
-      const lv = new Map(live.map(x => [x.SectionID, +x.CongestionLevel])); ok++;
+      const lv = new Map(live.map(x => [x.SectionID, x])), city = a.startsWith('City/'); ok++;
       for (const g of shapes) {
-        const v = lv.get(g.SectionID); if (!g.Geometry || !v || v === -99) continue;   // 0 與 -99 是沒有資料，不畫
-        features.push({ type: 'Feature', properties: { lv: v }, geometry: { type: 'MultiLineString', coordinates: wkt(g.Geometry) } });
+        const x = lv.get(g.SectionID), old = x && Date.now() - Date.parse(x.DataCollectTime) > 18e5; if (!g.Geometry || !x || old) continue;   // 超過 30 分鐘的資料不用
+        const raw = +x.CongestionLevel || 0, s0 = +x.TravelSpeed, sp = s0 > 0 && s0 < 200 ? Math.round(s0) : 0, v = raw === -1 ? 6 : city ? (sp ? cityLevel(sp, 50) : 0) : raw > 0 && raw < 6 ? raw : 0; if (!v) continue;   // 沒有有效車速或等級就不上色
+        features.push({ type: 'Feature', properties: { lv: v, sp, city }, geometry: { type: 'MultiLineString', coordinates: wkt(g.Geometry) } });
       }
     } catch (e) { console.warn(a, e); }
   }
@@ -1468,6 +1474,11 @@ function carAlerts(s, speed) {
     const c = el('div', 'pill' + (over && h === cam ? ' hot' : '')), i = el('img'), t = el('div'); i.src = urlOf(h.kind); i.alt = '';
     t.append(el('b', '', fmtDist(h.at - s.at)), el('small', '', KIND[h.kind][0])); c.append(i, t); if (h.limit) c.append(el('span', 'lim', String(h.limit))); return c;
   });
+  const jam = r.traffic?.find(t => t[2] > 1 && t[1] > s.at + 10 && t[0] < s.at + 500);   // 說明為什麼變色
+  if (jam && cards.length < 2) {
+    const c = el('div', 'pill'), i = el('i', 'dot'), t = el('div'), gap = jam[0] - s.at; i.style.background = LV[jam[2]];
+    t.append(el('b', '', JAM[jam[2]]), el('small', '', (gap > 15 ? '前方 ' + fmtDist(gap) : '目前路段') + (jam[3] ? '，車速約 ' + jam[3] : ''))); c.append(i, t); cards.push(c);
+  }
   if (zone) {
     const z = el('div', zone.over ? 'hot' : ''); z.id = 'zone'; const cell = (a, b) => { const x = el('div'); x.append(el('span', '', a), el('b', '', b)); x.lastChild.style.display = 'block'; return x; };
     z.append(cell('平均車速', String(Math.round(zone.avg))), cell('區間速限', String(zone.lim || '—')), cell('剩餘', fmtDist(zone.left)), el('p', '', zone.tip)); cards.unshift(z);
