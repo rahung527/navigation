@@ -1,15 +1,17 @@
 // 導航地圖的共用回報：紅綠燈變換時刻與路況事件。不收帳號、不存 IP、不存行車軌跡。
 const ORIGINS = ['https://rahung527.github.io'];   // 只接受自己的網頁
 const MIN = 60e3, HOUR = 60 * MIN, DAY = 24 * HOUR;
-// 種類：[自動消失時間, 從第一次回報算起的上限]
-export const KINDS = { crash: [45 * MIN, 3 * HOUR], broke: [45 * MIN, 3 * HOUR], jam: [30 * MIN, 3 * HOUR], flood: [2 * HOUR, 12 * HOUR], closed: [4 * HOUR, DAY], work: [12 * HOUR, DAY] };
-const KEEP = 30 * DAY;
+// 種類：[自動消失時間, 從第一次回報算起的上限, 同一件事的距離（公尺）, 只有一人回報時的消失時間, 已有人證實時要幾個人說沒有, 只有一人回報時要幾個人說沒有]
+// trap 臨時測速：沒人再確認就很快消失，避免把昨天的當成今天的；cam 固定測速：不會自己撤走，所以留得久，但沒人證實的 14 天後消失
+export const KINDS = { trap: [45 * MIN, 4 * HOUR, 300, 30 * MIN, 2, 1], cam: [180 * DAY, Infinity, 150, 14 * DAY, 3, 2], crash: [45 * MIN, 3 * HOUR], broke: [45 * MIN, 3 * HOUR], jam: [30 * MIN, 3 * HOUR], flood: [2 * HOUR, 12 * HOUR], closed: [4 * HOUR, DAY], work: [12 * HOUR, DAY] };
+const KEEP = 30 * DAY, NEWER = ['trap', 'cam'], DOUBT = 10 * MIN;   // NEWER：舊版網頁不認得，所以只給有註明 v=3 的網頁
 const SETUP = [
   'CREATE TABLE IF NOT EXISTS lamp (cell TEXT NOT NULL, k TEXT NOT NULL, c TEXT NOT NULL, t INTEGER NOT NULL, src TEXT NOT NULL, who TEXT NOT NULL, at INTEGER NOT NULL)',
   'CREATE INDEX IF NOT EXISTS lamp_cell ON lamp (cell, at)', 'CREATE INDEX IF NOT EXISTS lamp_at ON lamp (at)',
   'CREATE TABLE IF NOT EXISTS event (id TEXT PRIMARY KEY, cell TEXT NOT NULL, kind TEXT NOT NULL, x REAL NOT NULL, y REAL NOT NULL, head INTEGER NOT NULL, who TEXT NOT NULL, born INTEGER NOT NULL, seen INTEGER NOT NULL, ends INTEGER NOT NULL, yes INTEGER NOT NULL DEFAULT 1)',
   'CREATE INDEX IF NOT EXISTS event_cell ON event (cell, ends)', 'CREATE INDEX IF NOT EXISTS event_ends ON event (ends)',
   'CREATE TABLE IF NOT EXISTS gone (id TEXT NOT NULL, who TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (id, who))',
+  'CREATE TABLE IF NOT EXISTS sure (id TEXT NOT NULL, who TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (id, who))',
   'CREATE TABLE IF NOT EXISTS used (who TEXT NOT NULL, slot INTEGER NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (who, slot))',
   'CREATE TABLE IF NOT EXISTS note (id TEXT PRIMARY KEY, kind TEXT NOT NULL, body TEXT NOT NULL, x REAL, y REAL, ver TEXT NOT NULL, dev TEXT NOT NULL, at INTEGER NOT NULL)'];
 export const NOTES = { place: '店家或地點', route: '路線或路標', park: '停車場', cam: '監視器', idea: '功能建議', other: '其他' }, NOTE_KEEP = 180 * DAY;
@@ -32,7 +34,7 @@ async function allow(db, who, max, now) {   // 每個隨機代碼每 10 分鐘�
 
 export async function handle(req, db, now = Date.now()) {
   const url = new URL(req.url), path = url.pathname;
-  if (req.method === 'GET' && path === '/') return [200, { ok: true, name: 'navigation-share', v: 2 }];
+  if (req.method === 'GET' && path === '/') return [200, { ok: true, name: 'navigation-share', v: 3 }];
   if (req.method === 'GET' && path === '/open') return openShort(url.searchParams.get('u') || '');
   await setup(db);
   if (req.method === 'GET' && path === '/near') {
@@ -41,7 +43,7 @@ export async function handle(req, db, now = Date.now()) {
     const q = cells.map(() => '?').join(',');
     const [lamps, events] = await db.batch([
       db.prepare(`SELECT k, c, t, src, at FROM lamp WHERE cell IN (${q}) AND at > ? ORDER BY at DESC LIMIT 3000`).bind(...cells, Math.max(since - 1, now - KEEP)),
-      db.prepare(`SELECT id, kind, x, y, head, born, seen, ends, yes FROM event WHERE cell IN (${q}) AND ends > ? ORDER BY seen DESC LIMIT 300`).bind(...cells, now)]);
+      db.prepare(`SELECT id, kind, x, y, head, born, seen, ends, yes, (SELECT COUNT(*) FROM gone WHERE gone.id = event.id) AS no FROM event WHERE cell IN (${q}) AND ends > ?${url.searchParams.get('v') >= 3 ? '' : ` AND kind NOT IN ('${NEWER.join("','")}')`} ORDER BY seen DESC LIMIT 300`).bind(...cells, now)]);
     return [200, { now, lamps: lamps.results, events: events.results }];
   }
   if (req.method !== 'POST') return [404, { error: 'path' }];
@@ -81,21 +83,26 @@ export async function handle(req, db, now = Date.now()) {
     const cells = [...new Set([-.002, 0, .002].flatMap(i => [-.002, 0, .002].map(j => cellOf(x + i, y + j))))];
     const { results } = await db.prepare(`SELECT * FROM event WHERE cell IN (${cells.map(() => '?').join(',')}) AND ends > ? AND kind = ?`).bind(...cells, now, b.kind).all();
     const turn = (p, q) => p < 0 || q < 0 ? 0 : Math.abs(((p - q) % 360 + 540) % 360 - 180);
-    const same = results.find(e => far([e.x, e.y], [x, y]) < 150 && turn(e.head, head) < 60);
-    if (same) return still(db, same, now);
-    const id = crypto.randomUUID();
-    await db.prepare('INSERT INTO event (id, cell, kind, x, y, head, who, born, seen, ends) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').bind(id, cellOf(x, y), b.kind, x, y, head, b.who, now, now, now + life[0]).run();
-    return [200, { ok: true, id, ends: now + life[0] }];
+    const same = results.find(e => far([e.x, e.y], [x, y]) < (life[2] || 150) && turn(e.head, head) < 60);
+    if (same) return still(db, same, b.who, now);
+    // 防灌水：一個代碼 10 分鐘最多 6 件新通報，一格最多 60 件
+    if (!await allow(db, b.who + ':ev', 6, now) || (await db.prepare('SELECT COUNT(*) AS n FROM event WHERE cell = ? AND ends > ?').bind(cellOf(x, y), now).first()).n >= 60) return [429, { error: 'busy' }];
+    const ends = now + (life[3] || life[0]), id = crypto.randomUUID();
+    await db.prepare('INSERT INTO event (id, cell, kind, x, y, head, who, born, seen, ends) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').bind(id, cellOf(x, y), b.kind, x, y, head, b.who, now, now, ends).run();
+    await db.prepare('INSERT OR REPLACE INTO sure (id, who, at) VALUES (?, ?, ?)').bind(id, b.who, now).run();
+    return [200, { ok: true, id, ends, yes: 1 }];
   }
   if (path === '/vote') {
     if (!ok(b.id, /^[0-9a-f-]{36}$/)) return [400, { error: 'vote' }];
     const e = await db.prepare('SELECT * FROM event WHERE id = ? AND ends > ?').bind(b.id, now).first(); if (!e) return [200, { ok: true, gone: true }];
-    if (b.still) { await db.prepare('DELETE FROM gone WHERE id = ?').bind(e.id).run(); return still(db, e, now); }
+    if (b.still) return still(db, e, b.who, now);
     await db.prepare('INSERT OR IGNORE INTO gone (id, who, at) VALUES (?, ?, ?)').bind(e.id, b.who, now).run();
     const { n } = await db.prepare('SELECT COUNT(*) AS n FROM gone WHERE id = ?').bind(e.id).first();
-    const gone = e.who === b.who || n >= 2;   // 回報的人自己按一次，或其他兩個人按
-    if (gone) await db.prepare('UPDATE event SET ends = ? WHERE id = ?').bind(now, e.id).run();
-    return [200, { ok: true, gone }];
+    // 還沒有別人證實時，回報的人可以自己收回；有人證實過，就和別人一樣算一票
+    const life = KINDS[e.kind] || KINDS.jam, want = e.yes > 1 ? life[4] || 2 : life[5] || 2, gone = e.who === b.who && e.yes < 2 || n >= want;
+    const ends = gone ? now : e.kind === 'trap' ? Math.min(e.ends, now + DOUBT) : e.ends;   // 臨時測速有人說沒看到，就只再留 10 分鐘，除非又有人說還在
+    if (ends !== e.ends) await db.prepare('UPDATE event SET ends = ? WHERE id = ?').bind(ends, e.id).run();
+    return [200, { ok: true, gone, ends, left: Math.max(0, want - n) }];
   }
   return [404, { error: 'path' }];
 }
@@ -104,14 +111,16 @@ async function openShort(u) {   // 地圖短網址還原成長網址，只接受
   for (let i = 0; i < 4 && SHORT.test(u); i++) { const r = await fetch(u, { redirect: 'manual' }), to = r.headers.get('Location'); if (!to) break; u = new URL(to, u).href; }
   return LONG.test(u) ? [200, { url: u }] : [400, { error: 'short' }];
 }
-async function still(db, e, now) {
-  const [life, most] = KINDS[e.kind], ends = Math.min(Math.max(e.ends, now + life), e.born + most);
-  await db.prepare('UPDATE event SET seen = ?, ends = ?, yes = yes + 1 WHERE id = ?').bind(now, ends, e.id).run();
-  return [200, { ok: true, id: e.id, ends, merged: true }];
+async function still(db, e, who, now) {   // 「還在」：同一個人說很多次只算一人；先前說「沒有」的票作廢
+  await db.batch([db.prepare('DELETE FROM gone WHERE id = ?').bind(e.id), db.prepare('INSERT OR REPLACE INTO sure (id, who, at) VALUES (?, ?, ?)').bind(e.id, who, now)]);
+  const yes = Math.max(e.yes, (await db.prepare('SELECT COUNT(*) AS n FROM sure WHERE id = ?').bind(e.id).first()).n);
+  const [life, most, , one] = KINDS[e.kind], ends = Math.min(Math.max(e.ends, now + (yes > 1 ? life : one || life)), e.born + most);
+  await db.prepare('UPDATE event SET seen = ?, ends = ?, yes = ? WHERE id = ?').bind(now, ends, yes, e.id).run();
+  return [200, { ok: true, id: e.id, ends, yes, merged: true }];
 }
 export async function sweep(db, now = Date.now()) {   // 每天清掉過期資料
   await setup(db);
-  await db.batch([db.prepare('DELETE FROM lamp WHERE at < ?').bind(now - KEEP), db.prepare('DELETE FROM note WHERE at < ?').bind(now - NOTE_KEEP), db.prepare('DELETE FROM event WHERE ends < ?').bind(now - DAY), db.prepare('DELETE FROM gone WHERE at < ?').bind(now - 2 * DAY), db.prepare('DELETE FROM used WHERE slot < ?').bind(Math.floor((now - HOUR) / (10 * MIN)))]);
+  await db.batch([db.prepare('DELETE FROM lamp WHERE at < ?').bind(now - KEEP), db.prepare('DELETE FROM note WHERE at < ?').bind(now - NOTE_KEEP), db.prepare('DELETE FROM event WHERE ends < ?').bind(now - DAY), db.prepare('DELETE FROM gone WHERE id NOT IN (SELECT id FROM event)'), db.prepare('DELETE FROM sure WHERE id NOT IN (SELECT id FROM event)'), db.prepare('DELETE FROM used WHERE slot < ?').bind(Math.floor((now - HOUR) / (10 * MIN)))]);
 }
 
 export default {

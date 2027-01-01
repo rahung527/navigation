@@ -217,6 +217,14 @@ button{border:0;background:none;cursor:pointer;min-height:44px;touch-action:mani
 #ask .own{display:flex;gap:8px}#ask input,#ask textarea{flex:1;min-width:0;width:100%;box-sizing:border-box;font-size:16px;padding:10px;border-radius:8px;border:1px solid var(--line);background:transparent;color:inherit;font-family:inherit}#ask textarea{margin-top:10px}#ask .own button{flex:none;min-width:84px;min-height:46px;border-radius:8px}
 #ask .file{flex:1;display:grid;place-items:center;text-align:center;min-height:46px;border-radius:8px;border:1px solid var(--line);font-size:14px;cursor:pointer}#ask a.row{color:inherit;text-decoration:none}#ask .shop{margin:8px 0}
 @media(orientation:landscape) and (max-height:560px){#still,#train{left:72vw;top:12px;width:230px}}
+/* 通報 */
+#report{position:fixed;z-index:4;right:116px;top:calc(16px + env(safe-area-inset-top));display:flex;align-items:center;gap:5px;min-height:46px;padding:0 13px 0 10px;border-radius:23px;background:#c81e1e;color:#fff;font-size:16px;font-weight:800;border:2px solid #fff;box-shadow:0 2px 10px #0005}#report svg{width:20px;height:20px}.nav #report{right:12px;top:calc(var(--signB,110px) + 12px);min-height:50px}.choosing #report{display:none}
+.nav #alerts.right{top:calc(var(--signB,110px) + 72px)}
+#still.wide{width:min(300px,calc(100vw - 32px));top:calc(var(--signB,110px) + 72px);padding:10px 12px}#still.wide button{min-height:56px;font-size:19px}#still small{display:block;font-size:13px;line-height:1.35;color:#d3d8d5;margin-top:3px}body:not(.nav) #still{top:calc(76px + env(safe-area-inset-top))}
+#ask .rep{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}#ask .rep button{min-height:78px;border-radius:12px;color:#fff;font-size:21px;font-weight:800;line-height:1.2;padding:6px}#ask .rep button small{display:block;font-size:13px;font-weight:500;opacity:.92}#ask .rep button:first-child{grid-column:1/-1}#ask .rep.few{grid-template-columns:repeat(3,1fr);gap:8px}#ask .rep.few button{min-height:52px;font-size:16px;grid-column:auto}#ask .rep button[aria-disabled=true]{opacity:.5}
+.ev{white-space:nowrap}.ev small{font-weight:500;font-size:11px;margin-left:4px}.ev.maybe{border-style:dashed;opacity:.85}.ev.fade{background:#6b7280!important;border-style:dashed}
+.pill.rep{width:auto;max-width:124px;border-left:6px solid var(--c,#c81e1e)}.pill.rep small{white-space:normal}
+@media(orientation:landscape) and (max-height:560px){.nav #report{right:12px;top:12px}.nav #alerts.right{top:12px;right:110px}#still.wide{left:auto;right:76px;transform:none;top:70px}}
 .tabs{display:flex;gap:6px;padding:4px 0 2px}.tabs button{flex:1;min-height:44px;border-radius:8px;border:1px solid var(--line);font-size:15px;font-weight:600;background:none;color:inherit}.tabs button[aria-pressed=true]{background:var(--route,#6a35dc);color:#fff;border-color:transparent}
 /* ===== v21 ===== */
 #sign{right:auto;width:fit-content;max-width:min(calc(100vw - 20px),460px);margin:0;padding:6px 12px 6px 8px;border-radius:9px;box-shadow:inset 0 0 0 2px #ffffffcc,0 3px 12px #0005;cursor:pointer}
@@ -305,6 +313,7 @@ body.cango #panel.folded #start{font-size:17px;white-space:nowrap}
 <body>
 <div id="map" aria-label="地圖"></div>
 <button id="locate">我的位置</button>
+<button id="report" aria-label="通報測速或事故" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 22 20H2Z"/><path d="M12 10v4.500M12 17.400v.100"/></svg>通報</button>
 
 <section id="panel" aria-label="路線規劃">
   <button id="fold" aria-expanded="true" aria-label="收起面板"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="m5 15 7-7 7 7"/></svg><span></span></button>
@@ -746,6 +755,7 @@ const agreed = k => { try { return localStorage.getItem('nav-ok-' + k) || ''; } 
 const TELL = {
   start: ['使用前請先看', ['你的位置與車速只在這支手機裡計算，用來顯示位置和導航。', '規劃路線時，起點、終點和經過點會傳給 OpenStreetMap 的路線服務；搜尋時會傳你輸入的文字和大概的地圖位置。', '為了顯示別人回報的路況，會向本站資料庫查詢附近約 2 公里的方格，不含準確位置、車速和身分，也不會儲存。', '資料可能有誤，請以現場標誌、號誌和交通法規為準。行車中請勿操作手機。'], '同意並開始', '不使用定位'],
   lamp: ['要開啟紅綠燈倒數嗎？', ['會用你的位置和車速，判斷你是不是停在某個紅綠燈前。這些只在手機裡計算，車速不會傳出去。', '按「剛變綠」「剛變紅」或填秒數時，先記在這支手機。第一次會另外問你要不要分享；同意後才會傳出路口位置、行進方向、燈色、時間和一組隨機代碼。', '秒數是推算的，可能有誤，不能當成起步或通過的依據，請看現場號誌。', '按鈕請由乘客操作。', '隨時可以在導航的「更多」關閉。'], '我了解，開啟', '不使用'],
+  report: ['要開啟通報功能嗎？', ['按下通報後，會把種類、你當時的位置、行進方向和一組隨機代碼，傳到本站的 Cloudflare 資料庫，給使用這個網頁的人看。不傳姓名、起點、目的地、車速和行車軌跡。', '臨時測速最多留 4 小時，事故最多 3 小時，過期一天後刪除。固定測速沒有人證實時留 14 天，證實後會一直留到大家確認已拆除，或 180 天沒有人再確認。', '經過別人通報的地方時，會問你還在不在。你按了才會傳出去。', '內容是使用者通報的，沒有經過查證，請以現場標誌為準，並遵守速限。', '行車中請由乘客操作，或停妥後再按。有人受傷請先撥 119，交通事故請撥 110。', '隨時可以在通報選單或「資料來源、隱私與免責說明」關閉。'], '同意並開啟', '不使用'],
   mic: ['要使用語音輸入嗎？', ['按下後，聲音會交給瀏覽器的語音辨識服務轉成文字。iPhone 由 Apple 處理，Chrome 由 Google 處理。', '本網頁只拿到文字，不錄音也不儲存聲音。', '只有按下麥克風時才會收音，講完就停止。'], '同意使用', '不使用'],
   look: ['要顯示附近的照片嗎？', ['會把你點的店家或目的地的位置，傳給 Panoramax 和維基共享資源這兩個公開照片網站，用來找附近的照片。不會傳你目前的位置和車速。', '如果目的地是你家，傳出去的就是你家的位置，有疑慮請不要開啟。', '照片由志工拍攝，可能是以前的樣子，不一定有拍到店家。', '會使用行動數據。行車中請由乘客查看。', '隨時可以在看外觀的畫面關閉。'], '同意顯示', '不使用'],
   live: ['要自動載入即時路況嗎？', ['之後每次打開網頁都會自動讀取路況，不用再按。規劃好的路線會自動標出壅塞的顏色，並把塞車時間算進去。', '會用你存在這支手機的金鑰，向交通部 TDX 或 TomTom 讀取地圖和路線附近的路況，所以對方會知道大概是哪個區域。不會傳你的車速和身分。', '會使用一些行動數據，並計入你金鑰的免費次數。', '可以隨時在「即時路況」裡關閉。'], '同意，自動載入', '不要自動'],
@@ -768,7 +778,7 @@ function watch0() {
     watchId = navigator.geolocation.watchPosition(g => {
       const c = g.coords;
       me = { t: Date.now(), p: [c.longitude, c.latitude], acc: c.accuracy, speed: c.speed, heading: c.heading };
-      if (nav && !nav.sim) onFix(me); else if (!nav) { placeMe(me.p, me.heading); mineReady(); }
+      if (nav && !nav.sim) onFix(me); else if (!nav) { placeMe(me.p, me.heading); mineReady(); roamTick(me); }
       ok(me);
     }, e => {
       if (e.code === 1) { navigator.geolocation.clearWatch(watchId); watchId = null; }
@@ -1076,7 +1086,7 @@ function openAbout() {
   const a = (t, u) => { const x = el('a', '', t); x.href = u; x.target = '_blank'; x.rel = 'noopener'; return x; }, item = (t, ...k) => { const d = el('div', 'src'); d.append(el('b', '', t), ...k); return d; }, s = t => el('small', '', t);
   const odbl = ['ODbL 授權', 'https://www.openstreetmap.org/copyright'], ogdl = ['政府資料開放授權條款', 'https://data.gov.tw/license'], by = ['CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'];
   $('list').replaceChildren(el('p', '', '使用前請注意'), s('這是個人製作的免費試用網頁，不是政府或任何地圖公司的官方服務，也沒有獲得它們背書。路線、速限、測速、紅綠燈、車道與路況可能有誤或過時。畫面上的中央線、邊線、分隔島、綠帶和護欄是依道路等級與車道數推估，橋的外型和國道跨越處的高度是示意，不能當成能否跨越或迴轉的依據。匝道的北上、南下是依開放街圖的道路走向推算，請以現場標誌為準。請以現場標誌、號誌和交通法規為準，行車中請勿操作手機。'),
-    el('p', '', '位置與隱私'), s('這個網頁不會把你的位置和車速存到伺服器。查詢別人回報的路況時，會送出附近約 2 公里的方格編號，不會儲存。紅綠燈倒數要你同意才會開啟，車速只在手機裡判斷，不會傳出去。語音輸入由瀏覽器的語音辨識服務處理，本網頁不錄音。「軌跡與去過的地方」預設關閉，開啟後也只存在這台手機。規劃路線和搜尋時，起點、終點、經過點與搜尋文字會傳給下列路線與搜尋服務。天氣資料是整份下載到手機再比對，不會送出你的位置。最近搜尋、喜愛項目與金鑰只存在這台裝置的瀏覽器。開啟「光線感應」時會使用後鏡頭，只在手機內計算亮度，影像不儲存也不上傳，也不收聲音。分享連結裡只有你選的地點；「用我的位置」當起點時不會附上你的位置。'), ...(shareUrl ? [s('共用回報：你同意後，才會把紅綠燈的路口、方向、燈色與時間，或事故的種類與地點，連同一組隨機代碼傳到本站的 Cloudflare 資料庫。不含姓名、起訖點與軌跡。紅綠燈紀錄保留 30 天，事故過期一天後刪除。回報內容未經查證。'), row(shareSay === 'yes' ? '✓ 已同意分享回報，點一下關閉' : '目前不分享回報，點一下開啟', '', () => { shareSay = shareSay === 'yes' ? 'no' : 'yes'; try { localStorage.setItem('nav-share', shareSay); } catch {} openAbout(); })] : [s('紅綠燈的按鈕紀錄只存在這台手機。')]), s('AI 規劃（選用）：同意並填入自己的 Google 金鑰後，你寫的那句話會直接傳給 Google Gemini，不經過本站，也不附上你的位置。免費金鑰的內容，Google 會用來改進產品，也可能有真人查看。'), s('網頁版本 ' + VER + (BETA ? '（測試版）' : '') + '。有新版本時會跳出提示，不會自己重新整理。'),
+    el('p', '', '位置與隱私'), s('這個網頁不會把你的位置和車速存到伺服器。查詢別人回報的路況時，會送出附近約 2 公里的方格編號，不會儲存。紅綠燈倒數要你同意才會開啟，車速只在手機裡判斷，不會傳出去。語音輸入由瀏覽器的語音辨識服務處理，本網頁不錄音。「軌跡與去過的地方」預設關閉，開啟後也只存在這台手機。規劃路線和搜尋時，起點、終點、經過點與搜尋文字會傳給下列路線與搜尋服務。天氣資料是整份下載到手機再比對，不會送出你的位置。最近搜尋、喜愛項目與金鑰只存在這台裝置的瀏覽器。開啟「光線感應」時會使用後鏡頭，只在手機內計算亮度，影像不儲存也不上傳，也不收聲音。分享連結裡只有你選的地點；「用我的位置」當起點時不會附上你的位置。'), ...(shareUrl ? [s('共用回報：你同意後，才會把紅綠燈的路口、方向、燈色與時間，或測速、事故等通報的種類、地點與方向，連同一組隨機代碼傳到本站的 Cloudflare 資料庫。不含姓名、起訖點與軌跡。紅綠燈紀錄保留 30 天；臨時測速最多顯示 4 小時、事故最多 3 小時，過期一天後刪除；固定測速留到確認拆除，或 180 天沒有人再確認。回報內容未經查證。'), row(agreed('report') === '1' ? '✓ 通報功能已開啟，點一下關閉' : '通報功能已關閉，點一下開啟', '測速、臨時測速、事故等。關閉後仍會看到別人的通報，但不會問你，也不會送出', () => agreed('report') === '1' ? (agree('report', '0'), openAbout()) : notice('report', openAbout)), row(shareSay === 'yes' ? '✓ 已同意分享紅綠燈時間，點一下關閉' : '目前不分享紅綠燈時間，點一下開啟', '', () => { shareSay = shareSay === 'yes' ? 'no' : 'yes'; try { localStorage.setItem('nav-share', shareSay); } catch {} openAbout(); })] : [s('紅綠燈的按鈕紀錄只存在這台手機。')]), s('AI 規劃（選用）：同意並填入自己的 Google 金鑰後，你寫的那句話會直接傳給 Google Gemini，不經過本站，也不附上你的位置。免費金鑰的內容，Google 會用來改進產品，也可能有真人查看。'), s('網頁版本 ' + VER + (BETA ? '（測試版）' : '') + '。有新版本時會跳出提示，不會自己重新整理。'),
     el('p', '', '資料來源與授權'),
     row('重新看一次使用前說明', '可以改變是否使用定位', () => notice('start', () => useMe())),
     item('停車場收費', s('臺北市停車場資訊、新北市路外公共停車場資訊、桃園市路外停車資訊，每天下載一次；其他縣市在有 TDX 金鑰時用 TDX 補充。收費與類型由公告文字整理，以現場為準。'), a(...ogdl)),
@@ -1104,7 +1114,7 @@ function home() {
   });
   const fav = Object.keys(FAV).map(k => row(favs[k] ? '到' + FAV[k] : '設定' + FAV[k], favs[k] ? favs[k].name : '設定後一按就能導航', () => { if (favs[k]) return choose('to', favs[k]); favSet = k; $('to').focus(); toast('請搜尋或點地圖選擇' + FAV[k] + '的位置'); }));
   if (favs.home || favs.work) fav.push(row('清除住家與公司', '', () => { favs = {}; try { localStorage.removeItem('nav-favs'); } catch {} home(); }));
-  $('list').dataset.v = ''; $('list').replaceChildren(...(me && !from ? [] : [hereRow()]), row('★ 喜愛路線與地點', trips.length + spots.length ? trips.length + ' 條路線，' + spots.length + ' 個地點' : '儲存後一按就能規劃', openFavs), row('AI 幫我規劃', aiKey ? '說一句話，就填好目的地、經過點和條件' : '選用，要填自己的 Google 金鑰', () => openAI()), row('語音音量', '調整導航語音的大小，可以試聽', () => { const g = el('div', 'go'), x = el('button', 'second', '關閉'); x.onclick = () => $('ask')?.remove(); g.append(x); ask(el('h2', '', '語音音量'), volBox(), g); }), row('匯入路線', 'Google、Apple 地圖的網址，或 GPX、KML 檔', openImport), row('軌跡與去過的地方', keepPast ? past.length + ' 條軌跡，' + been.length + ' 個地點' : '尚未開啟記錄，只會存在這台手機', openPast), ...(shareUrl ? [row('回報這裡的路況', '事故、故障車、壅塞、積水、封路、施工', reportMenu)] : []), ...recents.map(r => row(r.name, r.sub, () => choose('to', r))), ...fav, Object.assign(demo, { id: 'demo' }), ...(noteOk ? [row('回報問題或建議', '店家、路線、收費有錯，或想要的功能', () => openNote())] : []), ...(noteOk && boxKey ? [row('看使用者的回報', '只有你看得到', () => openBox())] : []), row('配色：' + LOOKS[look], look === 'auto' ? '依日出日落、隧道與當地天氣切換' : look === 'light' ? '依實際明暗切換，只在導航時感應' : '點一下可以改', nextLook), row('資料來源、隱私與免責說明', '', openAbout));
+  $('list').dataset.v = ''; $('list').replaceChildren(...(me && !from ? [] : [hereRow()]), row('★ 喜愛路線與地點', trips.length + spots.length ? trips.length + ' 條路線，' + spots.length + ' 個地點' : '儲存後一按就能規劃', openFavs), row('AI 幫我規劃', aiKey ? '說一句話，就填好目的地、經過點和條件' : '選用，要填自己的 Google 金鑰', () => openAI()), row('語音音量', '調整導航語音的大小，可以試聽', () => { const g = el('div', 'go'), x = el('button', 'second', '關閉'); x.onclick = () => $('ask')?.remove(); g.append(x); ask(el('h2', '', '語音音量'), volBox(), g); }), row('匯入路線', 'Google、Apple 地圖的網址，或 GPX、KML 檔', openImport), row('軌跡與去過的地方', keepPast ? past.length + ' 條軌跡，' + been.length + ' 個地點' : '尚未開啟記錄，只會存在這台手機', openPast), ...(shareUrl ? [row('通報這裡的狀況', '臨時測速、測速照相、交通事故、故障車等', reportMenu)] : []), ...recents.map(r => row(r.name, r.sub, () => choose('to', r))), ...fav, Object.assign(demo, { id: 'demo' }), ...(noteOk ? [row('回報問題或建議', '店家、路線、收費有錯，或想要的功能', () => openNote())] : []), ...(noteOk && boxKey ? [row('看使用者的回報', '只有你看得到', () => openBox())] : []), row('配色：' + LOOKS[look], look === 'auto' ? '依日出日落、隧道與當地天氣切換' : look === 'light' ? '依實際明暗切換，只在導航時感應' : '點一下可以改', nextLook), row('資料來源、隱私與免責說明', '', openAbout));
 }
 $('addvia').onclick = () => addVia();
 $('swap').onclick = () => {
@@ -2765,6 +2775,7 @@ function carAlerts(s, speed) {
     if (shot) { c.style.setProperty('--g', near.toFixed(2)); const b = el('i', 'gauge'); c.append(b); }
     t.append(el('b', '', shot && h.at - s.at < 8 ? '現在' : fmtDist(h.at - s.at)), el('small', '', KIND[h.kind][0])); c.append(i, t); if (h.limit) c.append(el('span', 'lim', String(h.limit))); return c;
   });
+  const told = eventPill(s, quickOf(speed)); if (told) { if (cards.length > 1) cards.pop(); cards.push(told); }
   const jam = r.traffic?.find(t => t[2] > 1 && t[1] > s.at + 10 && t[0] < s.at + 500);   // 說明為什麼變色
   if (jam && cards.length < 2) {
     const c = el('div', 'pill'), i = el('i', 'dot'), t = el('div'), gap = jam[0] - s.at; i.style.background = LV[jam[2]];
@@ -2889,14 +2900,15 @@ function crossCard(s) {
 setInterval(() => { if (lampAt) lampDraw(); }, 500);
 /* 共用回報：紅綠燈與路況事件。SHARE 是自己的 Cloudflare 網址；改成空白就只在這台手機使用 */
 const SHARE = 'https://navigation-share.rahung527.workers.dev'; let shareUrl = SHARE, skew = 0, netOk = 0, netBusy = false, netFail = 0, netKey = '', netSince = 0, lampNet = new Map(), events = new Map(), shareSay = ''; try { shareSay = localStorage.getItem('nav-share') || ''; } catch {}
-const netNow = () => Date.now() + skew, EV = { crash: ['事故', '#d92d20'], broke: ['故障車', '#c2410c'], jam: ['壅塞', '#b45309'], flood: ['積水', '#1d5fd0'], closed: ['道路封閉', '#7f1d1d'], work: ['施工', '#a16207'] };
+let shareV = 0;   // 共用資料庫的版本，3 以上才收測速通報
+const netNow = () => Date.now() + skew, EV = { trap: ['臨時測速', '#1d4ed8'], cam: ['測速照相', '#6d28d9'], crash: ['交通事故', '#d92d20'], broke: ['故障車', '#c2410c'], jam: ['壅塞', '#b45309'], flood: ['積水', '#1d5fd0'], closed: ['道路封閉', '#7f1d1d'], work: ['施工', '#a16207'] };
 const whoAmI = () => { let w = ''; try { w = localStorage.getItem('nav-who') || ''; } catch {} if (!/^[a-z0-9]{16}$/.test(w)) { w = [...crypto.getRandomValues(new Uint8Array(16))].map(x => (x % 36).toString(36)).join(''); try { localStorage.setItem('nav-who', w); } catch {} } return w; };   // 隨機代碼，只用來避免重複投票
 const netPost = (path, body) => getJSON(shareUrl + '/' + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ who: whoAmI(), ...body }) }, 10000);
 const gridOf = p => Math.floor(p[0] * 50 + 1e-6) + '_' + Math.floor(p[1] * 50 + 1e-6);
 function askShare(then) {   // 第一次分享前先說明
-  if (shareSay === 'yes') return then(); const ul = el('ul'); for (const t of ['會傳出去的只有：路口位置、行進方向、燈色、時間，或事故的種類和地點，以及一組隨機代碼。', '不會傳你的姓名、起點、目的地和行車軌跡。', '紅綠燈紀錄保留 30 天，事故過期一天後刪除。', '隨時可以在「資料來源、隱私與免責說明」關閉。']) ul.append(el('li', '', t));
+  if (shareSay === 'yes') return then(); const ul = el('ul'); for (const t of ['會傳出去的只有：路口位置、行進方向、燈色、時間，以及一組隨機代碼。', '不會傳你的姓名、起點、目的地和行車軌跡。', '紅綠燈紀錄保留 30 天。', '隨時可以在「資料來源、隱私與免責說明」關閉。']) ul.append(el('li', '', t));
   const go = el('div', 'go'), no = el('button', 'second', '不分享'), ok = el('button', 'primary', '同意分享'); no.onclick = () => { shareSay = 'no'; try { localStorage.setItem('nav-share', 'no'); } catch {} $('ask')?.remove(); }; ok.onclick = () => { shareSay = 'yes'; try { localStorage.setItem('nav-share', 'yes'); } catch {} $('ask')?.remove(); then(); }; go.append(no, ok);
-  ask(el('h2', '', '把回報分享給其他人？'), ul, go);
+  ask(el('h2', '', '把紅綠燈時間分享給其他人？'), ul, go);
 }
 function shareLamp(key, q, src) {
   if (!shareUrl || shareSay === 'no') return; const send = () => netPost('lamp', { k: key, c: q.k, t: Math.round(q.t), src: src || 'b' }).then(() => { q.sent = true; if (src) toast('已分享給附近的人', 2000); }).catch(e => { console.warn('lamp', e); toast('這次沒有分享出去，只記在這台手機'); }); askShare(send);
@@ -2909,39 +2921,119 @@ async function netPull() {
   if (n) { const at = n.at || 0; for (let d = -500; d < 9000; d += 700) pts.push(pointAt(n.r.line, n.r.cum, Math.min(n.r.total, Math.max(0, at + d)))); } else { if (!ready || map.getZoom() < 11) return; const c = map.getCenter(); for (const i of [0, -1, 1]) for (const j of [0, -1, 1]) pts.push([c.lng + i * .02, c.lat + j * .02]); }
   const cells = [...new Set(pts.map(gridOf))].slice(0, 12), key = cells.join(); netBusy = true; const t0 = Date.now();
   try {
-    const d = await getJSON(shareUrl + '/near?c=' + key + '&since=' + (key === netKey ? netSince : 0), {}, 8000), t1 = Date.now(); skew = Math.abs(d.now - (t0 + t1) / 2) > 400 ? d.now - (t0 + t1) / 2 : 0;
+    const d = await getJSON(shareUrl + '/near?c=' + key + '&v=3&since=' + (key === netKey ? netSince : 0), {}, 8000), t1 = Date.now(); skew = Math.abs(d.now - (t0 + t1) / 2) > 400 ? d.now - (t0 + t1) / 2 : 0;
     if (key !== netKey) lampNet = new Map(); netKey = key; netSince = d.now; netOk = t1;
     for (const o of d.lamps) { const l = lampNet.get(o.k) || []; if (!l.some(q => q.t === o.t && q.at === o.at)) l.push({ t: o.t, k: o.c, at: o.at }); lampNet.set(o.k, l); }
-    events = new Map(d.events.map(e => [e.id, Object.assign(events.get(e.id) || {}, e)])); drawEvents();
+    takeEvents(d.events);
   } catch (e) { console.warn('share', e); netFail = Date.now() + 6e4; } finally { netBusy = false; }
 }
-let evMarks = new Map();
+/* ===== 通報：臨時測速、固定測速、事故等。demo 開頭的是模擬，只在這支手機，不會送出 ===== */
+let evMarks = new Map(), demoNo = 0, pending = null;
+const evName = e => EV[e.kind]?.[0] || '事件', evSure = e => e.yes > 1, isDemo = e => String(e.id).startsWith('demo'), quickOf = v => v > 19;
+const evState = e => e.no > 0 ? '有人說沒看到了' : evSure(e) ? e.yes + ' 人看到' : '1 人通報，未證實';
+function takeEvents(list) {   // 換成最新的清單；少掉的若還沒到期，就是有人確認已經沒有
+  const old = events; events = new Map(list.map(e => [e.id, Object.assign(old.get(e.id) || { first: Date.now() }, e)])); for (const e of old.values()) if (isDemo(e) || e.mine && Date.now() - e.sent < 15000) events.has(e.id) || events.set(e.id, e); else if (!events.has(e.id)) evGone(e);
+  drawEvents();
+}
+function evGone(e) {   // 提醒過、還沒到的才需要更正
+  if (stillAt?.e === e) { stillAt = null; show('still', false); } const n = nav; if (!e.told || e.mine || !n || e.r !== n.r || !e.on || e.on.at < n.at - 30) return;
+  const t = '前方的' + evName(e) + (e.ends > netNow() ? '，已有人確認沒有了' : '太久沒有人確認，已自動取消'); toast(t, 5000); speak(t, true);
+}
 function drawEvents() {
   for (const [id, m] of evMarks) if (!events.has(id)) { m.remove(); evMarks.delete(id); }
-  for (const e of events.values()) if (!evMarks.has(e.id)) { const b = el('button', 'ev', EV[e.kind]?.[0] || '事件'); b.style.background = EV[e.kind]?.[1] || '#555'; b.onclick = q => { q.stopPropagation(); eventInfo(e); }; evMarks.set(e.id, new maplibregl.Marker({ element: b }).setLngLat([e.x, e.y]).addTo(map)); }
+  for (const e of events.values()) {
+    let m = evMarks.get(e.id); if (!m) { const b = el('button', 'ev'); b.style.background = EV[e.kind]?.[1] || '#555'; b.onclick = q => { q.stopPropagation(); eventInfo(e); }; m = new maplibregl.Marker({ element: b }).setLngLat([e.x, e.y]).addTo(map); evMarks.set(e.id, m); }
+    const b = m.getElement(); b.classList.toggle('maybe', !evSure(e)); b.classList.toggle('fade', e.no > 0); b.replaceChildren((isDemo(e) ? '模擬 ' : '') + evName(e) + (evSure(e) ? '' : '？'), el('small', '', e.kind === 'cam' ? '' : ago(e.seen)));
+  }
 }
-const ago = t => { const m = Math.round((netNow() - t) / 6e4); return m < 1 ? '剛剛' : m < 60 ? m + ' 分鐘前' : Math.round(m / 60) + ' 小時前'; };
+const ago = t => { const m = Math.round((netNow() - t) / 6e4); return m < 1 ? '剛剛' : m < 60 ? m + ' 分鐘前' : m < 2880 ? Math.round(m / 60) + ' 小時前' : Math.round(m / 1440) + ' 天前'; };
+function demoVote(e, still) {   // 和共用資料庫同樣的規則，只在這支手機計算
+  if (still) { e.yes++; e.no = 0; e.seen = netNow(); e.ends = Math.min(e.born + 144e5, netNow() + 27e5); return { ends: e.ends, yes: e.yes }; }
+  e.no = (e.no || 0) + 1; const want = e.kind === 'crash' || evSure(e) ? 2 : 1, gone = e.no >= want; if (!gone && e.kind === 'trap') e.ends = Math.min(e.ends, netNow() + 6e5); return { gone, ends: e.ends, left: want - e.no };
+}
 function vote(e, still) {
-  askShare(() => netPost('vote', { id: e.id, still }).then(r => { if (r.gone) { events.delete(e.id); drawEvents(); } else if (r.ends) { e.ends = r.ends; e.seen = netNow(); } toast(r.gone ? '已消除，謝謝' : still ? '已更新為還在，謝謝' : '已記錄，再一個人確認就會消除', 2500); }).catch(() => toast('傳送失敗，請稍後再試'))); $('ask')?.remove(); show('still', false);
+  $('ask')?.remove(); stillAt = null; show('still', false); e.asked = true;
+  const done = r => { if (r.gone) { events.delete(e.id); if (isDemo(e)) evGone(e); } else { if (r.ends) e.ends = r.ends; if (still) { e.seen = netNow(); e.no = 0; e.yes = r.yes || e.yes + 1; } else e.no = (e.no || 0) + (isDemo(e) ? 0 : 1); } drawEvents(); toast((isDemo(e) ? '（模擬）' : '') + (r.gone ? '已取消，謝謝' : still ? '已更新為還在，謝謝' : '已記錄，再 ' + (r.left || 1) + ' 個人確認就會取消'), 3000); };
+  if (isDemo(e)) return done(demoVote(e, still)); need('report', () => netPost('vote', { id: e.id, still }).then(done).catch(() => toast('傳送失敗，請稍後再試')));
 }
 function eventInfo(e) {
-  const go = el('div', 'go'), a = el('button', 'second', '已排除'), b = el('button', 'primary', '還在'); a.onclick = () => vote(e, false); b.onclick = () => vote(e, true); go.append(a, b);
-  ask(el('h2', '', '使用者回報：' + (EV[e.kind]?.[0] || '事件')), el('p', '', ago(e.born) + '回報，最後確認在' + ago(e.seen) + '，共 ' + e.yes + ' 次。'), el('small', '', '沒有人再確認的話，' + new Date(e.ends).toLocaleTimeString('zh-TW', { timeZone: 'Asia/Taipei', hour: '2-digit', minute: '2-digit', hour12: false }) + ' 會自動消失。內容未經查證。'), go);
+  const go = el('div', 'go'), a = el('button', 'second', '沒有了'), b = el('button', 'primary', '還在'), day = e.kind === 'cam'; a.onclick = () => vote(e, false); b.onclick = () => vote(e, true); go.append(a, b);
+  ask(el('h2', '', (isDemo(e) ? '（模擬）' : '') + '使用者通報：' + evName(e)), el('p', '', evState(e) + '。' + ago(e.born) + '通報，最後確認在' + ago(e.seen) + '。'), el('small', '', '沒有人再確認的話，' + new Date(e.ends).toLocaleString('zh-TW', { timeZone: 'Asia/Taipei', ...(day ? { year: 'numeric', month: 'numeric', day: 'numeric' } : { hour: '2-digit', minute: '2-digit', hour12: false }) }) + ' 會自動取消。內容未經查證，請以現場標誌為準。'), go);
 }
-function reportMenu() {   // 位置在按下按鈕時就固定
-  if (!shareUrl) return toast('共用資料庫還沒開通，暫時不能回報'); const n = nav; if (n?.sim) return toast('模擬行駛時不能回報'); const g = me; if (!g || g.acc > 150) return toast('還沒有準確的定位，不能回報');
-  const head = n ? headAt(n.r, n.at) : undefined, grid = el('div', 'pad'); for (const [k, [t, c]] of Object.entries(EV)) { const b = el('button', '', t); b.style.background = c; b.style.color = '#fff'; b.onclick = () => { $('ask')?.remove(); askShare(() => netPost('event', { kind: k, x: g.p[0], y: g.p[1], head }).then(r => { toast(r.merged ? '附近已經有人回報，已更新為還在' : '已回報' + t + '，附近的人很快會看到', 3000); netPull(); }).catch(() => toast('回報失敗，請稍後再試'))); }; grid.append(b); }
-  ask(el('h2', '', '回報這裡的路況'), el('small', '', '請由乘客操作，或停妥後再按。有人受傷請先撥 119，交通事故請撥 110。'), grid); if (nav) sheetOn(false);
+/* 通報選單：位置在按下「通報」時就固定，選好後 4 秒內可以取消 */
+function reportMenu() {
+  const n = nav, sim = !!n?.sim; if (n) sheetOn(false); if (!sim && !shareUrl) return toast('共用資料庫還沒開通，暫時不能通報');
+  const open = () => { if (sim) return reportPick({ x: 0, y: 0, at: n.at, head: headAt(n.r, n.at), sim, p: pointAt(n.r.line, n.r.cum, n.at) }); const g = me; if (!g || Date.now() - g.t > 20000 || g.acc > 100) return startWatch().then(m => m.acc > 100 ? toast('定位還不夠準，請稍後再通報') : reportPick(spotOf(m))).catch(e => toast(e.message)); reportPick(spotOf(g)); };
+  sim ? open() : need('report', open);
 }
+const spotOf = g => ({ p: g.p, head: nav && !nav.free ? headAt(nav.r, nav.at) : g.speed > 3 && g.heading >= 0 ? g.heading : undefined });
+function reportPick(at) {
+  const big = el('div', 'rep'), few = el('div', 'rep few'), add = (box, k, sub) => { const [t, c] = EV[k], b = el('button', '', t), wait = !at.sim && shareV < 3 && (k === 'trap' || k === 'cam'); b.style.background = c; if (sub) b.append(el('small', '', wait ? '等共用資料庫更新後開放' : sub)); b.setAttribute('aria-disabled', wait); b.onclick = () => wait ? toast('測速通報要等站長更新共用資料庫才能送出。可以先用「模擬行駛」試用', 5000) : reportSend(k, at); box.append(b); };
+  add(big, 'trap', '警察臨時架設的測速'); add(big, 'crash', '車禍、事故'); add(big, 'cam', '固定式，地圖上沒有的'); for (const k of ['broke', 'jam', 'flood', 'closed', 'work']) add(few, k);
+  const tail = at.sim ? [el('p', '', '模擬示範：假裝是別人做的，只在這支手機'), demoRows(at)] : [row('關閉通報功能', '不再送出，也不再問你還在不在', () => { agree('report', '0'); $('ask')?.remove(); stillAt = null; show('still', false); toast('通報功能已關閉，再按「通報」可以重新開啟'); })];
+  const x = el('button', 'second', '取消'), go = el('div', 'go'); x.onclick = () => $('ask')?.remove(); go.append(x);
+  const box = ask(el('h2', '', at.sim ? '通報（模擬，不會送出）' : '通報這裡的狀況'), el('small', '', '行車中請由乘客操作。有人受傷請先撥 119，交通事故請撥 110。'), big, few, ...tail, go);
+  if (nav && !at.sim) setTimeout(() => box.isConnected && box.remove(), 15000);   // 沒選就自動關閉，不擋住導航
+}
+function reportSend(k, at) {
+  $('ask')?.remove(); flushReport();
+  if (k === 'cam' && (camData || []).some(c => 'cs'.includes(c[0]) && meters([c[1], c[2]], at.p) < 150 && (c[4] === null || at.head === undefined || turnGap(c[4], at.head) < 75))) return toast('政府資料裡已經有這支測速照相，不用再通報，謝謝', 4000);
+  const no = el('button', 'r', '按錯了，取消'), w = el('div', 'taps'), q = pending = { k, at, t: setTimeout(flushReport, 4000) }; no.onclick = () => { clearTimeout(q.t); pending = null; show('still', false); toast('已取消，沒有送出', 2000); };
+  w.append(no); stillAt = null; $('still').classList.add('wide'); $('still').replaceChildren(el('b', '', '4 秒後送出：' + EV[k][0]), w); show('still', true);
+}
+function flushReport() {
+  const q = pending; if (!q) return; clearTimeout(q.t); pending = null; show('still', false); const { k, at } = q, t = EV[k][0];
+  if (at.sim) { if (nav?.sim) { demoAdd(k, at.at, { mine: true }); toast('（模擬）已通報' + t + '，沒有真的送出', 3000); } return; }
+  netPost('event', { kind: k, x: at.p[0], y: at.p[1], head: at.head }).then(r => {
+    const e = events.get(r.id) || { id: r.id, kind: k, x: at.p[0], y: at.p[1], head: at.head === undefined ? -1 : Math.round(at.head), born: netNow(), first: Date.now(), no: 0 }; Object.assign(e, { mine: true, sent: Date.now(), told: true, asked: true, seen: netNow(), ends: r.ends, yes: r.yes || e.yes || 1 }); events.set(r.id, e); drawEvents();
+    toast(r.merged ? '附近已經有人通報' + t + '，已幫忙確認還在' : '已通報' + t + '，附近的人約 15 秒內會看到', 3500);
+  }).catch(e => toast(/429/.test(e.message) ? '通報太多次了，請晚點再試' : '通報沒有送出去，請稍後再試', 4000));
+}
+document.addEventListener('visibilitychange', () => document.hidden && flushReport());
+/* 模擬：不連線，用來看提醒和取消的流程 */
+function demoAdd(kind, at, more) {
+  const r = nav.r, a = Math.max(0, Math.min(r.total - 5, at)), p = pointAt(r.line, r.cum, a), now = netNow(), e = { id: 'demo' + ++demoNo, kind, x: p[0], y: p[1], head: Math.round(headAt(r, a) + 360) % 360, born: now, seen: now, first: Date.now(), ends: now + 18e5, yes: 1, no: 0, ...more }; if (e.mine) e.told = e.asked = true; events.set(e.id, e); drawEvents(); return e;
+}
+function demoRows(at) {
+  const box = el('div'), n = nav, go = f => () => { $('ask')?.remove(); if (nav === n) f(); }, ahead = () => [...events.values()].filter(e => isDemo(e) && e.on && e.on.at > n.at).sort((a, b) => a.on.at - b.on.at)[0];
+  box.append(row('前方 900 公尺：1 人通報臨時測速', '看未證實時怎麼提醒', go(() => demoAdd('trap', n.at + 900))), row('前方 900 公尺：3 人看到臨時測速', '看已證實時怎麼提醒', go(() => demoAdd('trap', n.at + 900, { yes: 3 }))), row('前方 900 公尺：交通事故', '', go(() => demoAdd('crash', n.at + 900))), row('剛經過的地方，現在才有人通報', '看剛經過的人會收到什麼', go(() => demoAdd('trap', n.at - 500))), row('有人確認前方已經沒有了', '看取消時怎麼更正', go(() => { const e = ahead(); if (!e) return toast('前方沒有模擬的通報，請先加一個'); events.delete(e.id); evGone(e); drawEvents(); })));
+  return box;
+}
+function demoClear() { for (const e of [...events.values()]) if (isDemo(e)) events.delete(e.id); drawEvents(); stillAt = null; if (pending?.at.sim) { clearTimeout(pending.t); pending = null; } show('still', false); }
 let stillAt = null;
+function askStill(e, title, sub, yes = '還在', no = '沒有了') {
+  e.asked = true; stillAt = { e, t: Date.now() }; const a = el('button', 'r', yes), b = el('button', 'g', no), w = el('div', 'taps'); a.onclick = () => vote(e, true); b.onclick = () => vote(e, false); w.append(a, b);
+  $('still').classList.add('wide'); $('still').replaceChildren(el('b', '', title), ...(sub ? [el('small', '', sub)] : []), w); show('still', true);
+}
+const evLead = (e, quick) => quick ? 1500 : e.kind === 'trap' || e.kind === 'cam' ? 800 : 1000;
+function evTalk(e, d) {
+  const t = evName(e), far = '前方' + fmtDist(d); return e.no > 0 ? far + '曾有人通報' + t + '，可能已經沒有了' : evSure(e) ? far + '有' + t + '，' + e.yes + '人通報' : far + '可能有' + t + '，一人通報，尚未證實';
+}
+const officialCam = (r, e) => e.kind === 'cam' && (r.hazards || []).some(h => 'cs'.includes(h.kind) && Math.abs(h.at - e.on.at) < 150);
 function eventTick(s, speed) {
-  const n = nav, r = n.r; for (const e of events.values()) {
-    if (e.r !== r) { e.r = r; e.on = onRoute(r, [e.x, e.y], 35); if (e.on && e.head >= 0 && turnGap(e.head, headAt(r, e.on.at)) > 75) e.on = null; } if (!e.on) continue; const d = e.on.at - s.at;
-    if (d > 60 && d < 1500 && !e.told) { e.told = true; const t = '前方 ' + fmtDist(d) + '有人回報' + (EV[e.kind]?.[0] || '事件'); toast(t, 6000); speak(t, true); }
-    if (d < -25 && d > -400 && !e.asked && !n.sim) { e.asked = true; stillAt = { e, t: Date.now() }; const a = el('button', 'r', '還在'), b = el('button', 'g', '已排除'), w = el('div', 'taps'); a.onclick = () => vote(e, true); b.onclick = () => vote(e, false); w.append(a, b); $('still').replaceChildren(el('b', '', (EV[e.kind]?.[0] || '事件') + '還在嗎？'), w); if ($('lamp').hidden) show('still', true); }
+  const n = nav, r = n.r, quick = quickOf(speed), mayAsk = n.sim || agreed('report') === '1', now = Date.now(); for (const e of events.values()) {
+    if (isDemo(e) && !n.sim) continue; if (e.ends <= netNow()) { events.delete(e.id); evGone(e); drawEvents(); continue; }
+    if (e.r !== r) { e.r = r; e.on = onRoute(r, [e.x, e.y], 35); if (e.on && e.head >= 0 && turnGap(e.head, headAt(r, e.on.at)) > 75) e.on = null; if (e.on && officialCam(r, e)) e.on = null; } if (!e.on) continue; const d = e.on.at - s.at;
+    if (d > 60 && d < evLead(e, quick) && !e.told) { e.told = true; const t = evTalk(e, d); toast((isDemo(e) ? '（模擬）' : '') + t, 6000); speak(t, true); }
+    if (e.told && !e.close && !e.mine && 'trap cam crash'.includes(e.kind) && d > 15 && d < (quick ? 350 : 160)) { e.close = true; beep(2); }
+    if (e.asked || e.mine || !mayAsk || stillAt || pending || e.kind === 'cam' && evSure(e) && netNow() - e.seen < 2592e6) continue;   // 已證實的固定測速，一個月問一次就好
+    if (d < -25 && d > -400) askStill(e, evName(e) + '還在嗎？', evState(e));
+    else if (d <= -400 && d > -3000 && now - e.first < 20000 && netNow() - e.born < 6e5) { speak('剛經過的地方，有人通報' + evName(e), true); askStill(e, '剛經過的地方有人通報' + evName(e), '約 ' + fmtDist(-d) + '前。你有看到嗎？', '有看到', '沒看到'); }
   }
+  if (stillAt && now - stillAt.t > 15000) { stillAt = null; show('still', false); }
+}
+function eventPill(s, quick) {   // 前方最近的一件，跟測速牌放在一起
+  let best = null; for (const e of events.values()) { if (!e.on || e.r !== nav.r || isDemo(e) && !nav.sim) continue; const d = e.on.at - s.at; if (d > -10 && d < evLead(e, quick) && (!best || d < best.d)) best = { e, d }; } if (!best) return null;
+  const { e, d } = best, c = el('div', 'pill rep'), t = el('div'); c.style.setProperty('--c', EV[e.kind]?.[1]); t.append(el('b', '', d < 8 ? '現在' : fmtDist(d)), el('small', '', evName(e) + (evSure(e) ? '' : '？')), el('small', '', e.no > 0 ? '可能已撤' : evSure(e) ? e.yes + ' 人看到' : '未證實')); c.append(t); return c;
+}
+function roamTick(g) {   // 沒有規劃路線、只開著地圖行駛時，用行進方向判斷前方
+  if (agreed('start') !== '1' || !(g.speed > 3) || !(g.heading >= 0)) return; const quick = quickOf(g.speed), lead = quick ? 1000 : 500;
+  for (const e of events.values()) { if (isDemo(e) || e.mine || e.ends <= netNow()) continue; const d = meters(g.p, [e.x, e.y]), to = bearing(g.p, [e.x, e.y]), same = e.head < 0 || turnGap(e.head, g.heading) < 60;
+    if (!e.told && same && d > 40 && d < lead && turnGap(to, g.heading) < 25) { e.told = true; const t = evTalk(e, d); toast(t, 6000); speak(t, true); }
+    else if (e.told && !e.asked && !pending && agreed('report') === '1' && d > 30 && d < 300 && turnGap(to, g.heading) > 120) askStill(e, evName(e) + '還在嗎？', evState(e)); }
   if (stillAt && Date.now() - stillAt.t > 15000) { stillAt = null; show('still', false); }
 }
+$('report').onclick = reportMenu; show('report', true);
 setInterval(netPull, 12000);
 /* 分享連結：地點和路線都放在網址 # 後面，不經過任何伺服器 */
 const packPt = p => p ? p.p[0].toFixed(5) + ',' + p.p[1].toFixed(5) + ',' + encodeURIComponent(p.name.slice(0, 60).replace(/~/g, '-')) : '', openPt = t => { const m = /^(-?[\d.]+),(-?[\d.]+),?(.*)$/.exec(t); if (!m) return null; const p = [+m[1], +m[2]]; let name = m[3]; try { name = decodeURIComponent(name); } catch {} return Math.abs(p[0]) <= 180 && Math.abs(p[1]) <= 85 ? { p, name: name.slice(0, 60) || '分享的地點', sub: '' } : null; };
@@ -3128,7 +3220,7 @@ function livePanel() {
     liveOn ? row('關閉即時路況', agreed('live') === '1' ? '這次先關掉，下次打開會再自動載入' : '', () => { setLive(false); back(); }) : '', row('路況金鑰', cred || ttKey ? '已儲存 ' + [cred && 'TDX', ttKey && 'TomTom'].filter(Boolean).join('、') : '', () => keyForm()), row('返回', '路況會繼續開著', back)); $('list').scrollTop = 0; livePaint();
 }
 /* ===== 版本：有新版時提示，導航中不出現，也不會自己重新整理 ===== */
-const VER = 39, BETA = /beta\.html$/.test(location.pathname); let newVer = 0, verAt = 0, verNo = 0;
+const VER = 40, BETA = /beta\.html$/.test(location.pathname); let newVer = 0, verAt = 0, verNo = 0;
 async function checkVer() {
   if (location.protocol === 'file:' || document.hidden) return;
   if (Date.now() - verAt > 3e5) { verAt = Date.now(); try { const d = await getJSON('version.json?t=' + Date.now(), {}, 8000), v = d[BETA ? 'beta' : 'live']; newVer = v > VER ? v : 0; } catch (e) { console.warn('version', e.message); } }
@@ -3143,7 +3235,7 @@ setInterval(checkVer, 15000); document.addEventListener('visibilitychange', chec
 if (BETA) { const b = el('div', '', '測試版 ' + VER); b.id = 'beta'; document.body.append(b); }
 /* ===== 回報問題：只有站長看得到 ===== */
 const NOTES = { place: '店家或地點', route: '路線或路標', park: '停車場', cam: '監視器', idea: '功能建議', other: '其他' }; let noteOk = false, boxKey = ''; try { boxKey = localStorage.getItem('nav-box') || ''; } catch {}
-if (shareUrl) getJSON(shareUrl + '/', {}, 8000).then(d => { noteOk = d.v >= 2; if (noteOk && !nav && $('demo')) home(); }).catch(() => {});
+if (shareUrl) getJSON(shareUrl + '/', {}, 8000).then(d => { shareV = d.v || 1; noteOk = d.v >= 2; if (noteOk && !nav && $('demo')) home(); }).catch(() => {});
 function openNote(kind = 'place', text = '', p = null) {
   const pick = el('div', 'pad'), t = el('textarea'), go = el('button', 'primary', '送出'), no = el('button', 'second', '取消'), box = el('div', 'go'), lab = el('label', 'chk'), c = el('input'), paint = () => { for (const b of pick.children) b.setAttribute('aria-pressed', b.dataset.k === kind); };
   for (const [k, n] of Object.entries(NOTES)) { const b = el('button', 'kind', n); b.dataset.k = k; b.onclick = () => { kind = k; paint(); }; pick.append(b); } paint();
@@ -3352,7 +3444,7 @@ async function reroute(p, asked) {
 }
 function finish() {
   if (!nav) return; if (trk) trackEnd(false);
-  clearTimeout(nav.back); const n = nav; nav = null; document.body.classList.remove('nav', 'choosing'); world = job = null; laneView.J = laneView.off = 0; document.body.classList.remove('zoomed'); still?.pause(); if (n.sim) { routes = n.plan.routes; pick = n.plan.pick; } else { const left = n.vias.map(p => stopsNow().find(v => meters(v.p, p) < 1) || { p, name: '經過點' }); setVias(left); routes = [n.r]; pick = 0; } wake?.release?.().catch(() => {}); wake = null;
+  clearTimeout(nav.back); const n = nav; nav = null; document.body.classList.remove('nav', 'choosing'); world = job = null; laneView.J = laneView.off = 0; document.body.classList.remove('zoomed'); still?.pause(); demoClear(); if (n.sim) { routes = n.plan.routes; pick = n.plan.pick; } else { const left = n.vias.map(p => stopsNow().find(v => meters(v.p, p) < 1) || { p, name: '經過點' }); setVias(left); routes = [n.r]; pick = 0; } wake?.release?.().catch(() => {}); wake = null;
   for (const id of [...HUD, 'destlook', 'lamp', 'still', 'train', 'road', 'recenter', 'alerts', 'edge', 'lane', 'sheet', 'simbar']) show(id, false);
   show('panel', true); show('locate', true); autoLook(); roadDetail(false); if (ready) map.getSource('turn').setData(EMPTY);
   if (from) fromMark.addTo(map);
@@ -3367,7 +3459,7 @@ $('refresh').onclick = () => { const n = nav; if (!n) return; const p = n.sim ? 
 $('pause').onclick = () => { const n = nav; if (!n?.sim) return; n.paused = !n.paused; $('pause').textContent = n.paused ? '繼續' : '暫停'; };
 $('simrate').onclick = () => { const n = nav; if (!n?.sim) return; n.rate = { 1: 3, 3: 6, 6: 1 }[n.rate]; $('simrate').textContent = n.rate + ' 倍速'; };
 $('simpos').oninput = e => {   // 拖進度條可直接跳到任一路段
-  const n = nav; if (!n?.sim) return; const r = n.r; n.d = e.target.value / 1000 * (r.total - 30); n.said.clear(); n.zone = null; n.shown = n.d; n.run = null; n.look = undefined; r.hazards?.forEach(h => { h.said = h.near = h.done = false; });
+  const n = nav; if (!n?.sim) return; const r = n.r; n.d = e.target.value / 1000 * (r.total - 30); n.said.clear(); n.zone = null; n.shown = n.d; n.run = null; n.look = undefined; r.hazards?.forEach(h => { h.said = h.near = h.done = false; }); for (const e of events.values()) e.told = e.close = e.asked = false;
   onFix({ p: pointAt(r.line, r.cum, n.d), at: n.d, acc: 5, speed: r.distance / r.duration, dt: 0 });
 };
 /* 更多：停靠點、分享、夜間 */
@@ -3375,7 +3467,7 @@ const sheetOn = on => { show('sheet', on); $('more').setAttribute('aria-expanded
 function openSheet() {
   const btn = (t, fn, on) => { const b = el('button', '', t); if (on !== undefined) b.setAttribute('aria-pressed', on); b.onclick = fn; return b; }, grid = (...k) => { const d = el('div', 'grid'); d.append(...k); return d; };
   $('sheet').replaceChildren(el('h3', '', '語音音量'), volBox(), el('h3', '', '沿途停靠'), grid(...Object.entries(STOPS).filter(([k]) => mode === 'moto' ? k !== 'p' : k !== 'm').map(([k, t]) => btn(t, () => sheetStops(k)))),
-    el('h3', '', '顯示與行程' + (awakeOk ? '　螢幕保持開啟中' : '')), grid(btn('配色：' + LOOKS[look], nextLook), btn('喜愛目的地', () => { toggleSpot(nav.dest); openSheet(); }, hasSpot(nav.dest)), btn('終點停車', () => sheetStops(mode === 'moto' ? 'm' : 'p', true)), btn('終點外觀', () => openLook(nav.dest, null)), btn('分享行程', shareTrip), btn('紅綠燈倒數：' + (agreed('lamp') === '1' ? '開' : '關'), () => { const off = () => { lampAt = null; show('lamp', false); openSheet(); }; if (agreed('lamp') === '1') { agree('lamp', '0'); off(); } else notice('lamp', openSheet, off); }, agreed('lamp') === '1'), ...(shareUrl ? [btn('回報路況', reportMenu)] : []), btn('Google', () => window.open(googleTrip(me && !nav.sim ? me.p : pointAt(nav.r.line, nav.r.cum, nav.at), nav.dest.p), '_blank', 'noopener')), ...(nav.vias.length ? [btn('取消經過', () => { nav.vias = []; sheetOn(false); $('refresh').onclick(); })] : [])));
+    el('h3', '', '顯示與行程' + (awakeOk ? '　螢幕保持開啟中' : '')), grid(btn('配色：' + LOOKS[look], nextLook), btn('喜愛目的地', () => { toggleSpot(nav.dest); openSheet(); }, hasSpot(nav.dest)), btn('終點停車', () => sheetStops(mode === 'moto' ? 'm' : 'p', true)), btn('終點外觀', () => openLook(nav.dest, null)), btn('分享行程', shareTrip), btn('紅綠燈倒數：' + (agreed('lamp') === '1' ? '開' : '關'), () => { const off = () => { lampAt = null; show('lamp', false); openSheet(); }; if (agreed('lamp') === '1') { agree('lamp', '0'); off(); } else notice('lamp', openSheet, off); }, agreed('lamp') === '1'), ...(shareUrl ? [btn('通報', reportMenu)] : []), btn('Google', () => window.open(googleTrip(me && !nav.sim ? me.p : pointAt(nav.r.line, nav.r.cum, nav.at), nav.dest.p), '_blank', 'noopener')), ...(nav.vias.length ? [btn('取消經過', () => { nav.vias = []; sheetOn(false); $('refresh').onclick(); })] : [])));
   sheetOn(true);
 }
 async function sheetStops(kind, end) {
