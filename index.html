@@ -22,6 +22,9 @@ button{border:0;background:none;cursor:pointer;min-height:44px;touch-action:mani
 #panel{position:fixed;z-index:3;left:16px;top:16px;width:380px;max-height:calc(100dvh - 32px);display:flex;flex-direction:column;background:var(--bg);border-radius:16px;box-shadow:0 4px 24px #0003;overflow:hidden}
 .fields{padding:12px 12px 0;display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px}
 .fields input{width:100%;height:46px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--fill)}
+.say{position:relative}.fields .say input{padding-right:48px}
+.say button{position:absolute;right:0;top:0;width:46px;height:46px;display:grid;place-content:center;color:var(--route)}
+.say button.on{color:#fff;background:#d5281d;border-radius:10px}
 .fields .stack{display:grid;gap:8px}
 #swap{align-self:center;font-size:20px;border-radius:10px}
 .modes,.near{display:flex;gap:6px;padding:10px 12px 0}
@@ -152,8 +155,8 @@ button{border:0;background:none;cursor:pointer;min-height:44px;touch-action:mani
 <section id="panel" aria-label="路線規劃">
   <div class="fields">
     <div class="stack">
-      <input id="from" placeholder="起點：我的位置" aria-label="起點" autocomplete="off">
-      <input id="to" placeholder="搜尋目的地或地址" aria-label="目的地" autocomplete="off" enterkeyhint="search">
+      <div class="say"><input id="from" placeholder="起點：我的位置" aria-label="起點" autocomplete="off"><button data-say="from" aria-label="用說的輸入起點"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div>
+      <div class="say"><input id="to" placeholder="搜尋目的地或地址" aria-label="目的地" autocomplete="off" enterkeyhint="search"><button data-say="to" aria-label="用說的輸入目的地"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button></div>
     </div>
     <button id="swap" aria-label="交換起點與終點">⇅</button>
   </div>
@@ -613,6 +616,7 @@ async function search(which) {
     $('list').append(row('再試一次', '', () => { photonOff = 0; search(which); }));
   } else message('找不到「' + q + '」。可以只輸入路名，或直接點地圖上的位置。');
 }
+const setField = {};
 for (const which of ['from', 'to']) {
   let t;
   const changed = () => {
@@ -620,12 +624,32 @@ for (const which of ['from', 'to']) {
     if (which === 'from') { from = null; fromMark.remove(); } else { to = null; toMark.remove(); }
     routes = []; drawRoutes(); show('go', false);
   };
+  setField[which] = v => { $(which).value = v; changed(); };
   const later = () => { clearTimeout(t); t = setTimeout(() => search(which), 800); };
   // 注音等輸入法選字途中不送出查詢，避免請求過多
   $(which).addEventListener('input', e => { changed(); if (!e.isComposing) later(); });
   $(which).addEventListener('compositionend', later);
   $(which).addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { clearTimeout(t); search(which); } });
 }
+/* 語音輸入：可只說地點，也可說「從桃園車站到同安國小」 */
+function heard(text, which) {
+  const t = text.trim().replace(/[。，,.!?！？]/g, '').replace(/^(?:請|幫我|我要|我想)+/, ''), mine = /^(?:我的位置|目前位置|現在位置|現在的位置|這裡|這邊|我這裡)$/;
+  let a = null, b = null, m = /^(?:導航)?(?:從|由)(.+?)(?:出發)?(?:到|去|前往|開到|導航到)(.+)$/.exec(t); if (m) { a = m[1]; b = m[2]; } else if (m = /^(?:導航到|導航去|帶我去|前往|開到|去|到)(.+)$/.exec(t)) b = m[1];
+  if (b === null) { if (which === 'from') a = t; else b = t; }
+  if (a !== null) setField.from(mine.test(a) ? '' : a); if (b !== null) setField.to(b);
+  const go = a !== null && !mine.test(a) ? 'from' : b !== null ? 'to' : to ? null : 'to'; if (go) search(go); else plan();
+}
+let ear = null;
+function listen(which, btn) {
+  const keys = why => { $(which).focus(); toast(why + '請改按鍵盤右下角的麥克風說話', 6000); }, SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (ear) return ear.stop(); if (!SR) return keys('這個瀏覽器沒有語音按鈕功能，');
+  const r = ear = new SR(); let text = '', err = ''; r.lang = 'zh-TW'; r.interimResults = true; r.maxAlternatives = 1;
+  r.onresult = e => { text = [...e.results].map(x => x[0].transcript).join(''); toast('聽到：' + text, 8000); };
+  r.onerror = e => { err = e.error; };
+  r.onend = () => { ear = null; btn.classList.remove('on'); if (text) { toast('聽到：' + text, 2500); return heard(text, which); } if (err === 'aborted') return show('toast', false); err === 'no-speech' || !err ? toast('沒聽到聲音，請再按一次麥克風') : keys(err === 'not-allowed' || err === 'service-not-allowed' ? '沒有麥克風或語音辨識權限，' : '語音辨識無法使用，'); };
+  try { window.speechSynthesis?.cancel(); r.start(); btn.classList.add('on'); toast(which === 'to' ? '請說目的地，或說「從哪裡到哪裡」' : '請說起點', 8000); } catch (e) { ear = null; keys('語音辨識無法啟動，'); }
+}
+for (const b of document.querySelectorAll('[data-say]')) b.onclick = () => listen(b.dataset.say, b);
 function home() {
   show('go', false);
   const demo = row('試跑示範路線', '台北車站到台北 101，不需要定位', () => {
