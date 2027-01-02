@@ -510,7 +510,7 @@ function arrowPath(m) {
   return `<path d="${d}"${flip ? ' transform="matrix(-1 0 0 1 60 0)"' : ''}/>`;
 }
 function drawLanes(step, d) {
-  const lanes = d < 900 ? step.intersections?.[0]?.lanes : null, key = lanes ? step.at + '' : '';
+  const lanes = d < 1100 ? step.intersections?.[0]?.lanes : null, key = lanes ? step.at + '' : '';
   show('lanes', !!lanes?.length); if ($('lanes').dataset.key === key) return; $('lanes').dataset.key = key;
   $('lanes').replaceChildren(...(lanes || []).map((l, j) => {
     const s = el('span', l.valid ? 'ok' : ''), dirs = l.indications.filter(i => i !== 'none'), use = dirs.length ? dirs : ['straight'];
@@ -1704,7 +1704,7 @@ function pace(now) {   // 畫面變慢就降低解析度
   const d = now - prev; prev = now; if (d <= 0 || d > 400 || nav.choosing) return; slow = slow * .95 + (d > 26) * .05; fast = slow < .05 ? fast + 1 : 0; if (slow > .5 && dprMax > 1) { dprMax = Math.max(1, dprMax - .34); slow = .1; } else if (fast > 1500 && dprMax < 2 && !ups) { ups++; dprMax = Math.min(2, dprMax + .34); fast = 0; }
 }
 function work(r, at, now) {   // 先在背景算好前方的路面，算完才換上
-  if (!job && ready) { const v = (nav.v || 0) * (nav.sim ? nav.rate : 1), mid = at + Math.min(70, v * .8), far = world && Math.abs(mid - world.at) > 110; if (!world || world.r !== r || far || world.style !== styleNo || world.stale && now - world.born > 1500) job = { r, gen: worldParts(r, Math.min(r.total, mid), at) }; }
+  if (!job && ready) { const v = (nav.v || 0) * (nav.sim ? nav.rate : 1), mid = at + Math.min(70, v * .8), far = world && Math.abs(mid - world.at) > 110; if (!world || world.r !== r || far || world.style !== styleNo || farFork(r, at) && world.fkAt !== farFork(r, at).at && world.at + 330 < farFork(r, at).at || world.stale && now - world.born > 1500) job = { r, gen: worldParts(r, Math.min(r.total, mid), at) }; }
   if (!job) return; if (job.r !== r) { job = null; return; }
   const end = performance.now() + (world?.r === r ? 4 : 14); try { do { const q = job.gen.next(); if (q.done) { world = q.value; job = null; return; } } while (performance.now() < end); } catch (e) { console.warn('world', e); job = null; if (world) { world.stale = false; world.at = at; } }
 }
@@ -1721,7 +1721,7 @@ function* liftRoads(w, tick) {
     d.far = d.l.map(() => 1e9);
     for (const i of [0, d.l.length - 1]) {
       if (tick(6)) yield; const p = d.l[i]; let joined = false, ground = false;
-      for (const s of w.around(p, 1)) { if (s.d === d || s.d.c === 'service') continue; const f = footOf(s.a, s.b, p); if (f.off < 2.5 && (d.foot && !i && !s.d.climb || s.d.foot && !d.climb && s.i === 1 && f.t < .5)) { ground = true; continue; } if (s.d.top) { if (f.off < 2.5) { joined = true; links.push([d, i, s.d, s.i - (f.t < .5 ? 1 : 0), f.off]); } } else if (f.off < 1.2 && Math.min(hyp(s.a, p), hyp(s.b, p)) < 1.6 && Math.max(Math.abs(p[0]), Math.abs(p[1])) < VIEW) ground = true; }
+      for (const s of w.around(p, 1)) { if (s.d === d || s.d.c === 'service') continue; const f = footOf(s.a, s.b, p); if (f.off < 2.5 && (d.foot && !i && !s.d.climb || s.d.foot && !d.climb && s.i === 1 && f.t < .5)) { ground = true; continue; } if (s.d.top) { if (f.off < 2.5) { joined = true; links.push([d, i, s.d, s.i - (f.t < .5 ? 1 : 0), f.off]); } } else if (f.off < 1.2 && Math.min(hyp(s.a, p), hyp(s.b, p)) < 1.6 && w.inside(p)) ground = true; }
       if (ground && !joined) d.far[i] = 0;
     }
     if (d.level) d.far.fill(0);
@@ -1932,7 +1932,7 @@ function spanOf(w, st) {   // 岔路前方跨過的國道有多遠，鏡頭才�
   return w[k] = best;
 }
 function signsOf(w, r) {
-  w.signs = []; for (const q of r.ramps || []) { const pts = q.pts.map(w.loc); if (Math.hypot(...pts[1]) > 360) continue; const near = pts[2], h = dirOf(pts[1], pts[2]); let z = 0; for (const s of w.around(pts[1], 1)) if (s.d.top && s.d.ramp && turnGap(s.h, h) < 40 && footOf(s.a, s.b, pts[1]).off < 3) z = zOn(s.d, s.d.cum[s.i - 1] + s.L * footOf(s.a, s.b, pts[1]).t);
+  w.signs = []; for (const q of r.ramps || []) { const pts = q.pts.map(w.loc); if (Math.hypot(...pts[1]) > 360 && !(w.fk && hyp(pts[1], w.fk) < 200)) continue; const near = pts[2], h = dirOf(pts[1], pts[2]); let z = 0; for (const s of w.around(pts[1], 1)) if (s.d.top && s.d.ramp && turnGap(s.h, h) < 40 && footOf(s.a, s.b, pts[1]).off < 3) z = zOn(s.d, s.d.cum[s.i - 1] + s.L * footOf(s.a, s.b, pts[1]).t);
     w.signs.push({ ref: q.ref, dir: q.dir, pts, z, mine: w.S.some(s => hyp(s.p, near) < 6 && turnGap(s.h, h) < 40) && w.S.some(s => hyp(s.p, pts[1]) < 6) }); }
 }
 function oversOf(w) {   // 上方那條國道的編號
@@ -1941,9 +1941,9 @@ function oversOf(w) {   // 上方那條國道的編號
 }
 /* 匝道牌：梅花標誌加方向，要走的是黃底，不走的是深色底加禁行記號 */
 function rampSigns(t, at, jn, arms, lim) {
-  const { g, w, P, F } = t, out = [], box = []; let armDone = false; if (!w.signs.length || !jn.st) return { armDone }; const close = isRamp(jn.st.maneuver) && jn.gap < 430 || w.signs.some(s => s.mine && s.dir.length); if (!close) return { armDone };
+  const { g, w, P, F } = t, out = [], box = []; let armDone = false; if (!w.signs.length || !jn.st) return { armDone }; const close = isRamp(jn.st.maneuver) && jn.gap < (w.ld || 430) || w.signs.some(s => s.mine && s.dir.length); if (!close) return { armDone };
   const me = poseAt(w, at), fw = [Math.sin(me.h * RAD), Math.cos(me.h * RAD)], ahead = p => (p[0] - me.p[0]) * fw[0] + (p[1] - me.p[1]) * fw[1];
-  const list = w.signs.map(s => ({ s, arm: !s.mine && arms.some(o => hyp(o.p, s.pts[1]) < 7 || hyp(o.p, s.pts[2]) < 7), d: hyp(s.pts[1], me.p) })).filter(q => q.d < 340 && ahead(q.s.pts[1]) > 4 && (q.s.dir.length < 2 || q.s.mine)).sort((a, b) => b.s.mine - a.s.mine || b.arm - a.arm || a.d - b.d);
+  const list = w.signs.map(s => ({ s, arm: !s.mine && arms.some(o => hyp(o.p, s.pts[1]) < 7 || hyp(o.p, s.pts[2]) < 7), d: hyp(s.pts[1], me.p) })).filter(q => (q.d < 340 || w.fk && hyp(q.s.pts[1], w.fk) < 170) && ahead(q.s.pts[1]) > 4 && (q.s.dir.length < 2 || q.s.mine)).sort((a, b) => b.s.mine - a.s.mine || b.arm - a.arm || a.d - b.d);
   for (const { s, arm } of list) { const q = P(s.pts[1][0], s.pts[1][1], s.z), e = Math.max(.72, Math.min(1.25, F / q[2] * .16)), txt = DIRS[s.dir], H = 34 * e, f = 17 * e; if (q[2] < 9 || q[2] > 420) continue; g.font = `800 ${f}px -apple-system,"PingFang TC","Noto Sans TC",sans-serif`;
     const W = g.measureText(txt).width + 46 * e + (arm ? 24 * e : 0); let side = s.mine ? 1 : -1, pos = null;
     for (const [dx, dy] of [[1, 30], [1, 62], [1, 4], [-1, 30], [-1, 66], [0, 92]].map(([k, y]) => [k * side * (W / 2 + 22 * e), y])) { const x = Math.max(W / 2 + 6, Math.min(lim.W - W / 2 - 6, q[0] + dx)), y = q[1] - dy * e, b = [x - W / 2 - 3, y - H / 2 - 3, x + W / 2 + 3, y + H / 2 + 3]; if (Math.abs(x - q[0]) > W + 20 || b[1] < lim.top || b[3] > lim.bottom || [...box, ...lim.boxes].some(o => o[0] < b[2] && o[2] > b[0] && o[1] < b[3] && o[3] > b[1])) continue; pos = [x, y, b]; break; }
@@ -2051,11 +2051,15 @@ function bridgeGaps(w) {   // 兩座高架之間只有一小段沒標成橋的�
   const at = (d, p, q) => (ends.get(key(p)) || []).find(([e, x]) => e.ramp === d.ramp && RANK[e.c] >= 5 && turnGap(dirOf(q, p), dirOf(p, x)) < 25)?.[0];
   for (const d of w.roads) { if (d.top || RANK[d.c] < 5 || d.l.length < 2) continue; let L = 0; for (let i = 1; i < d.l.length; i++) L += hyp(d.l[i - 1], d.l[i]); if (L > 170) continue; const a = at(d, d.l[0], d.l[1]), b = at(d, d.l.at(-1), d.l.at(-2)); if (a && b) { d.top = true; d.lay = Math.min(a.lay, b.lay); } }
 }
+function farFork(r, at) {   // 快速道路前方要提早放大的岔路
+  const s = (r.steps.turns ||= r.steps.filter((s, i) => i > 0 && turning(s.maneuver))).find(s => s.at > at); return fwyFork(r, s) && s.at - at < leadOn(r, s, nav?.v || 25) + 160 ? s : null;
+}
 function* worldParts(r, at, me = at) {
   const o = pointAt(r.line, r.cum, at), kx = Math.cos(o[1] * RAD) * 111195, loc = p => [(p[0] - o[0]) * kx, (p[1] - o[1]) * 111195];
   const w = { r, at, me, o, loc, style: styleNo, roads: [], green: [], white: [], yellow: [], topWhite: [], topYellow: [], isles: [], decks: [], curbs: [], fills: [], topCurbs: [], topFills: [], names: [], water: [], park: [], rails: [], born: performance.now() };
   const tick = (() => { let c = 0; return n => ++c % n === 0; })();
-  const seen = new Set(), inside = p => Math.abs(p[0]) < VIEW && Math.abs(p[1]) < VIEW;
+  const fk = farFork(r, me); if (fk) { w.fkAt = fk.at; w.fk = loc(pointAt(r.line, r.cum, fk.at)); }
+  const seen = new Set(), inside = p => Math.abs(p[0]) < VIEW && Math.abs(p[1]) < VIEW || fk && hyp(p, w.fk) < 230, seeing = (p, d) => Math.hypot(...p) < d || fk && hyp(p, w.fk) < 180; w.inside = inside;
   const clip = (l, fn) => { let cur = []; for (let i = 0; i < l.length; i++) { const near = inside(l[i]) || i && inside(l[i - 1]) || i < l.length - 1 && inside(l[i + 1]); if (near) { if (!cur.length || hyp(cur.at(-1), l[i]) > .15) cur.push(l[i]); } else { if (cur.length > 1) fn(cur); cur = []; } } if (cur.length > 1) fn(cur); };
   const TL = tileLines('transportation', q => q.class in SPEC && q.brunnel !== 'tunnel'); yield;
   for (const [l, q] of TL) { if (tick(40)) yield; clip(l.map(loc), c => {
@@ -2149,11 +2153,11 @@ function* worldParts(r, at, me = at) {
     const lanes = []; if (d.one) for (let i = 1; i < d.n; i++) lanes.push([-d.w / 2 + d.w * i / d.n, 1, 0]); else if (d.rank > 1 || d.n > 2) { lanes.push([0, 0, 1]); for (let i = 1; i < d.n / 2; i++) { lanes.push([d.w * i / d.n, 1, 0]); lanes.push([-d.w * i / d.n, -1, 0]); } } else lanes.push([0, 0, 2]);
     for (const [a, b, ca, cb] of free) {
       for (const [x, way, mid] of lanes) {
-        const solid = (s, e, dx = 0) => { for (let t = s; t < e; t += 6) { const q = ptOn(d, t + Math.min(6, e - t) / 2); d.zt = zOn(d, t + 3); if (Math.hypot(...q.p) < 240) (mid === 1 ? Y0 : W0).push(quad(q.p, q.h, x + dx - .09, x + dx + .09, -Math.min(6, e - t) / 2 - .05, Math.min(6, e - t) / 2 + .05)); } };
+        const solid = (s, e, dx = 0) => { for (let t = s; t < e; t += 6) { const q = ptOn(d, t + Math.min(6, e - t) / 2); d.zt = zOn(d, t + 3); if (seeing(q.p, 240)) (mid === 1 ? Y0 : W0).push(quad(q.p, q.h, x + dx - .09, x + dx + .09, -Math.min(6, e - t) / 2 - .05, Math.min(6, e - t) / 2 + .05)); } };
         if (mid === 1 && (d.sure ? d.n > 3 : d.rank > 2)) { solid(a, b, -.17); solid(a, b, .17); continue; }
         const s0 = !mid && way < 0 && ca && !ca.n.mid ? Math.min(b, a + 24) : a, s1 = !mid && way > 0 && cb && !cb.n.mid ? Math.max(a, b - 24) : b;
         if (s0 > a) solid(a, s0); if (s1 < b) solid(s1, b);
-        for (let t = s0 + 2; t < s1 - 2; t += 10) { const q = ptOn(d, t + 2); d.zt = zOn(d, t + 2); if (Math.hypot(...q.p) < 240) (mid === 1 ? Y0 : W0).push(quad(q.p, q.h, x - (mid === 2 ? .06 : .09), x + (mid === 2 ? .06 : .09), -2, 2)); }
+        for (let t = s0 + 2; t < s1 - 2; t += 10) { const q = ptOn(d, t + 2); d.zt = zOn(d, t + 2); if (seeing(q.p, 240)) (mid === 1 ? Y0 : W0).push(quad(q.p, q.h, x - (mid === 2 ? .06 : .09), x + (mid === 2 ? .06 : .09), -2, 2)); }
       }
       const stop = (s, h180) => { const q = ptOn(d, s); d.zt = zOn(d, s); W0.push(quad(q.p, q.h + h180, d.one ? -d.w / 2 + .2 : .1, d.w / 2 - .2, -.3, .15)); };
       if (cb && hasSig(cb.n.p)) stop(b, 0); if (ca && !d.one && hasSig(ca.n.p)) stop(a, 180);
@@ -2207,7 +2211,7 @@ function nearPacks(o) { const out = []; for (const k of cellsAlong([o], .0035)) 
 function validOf(st) { return mode === 'car' || mode === 'moto' ? st?.intersections?.[0]?.lanes : null; }
 const sideOf = m => /left/.test(m?.modifier || '') ? -1 : /right/.test(m?.modifier || '') ? 1 : 0;
 function routePath(w) {
-  const { r, loc } = w, a0 = Math.max(0, Math.min(w.at, w.me) - 70), a1 = Math.min(r.total, w.at + 400), pt = a => loc(pointAt(r.line, r.cum, Math.max(0, Math.min(r.total, a)))), S = [];
+  const { r, loc } = w, a0 = Math.max(0, Math.min(w.at, w.me) - 70), a1 = Math.min(r.total, Math.max(w.at + 400, w.fk ? w.fkAt + 200 : 0)), pt = a => loc(pointAt(r.line, r.cum, Math.max(0, Math.min(r.total, a)))), S = [];
   // 轉角
   const corners = [];
   for (let i = 1; i < r.line.length - 1; i++) { const at = r.cum[i]; if (at < a0 || at > a1) continue; const h0 = dirOf(pt(at - 10), pt(at - 1)), h1 = dirOf(pt(at + 1), pt(at + 10)), g = turnGap(h0, h1); if (g < 28 || g < 52 && turnGap(dirOf(pt(at - 30), pt(at - 20)), dirOf(pt(at + 20), pt(at + 30))) > g * 1.8) continue; const last = corners.at(-1); if (last && at - last.at < 14) { if (g > last.g) corners[corners.length - 1] = { at, g }; } else corners.push({ at, g }); }
@@ -2218,8 +2222,8 @@ function routePath(w) {
     for (const s of w.around(p, 1)) { const f = footOf(s.a, s.b, p), g = turnGap(s.h, h); if (f.off > 9 || g > 35 && g < 145) continue; const z = s.d.top ? zOn(s.d, s.d.cum[s.i - 1] + s.L * f.t) : 0, cost = f.off + (s.d === prev ? -1 : 0) + (s.d.one && g > 90 ? 6 : 0) + (hb && hb.b - hb.a > 200 && hb.br !== !!s.d.top && !s.d.bank ? 7 : 0) + (S.length ? Math.min(4, Math.abs(z - S.at(-1).z) * .4) : 0); if (!best || cost < best.cost) best = { cost, q: f.q, off: f.off, d: s.d, back: g > 90, z }; }   // 上下疊在一起的路：看路線資料是不是橋，再看高度接不接得上
     const d = best?.d; prev = d || prev; const wd = d?.w || 7, one = d ? d.one : false; let L = one ? -wd / 2 : 0, R = wd / 2, n = d ? one ? d.n : Math.max(1, Math.round(d.n / 2)) : 1;
     const st = step(a), gap = st ? st.at - a : 1e9, lanes = validOf(st), side = turning(st?.maneuver || { type: 'arrive' }) ? sideOf(st.maneuver) : 0; let f = mode === 'moto' ? (n - .5) / n : n > 2 ? .5 : (n - .5) / n;
-    if (lanes?.length > 1 && gap < 250) { const ok = lanes.map((l, i) => l.valid ? i : -1).filter(i => i >= 0); if (ok.length && ok.length < lanes.length) { const i = side < 0 ? ok.at(-1) : side > 0 ? ok[0] : ok[ok.length >> 1]; f = (i + .5) / lanes.length; if (gap < 90 && lanes.length > n) { const need = lanes.length * LANE; if (one) { L = -need / 2; R = need / 2; } else R = Math.max(R, need); n = lanes.length; } } }
-    else if (gap < 250 && side && !(mode === 'moto' && side < 0)) f = side < 0 ? .5 / n : (n - .5) / n;
+    const soon = fwyFork(r, st) ? leadOn(r, st, nav?.v || 25) * .9 : 250; if (lanes?.length > 1 && gap < soon) { const ok = lanes.map((l, i) => l.valid ? i : -1).filter(i => i >= 0); if (ok.length && ok.length < lanes.length) { const i = side < 0 ? ok.at(-1) : side > 0 ? ok[0] : ok[ok.length >> 1]; f = (i + .5) / lanes.length; if (gap < 90 && lanes.length > n) { const need = lanes.length * LANE; if (one) { L = -need / 2; R = need / 2; } else R = Math.max(R, need); n = lanes.length; } } }
+    else if (gap < soon && side && !(mode === 'moto' && side < 0)) f = side < 0 ? .5 / n : (n - .5) / n;
     S.push({ at: a, p, h, dx: best && best.off < 5 ? best.q[0] - p[0] : 0, dy: best && best.off < 5 ? best.q[1] - p[1] : 0, L, R, n, c: L + (R - L) * f, half: Math.min(LANE * .94, (R - L) / n) / 2, top: !!d?.top, z: best?.z || 0, got: !!d, two: d && !one ? wd / 2 : 0 });
   }
   const zone = a => corners.findIndex(c => c.at > a);
@@ -2255,13 +2259,15 @@ function busyAt(w, st) {   // 同一個路口有另一條方向很接近的路�
   const c = poseAt(w, st.at + 30), o = poseAt(w, st.at).p, seen = new Set(); for (const s of w.around(c.p, 1)) { if (seen.has(s.d) || s.d.rank < 1 || s.d.c === 'service') continue; const f = footOf(s.a, s.b, c.p), g = Math.min(turnGap(s.h, c.h), s.d.one ? 180 : turnGap(s.h + 180, c.h)); if (g < 40 && f.off > 5 && f.off < 26 && s.d.l.some((p, i) => i && footOf(s.d.l[i - 1], p, o).off < s.d.w / 2 + 3)) return true; seen.add(s.d); } return false;
 }
 const isRamp = m => /fork|ramp/.test(m.type);
+const fwyFork = (r, s) => s && isRamp(s.maneuver) && (s.fast || highAt(r, s.at - 12)?.c < 4);   // 國道、快速道路的出口和岔路
+const leadOn = (r, s, v) => s ? fwyFork(r, s) ? Math.max(450, Math.min(1100, v * 36)) : s.busy === 2 ? Math.max(150, Math.min(320, v * 15)) : Math.max(110, Math.min(200, v * 12)) : 0;   // 開始放大的距離：快速道路約 36 秒前、一般路口約 12 秒前
 function junction(r, at, v) {   // 正在接近或還沒完全通過的路口；near、close 是放大程度
   const S = r.steps, turns = S.turns ||= S.filter((s, i) => i > 0 && turning(s.maneuver)); let k = turns.findIndex(s => s.at > at); if (k < 0) k = turns.length;
-  const fastRoad = s => s && (isRamp(s.maneuver) && (s.fast || highAt(r, s.at - 12)?.c < 4) || s.busy === 2);
-  const last = turns[k - 1], next = turns[k], hold = last && (isRamp(last.maneuver) ? 80 : 34), gone = last ? at - last.at : 1e9, gap = next ? next.at - at : 1e9, fast = Math.max(1, Math.min(1.6, v / 13)), part = (g, a, b) => Math.max(0, Math.min(1, (a - g) / (a - b)));
+  const fastRoad = s => s && (fwyFork(r, s) || s.busy === 2);
+  const last = turns[k - 1], next = turns[k], hold = last && (isRamp(last.maneuver) ? 80 : 34), lead = leadOn(r, next, v), gone = last ? at - last.at : 1e9, gap = next ? next.at - at : 1e9, fast = Math.max(1, Math.min(1.6, v / 13)), part = (g, a, b) => Math.max(0, Math.min(1, (a - g) / (a - b)));
   if (gone < hold && gap > 45) return { st: last, gap: -gone, near: 1, close: fastRoad(last) ? .9 : isRamp(last.maneuver) ? .7 : 1, passed: true, wide: fastRoad(last) };
-  if (fastRoad(next)) return { st: next, gap, near: part(gap, 520, 170), close: part(gap, 330, 18) ** 1.1 * .9, passed: false, wide: true };
-  return { st: next, gap, near: part(gap, 125 * fast, 50 * fast), close: next ? part(gap, 130 * fast, 4) ** 1.15 * (isRamp(next.maneuver) ? .7 : 1) : 0, passed: false };
+  if (fastRoad(next)) return { st: next, gap, lead, near: part(gap, lead, lead * .7), close: part(gap, lead * .8, 18) ** .6 * .9, passed: false, wide: true };
+  return { st: next, gap, lead, near: part(gap, 125 * fast, 50 * fast), close: next ? part(gap, 130 * fast, 4) ** 1.15 * (isRamp(next.maneuver) ? .7 : 1) : 0, passed: false };
 }
 /* 放大路口時鏡頭一直跟著車，只拉近、不離開車子，也不放慢 */
 let laneT = 0;
@@ -2276,25 +2282,36 @@ function paintLane(now, at, free) {
   const v = nav.v || r.distance / r.duration, jn = junction(r, at, v), ms = Math.min(100, now - (laneView.t || now)), glide = 1 - Math.exp(-ms / 200), back = 1 - Math.exp(-ms / 420); laneView.t = now; laneView.k += (jn.near - laneView.k) * (jn.near < laneView.k ? back : glide); laneView.c += (jn.close - laneView.c) * (jn.close < laneView.c ? back : glide); const turnTo = jn.st ? sideOf(jn.st.maneuver) * (isRamp(jn.st.maneuver) ? .5 : 1) : 0; laneView.x += (turnTo * jn.close * (jn.passed ? 0 : 1) - laneView.x) * glide;
   const eye = pose, lookTo = free ? pose.h : poseAt(w, Math.min(r.total, at + v * (nav.sim ? nav.rate : 1) * .11)).h; nav.look = nav.look === undefined ? lookTo : nav.look + (((lookTo - nav.look + 540) % 360 + 360) % 360 - 180) * (1 - Math.exp(-ms / 110));
   { const s = jn.st; if (s && !jn.wide && !s.busy && jn.gap < 260 && w.S.at(-1).at > s.at + 60) s.busy = busyAt(w, s) ? 2 : 1; }
-  const forkZoom = () => { if (!jn.wide) return 0; if (jn.passed) return Math.max(0, .75 * (1 + jn.gap / 90)); if (jn.gap > 420) return 0; const Fq = H * (W > H && H <= 560 ? 1.15 : .8), cy0 = H * .69, m = (k, u) => laneView.far[k] + (laneView.fork[k] - laneView.far[k]) * u; let lo = 0, hi = 1;
-    for (let i = 0; i < 7; i++) { const u = (lo + hi) / 2, b = m('B', u), h = m('H', u), t = m('T', u) * RAD, y = cy0 - Fq * (Math.tan(Math.atan(h / b) - t) + Math.tan(t - Math.atan(h / (b + Math.max(0, jn.gap) + 26)))); y > 175 ? lo = u : hi = u; } return lo; };
-  const fz = forkZoom(); laneView.w = (laneView.w || 0) + (fz - (laneView.w || 0)) * (fz < (laneView.w || 0) ? back : glide); laneView.m = (laneView.m || 0) + ((jn.wide ? 1 : 0) - (laneView.m || 0)) * glide;
-  const q = laneView.k * (1 - laneView.m), q2 = laneView.c * (1 - laneView.m), z0k = k => { const a = laneView.far[k] + (laneView.near[k] - laneView.far[k]) * q; return a + (laneView.tight[k] - a) * q2; }, z = k => z0k(k) * (1 - laneView.m) + (laneView.far[k] + (laneView.fork[k] - laneView.far[k]) * laneView.w) * laneView.m, climb = (() => { const a = w.high && !free && !(jn.wide && (jn.passed || jn.gap < 420)) ? Math.min(1, Math.max(Math.abs(zRoute(w, at + 70) - zRoute(w, at)), Math.abs(zRoute(w, at + 130) - zRoute(w, at)) * .8) / 9) : 0; return laneView.up = (laneView.up || 0) + (a - (laneView.up || 0)) * glide; })(), zu = zoomU ** (1 - Math.max(q, q2, laneView.w * laneView.m)), B0 = z('B') / zu + 8 * climb, H0 = z('H') / zu * (1 - .42 * climb), T0 = (z('T') * (1 - .38 * climb)) * RAD;
+  const far0 = laneView.far, q = laneView.k, climb = (() => { const a = w.high && !free && !(jn.wide && (jn.passed || jn.gap < jn.lead)) ? Math.min(1, Math.max(Math.abs(zRoute(w, at + 70) - zRoute(w, at)), Math.abs(zRoute(w, at + 130) - zRoute(w, at)) * .8) / 9) : 0; return laneView.up = (laneView.up || 0) + (a - (laneView.up || 0)) * glide; })();
+  { const s = !free && jn.st && jn.st.maneuver.type !== 'arrive' ? jn.passed ? Math.max(0, 1 + jn.gap / (jn.wide ? 80 : 40)) : jn.gap < (laneView.st === jn.st ? 1.15 : 1) * jn.lead ? 1 : 0 : 0; laneView.st = s ? jn.st : null; laneView.a = (laneView.a || 0) + (s - (laneView.a || 0)) * (1 - Math.exp(-ms / 800)); }
+  const za = laneView.a, zu = zoomU ** (1 - za), B0 = far0.B / zu + 8 * climb, H0 = far0.H / zu * (1 - .42 * climb), T0 = far0.T * (1 - .38 * climb) * RAD;
   const wide = W > H && H <= 560, F = H * (wide ? 1.15 : .8), carY = Math.min(H * (wide ? .74 : .69), H - (wide ? 90 : ($('sheet').hidden ? $('bar').offsetHeight : 130) + 118));
-  const J = Math.max(q2, laneView.w * laneView.m), zin = document.body.classList.contains('zoomed'); if (zin ? J < .35 : J > .5) document.body.classList.toggle('zoomed', !zin);   // J：放大了多少
-  const aim = (() => {   // 一般路口：鏡頭高度隨距離下降，讓「要轉進去的那條路」一直留在路牌下面看得到
-    const on = !free && jn.st && !jn.passed && jn.st.maneuver.type !== 'arrive' ? Math.max(0, Math.min(1, ((jn.wide ? 270 : 155) - jn.gap) / (jn.wide ? 70 : 50))) : 0, more = on && jn.wide ? 42 + Math.min(70, spanOf(w, jn.st)) * Math.min(1, jn.gap / 60) : 15; laneView.a = (laneView.a || 0) + (on - (laneView.a || 0)) * (on < (laneView.a || 0) ? back : glide); if (laneView.a < .003) return null;
-    if (on) { const T = 46 * RAD, c = Math.cos(T), n = Math.sin(T), yT = wide ? 46 : (nav.topY || 120) + 34, y = (u, d) => { const q = (b, h) => F * (b * n - h * c) / (b * c + h * n); return carY + q(11 * u, 24 * u) - q(11 * u + d, 24 * u); }; let lo = 1, hi = jn.wide ? 9 : 6; for (let i = 0; i < 9; i++) { const u = (lo + hi) / 2; y(u, Math.max(0, jn.gap) + more) < yT ? lo = u : hi = u; } laneView.u = lo; }
-    return { w: laneView.a, B: 11 * laneView.u, H: 24 * laneView.u, T: 46 * RAD }; })(), am = (a, k) => aim ? a + (aim[k] - a) * aim.w : a;
-  const B = am(B0, 'B'), HT = am(H0, 'H'), T = am(T0, 'T'), ct = Math.cos(T), sn = Math.sin(T), hh = (nav.look + laneView.x * 14) * RAD, cs = Math.cos(hh), ss = Math.sin(hh), ox = eye.p[0], oy = eye.p[1], cx = (wide ? W * .72 : W / 2) - laneView.x * W * (wide ? .08 : .15), cy = carY - F * (HT * ct - B * sn) / (B * ct + HT * sn), hy = cy - F * Math.tan(T), NEAR = 5, FAR = 420;
+  const J = za * (jn.passed ? 1 : Math.max(0, Math.min(1, ((jn.wide ? 300 : 140) - jn.gap) / 90))), zin = document.body.classList.contains('zoomed'); if (zin ? J < .35 : J > .5) document.body.classList.toggle('zoomed', !zin);   // J：離路口多近
+  const cam1 = { B: jn.wide ? 36 : 29, H: jn.wide ? 38 : 31, T: 29 * RAD }, am = (a, k) => a + (cam1[k] - a) * za;
+  const pull = (() => {   // 把路口拉近：車子附近不變，中間的路縮短，路口本身維持原來的形狀。鏡頭不離開車子
+    if (za < .01 || !jn.st || jn.passed || jn.gap < 8 || w.S.at(-1).at < jn.st.at) return null; const c = Math.cos(cam1.T), n = Math.sin(cam1.T), yT = (wide ? 46 : Math.max(170, nav.topY || 120)) + 30, rise = zRoute(w, jn.st.at) - zRoute(w, at), e = (b, h) => F * (b * n - h * c) / (b * c + h * n), y = d => carY + e(cam1.B, cam1.H) - e(cam1.B + d, cam1.H - rise); let lo = 30, hi = 260; for (let i = 0; i < 9; i++) { const d = (lo + hi) / 2; y(d) > yT ? lo = d : hi = d; }
+    const G = jn.gap, M = Math.max(38, lo - (jn.wide ? 30 : 14)), E = M * (1 - Math.exp(-G / M)), a = Math.min(18, E * .3), b = G - Math.min(jn.wide ? 70 : 34, (E - a) * .6), L = b - a; if (L < 1 || G - E < .5) return null;
+    const mid = x => { const u = Math.max(0, Math.min(w.S.length - 1.001, (x - w.a0) / 3)), i = Math.floor(u), q = w.S[i], r = w.S[i + 1], t = u - i; return [...mix(q.p, r.p, t), q.h + turnOf(r.h - q.h) * t]; }, N = Math.max(2, Math.min(40, Math.ceil(L / 14))), T = []; for (let i = 0; i <= N; i++) { const q = mid(at + a + L * i / N), h = q[2] * RAD; T.push({ x: q[0] - pose.p[0], y: q[1] - pose.p[1], s: Math.sin(h), c: Math.cos(h) }); }
+    return { T, N, L, a: at + a, b: at + b, step: L / N, k: (E - (G - b) - a) / L, easy: T.every(q => q.s * T[N].s + q.c * T[N].c > .6) }; })();
+  const skip = pull && za > .97 && jn.gap > 300;   // 薄霧蓋住的那一段不必畫
+  let hid = false, exact = false;
+  let wx = 0, wy = 0; const warp = pull ? (x, y) => {   // 結果放在 wx、wy：中間的路拉直、縮短，路口那一段整塊搬近並轉正
+    const { T, N } = pull, a = T[0], e0 = (x - a.x) * a.s + (y - a.y) * a.c; wx = x; wy = y; hid = false; if (e0 <= 0) return;
+    if (pull.easy) { const q = T[N], dx = x - q.x, dy = y - q.y, e = dx * q.s + dy * q.c; if (e >= 0) { const l = dx * q.c - dy * q.s, go = pull.L * pull.k + e; wx += (a.x + a.s * go + a.c * l - x) * za; wy += (a.y + a.c * go - a.s * l - y) * za; return; } if (skip && !exact && e < -24 && e0 > 24) { hid = true; return; } }
+    let i = Math.min(N, Math.round(e0 / pull.step)), d = (T[i].x - x) ** 2 + (T[i].y - y) ** 2;
+    for (;;) { const u = i < N ? (T[i + 1].x - x) ** 2 + (T[i + 1].y - y) ** 2 : 1e12, v = i ? (T[i - 1].x - x) ** 2 + (T[i - 1].y - y) ** 2 : 1e12; if (u < d && u <= v) { i++; d = u; } else if (v < d) { i--; d = v; } else break; }
+    const q = T[i], e = (x - q.x) * q.s + (y - q.y) * q.c, t = i * pull.step + e, f = Math.max(0, Math.min(N, t / pull.step)), j = Math.min(N - 1, Math.floor(f)), A = T[j], B = T[j + 1], m = f - j, c = A.c + (B.c - A.c) * m, n = A.s + (B.s - A.s) * m, l = t <= 0 || t >= pull.L ? (x - q.x) * q.c - (y - q.y) * q.s : ((x - A.x - (B.x - A.x) * m) * c - (y - A.y - (B.y - A.y) * m) * n) / (Math.hypot(c, n) || 1), go = t <= 0 ? t : t >= pull.L ? pull.L * pull.k + t - pull.L : t * pull.k; wx += (a.x + a.s * go + a.c * l - x) * za; wy += (a.y + a.c * go - a.s * l - y) * za;
+  } : null;
+  const B = am(B0, 'B'), HT = am(H0, 'H'), T = am(T0, 'T'), ct = Math.cos(T), sn = Math.sin(T), hh = (nav.look + laneView.x * 6) * RAD, cs = Math.cos(hh), ss = Math.sin(hh), ox = eye.p[0], oy = eye.p[1], cx = (wide ? W * .72 : W / 2) - laneView.x * W * (wide ? .06 : .1), cy = carY - F * (HT * ct - B * sn) / (B * ct + HT * sn), hy = cy - F * Math.tan(T), NEAR = 5, FAR = 420;
   const z0 = free ? 0 : zRoute(w, at);   // 自己在高架上時，地面往下降
-  const P = (x, y, zz = 0) => { const dx = x - ox, dy = y - oy, px = dx * cs - dy * ss, py = dx * ss + dy * cs + B, up = zz - z0 - HT, zc = py * ct - up * sn; return [cx + F * px / zc, cy - F * (py * sn + up * ct) / zc, zc]; };
+  const P = (x, y, zz = 0) => { let dx = x - ox, dy = y - oy; if (warp) { exact = true; warp(dx, dy); exact = false; dx = wx; dy = wy; } const px = dx * cs - dy * ss, py = dx * ss + dy * cs + B, up = zz - z0 - HT, zc = py * ct - up * sn; return [cx + F * px / zc, cy - F * (py * sn + up * ct) / zc, zc]; };
   const limX = (Math.max(cx, W - cx) + 30) / F;
   const level = w.high ? p => zRoute(w, p[2] ?? w.S.reduce((b, s) => { const d = (s.p[0] - p[0]) ** 2 + (s.p[1] - p[1]) ** 2; return d < b.d ? { d, at: s.at } : b; }, { d: 1e9, at }).at) + .03 : 0;
   let base = 0; const add = pts => lift(pts, base), lift = (pts, zz) => {   // 投影、裁切後加入目前路徑，繞行方向統一才不會互相挖空
-    const n = pts.length, v = []; let nearN = 0, l = 0, rr = 0, far = 0;
-    for (let i = 0; i < n; i++) { const up = HT + z0 - (typeof zz === 'number' ? zz : typeof zz === 'function' ? zz(pts[i]) : zz[i]), dx = pts[i][0] - ox, dy = pts[i][1] - oy, px = dx * cs - dy * ss, py = dx * ss + dy * cs + B, zc = py * ct + up * sn; if (zc < NEAR) nearN++; if (zc > FAR) far++; if (px < -zc * limX) l++; if (px > zc * limX) rr++; v.push([px, py * sn - up * ct, zc]); }
-    if (nearN === n || far === n || l === n || rr === n) return;
+    const n = pts.length, v = []; let nearN = 0, l = 0, rr = 0, far = 0, gone = 0;
+    for (let i = 0; i < n; i++) { const up = HT + z0 - (typeof zz === 'number' ? zz : typeof zz === 'function' ? zz(pts[i]) : zz[i]), q0 = warp && warp(pts[i][0] - ox, pts[i][1] - oy), dx = warp ? (hid && gone++, wx) : pts[i][0] - ox, dy = warp ? wy : pts[i][1] - oy, px = dx * cs - dy * ss, py = dx * ss + dy * cs + B, zc = py * ct + up * sn; if (zc < NEAR) nearN++; if (zc > FAR) far++; if (px < -zc * limX) l++; if (px > zc * limX) rr++; v.push([px, py * sn - up * ct, zc]); }
+    if (gone && gone < n) { exact = true; lift(pts, zz); exact = false; return; }   // 只有一部分在薄霧裡：整塊重新精算，才不會拉出假的岔線
+    if (gone === n || nearN === n || far === n || l === n || rr === n) return;
     let u = v; if (nearN) { u = []; for (let i = 0; i < n; i++) { const a = v[i], b = v[(i + 1) % n], ia = a[2] >= NEAR, ib = b[2] >= NEAR; if (ia) u.push(a); if (ia !== ib) { const t = (NEAR - a[2]) / (b[2] - a[2]); u.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, NEAR]); } } }
     const m = u.length; if (m < 3) return; for (const a of u) { const zc = a[2], y = cy - F * a[1] / zc; a[0] = cx + F * a[0] / zc; a[1] = y; }
     let ar = 0; for (let i = 0; i < m; i++) { const a = u[i], b = u[(i + 1) % m]; ar += a[0] * b[1] - b[0] * a[1]; }
@@ -2317,7 +2334,7 @@ function paintLane(now, at, free) {
   fill(C.mark, () => w.white.forEach(add)); fill(C.mid, () => w.yellow.forEach(add));
   const ink = { g, w, lift, P, fill, z0, F, C }; paintIsles(ink, false); paintWalls(ink); if (z0 > 2) { g.globalAlpha = Math.min(.5, z0 / 12 * .5); g.fillStyle = dark ? '#3d4b46' : '#cfc6b0'; g.fillRect(0, Math.max(0, hy), W, H); g.globalAlpha = 1; } paintDecks(ink, false); paintIsles(ink, true); base = level;
   // 路線：可行駛路面、建議車道
-  const lo = at - 60, hi = at + 390; if (w.S.some(s => !s.got)) fill(C.road, () => band(w.left, w.right, lo, hi));
+  const LD = jn.wide && jn.lead ? Math.max(420, jn.lead * 1.15) : 420; w.ld = LD; const lo = at - 60, hi = Math.max(at + 390, pull ? jn.st.at + 190 : 0); if (w.S.some(s => !s.got)) fill(C.road, () => band(w.left, w.right, lo, hi));
   const tr = r.traffic?.length ? r.traffic.filter(t => t[1] > lo && t[0] < hi) : [[lo, hi, 0]];
   for (const [a, b, lv] of tr) { g.globalAlpha = lv > 1 ? .4 : .2; fill(lv > 1 ? LV[lv] || LV[5] : lv ? '#00a86f' : '#8450f2', () => band(w.left, w.right, Math.max(a, lo), Math.min(b, hi))); g.globalAlpha = 1; }
   fill(C.mark, () => w.lane.forEach(add));
@@ -2327,7 +2344,7 @@ function paintLane(now, at, free) {
   if (mine.length && sideFade) { g.globalAlpha = .62 * sideFade; fill('#d8342b', () => mine.forEach(o => add(o.pts))); g.globalAlpha = 1; }
   // 地面車道箭頭：只有路線資料真的有車道資訊才畫
   const lanes = validOf(st), before = st && w.S.filter(s => s.at < st.at - 8 && s.at > st.at - 60);
-  if (st && lanes?.length > 1 && gap < 230) for (const back of [22, 50]) {
+  if (st && lanes?.length > 1 && gap < (jn.wide ? LD * .8 : 230)) for (const back of [22, 50]) {
     const s = w.S.reduce((b, s) => Math.abs(s.at - st.at + back) < Math.abs(b.at - st.at + back) ? s : b); if (Math.abs(s.at - st.at + back) > 4 || s.at < at + 4) continue;
     lanes.forEach((l, i) => { const x = s.L + (s.R - s.L) * (i + .5) / lanes.length, c = [s.p[0] + Math.cos(s.h * RAD) * x, s.p[1] - Math.sin(s.h * RAD) * x]; const dirs = l.indications.filter(d => d !== 'none'); for (const d of dirs.length ? dirs : ['straight']) paintTurn(c, s.h, d); });
   }
@@ -2339,13 +2356,13 @@ function paintLane(now, at, free) {
   const ramp = st && /fork|ramp|merge/.test(st.maneuver.type);
   const chev = (a, b, every) => fill('#ffffffd0', () => { for (let t = Math.ceil(a / every) * every; t < b; t += every) { const c = poseAt(w, t), s = Math.sin(c.h * RAD), k2 = Math.cos(c.h * RAD), e = (x, y) => [c.p[0] + k2 * x + s * y, c.p[1] - s * x + k2 * y]; add([e(-1.15, -.9), e(0, .5), e(0, 1.5), e(-1.15, .1)]); add([e(1.15, -.9), e(0, .5), e(0, 1.5), e(1.15, .1)]); } });
   if (w.high) for (let i = 4; i < w.S.length - 5; i += 4) { const a = w.S[i], b = w.S[i + 4]; if (a.at > at + 6 && a.at < at + 200 && b && b.z - a.z > .35) chev(a.at, a.at + 7, 7); }
-  if (ramp && gap < 320) chev(Math.max(at + 8, st.at - 30), Math.min(hi - 5, st.at + 110), 7);
+  if (ramp && gap < (jn.wide ? LD : 320)) chev(Math.max(at + 8, st.at - 30), Math.min(hi - 5, st.at + 110), 7);
   if (jn.st && !isRamp(jn.st.maneuver) && jn.gap < 110) chev(Math.max(at + 6, jn.st.at + 18), Math.min(hi - 5, jn.st.at + 62), 8);
-  const arms = jn.st && jn.wide && jn.gap < 420 && w.S.at(-1).at > jn.st.at + 30 ? otherArms(w, jn.st) : [];
+  const arms = jn.st && jn.wide && jn.gap < LD && w.S.at(-1).at > jn.st.at + 30 ? otherArms(w, jn.st) : [];
   if (arms.length) { g.globalAlpha = Math.min(.6, .2 + jn.near * .5); fill('#d8342b', () => arms.forEach(o => lift(w.quad(o.p, o.h, -o.w / 2, o.w / 2, -3.05, 3.05), o.z + .05))); g.globalAlpha = 1; }
   // 大箭頭：通過下一個路口的實際走法
   const nextSig = (r.hazards || []).find(h => h.kind === 'sig' && h.at > at - 6), cross = st && gap < 130 ? { at: st.at, turn: true } : nextSig && nextSig.at - at < 55 ? { at: nextSig.at } : null;
-  const big = jn.wide && !jn.passed && jn.gap < 420 ? jn.close : 0; if (big) { const end = Math.min(r.total, jn.st.at + 34 + 20 * (1 - big)), from = Math.max(at + 9, jn.st.at - 60), ln = w.mid.filter(p => p[2] > from && p[2] < end); if (ln.length > 3) bigArrow(ln, 1.25 + big * .5); }
+  const big = jn.wide && !jn.passed && jn.gap < LD ? jn.close : 0; if (big) { const end = Math.min(r.total, jn.st.at + 34 + 20 * (1 - big)), from = Math.max(at + 9, jn.st.at - 60, skip ? pull.b : 0), ln = w.mid.filter(p => p[2] > from && p[2] < end); if (ln.length > 3) bigArrow(ln, 1.25 + big * .5); }
   if (cross && !ramp && !(big && cross.turn)) {
     const a = Math.max(at + 3.5, cross.at - (cross.turn ? 30 : 26)), b = Math.min(r.total, cross.at + (cross.turn ? 11 : 14)); const line = w.mid.filter(p => p[2] > a && p[2] < b);
     if (line.length > 3) bigArrow(line, 1.15);
@@ -2359,6 +2376,10 @@ function paintLane(now, at, free) {
   // 從上方橫越的國道蓋在路線上；開到橋下時變透明，被遮住的路線用淡色補上
   base = 0; const under = d => d.crossAt !== null && Math.abs(d.crossAt - at) < 70; ink.pick = d => !under(d); ink.alpha = .8; paintDecks(ink, 2); ink.alpha = Math.max(.24, Math.min(.72, .2 + (Math.min(...w.cross.map(c => Math.abs(c.at - at))) - 10) / 80)); ink.pick = under; paintDecks(ink, 2); ink.alpha = 1; ink.pick = null; base = level;
   for (const c of w.cross) if (c.at > at - 30 && c.at < hi) { g.globalAlpha = .42; fill('#a98bff', () => { for (let t = c.at - c.w / 2 - 6; t < c.at + c.w / 2 + 6; t += 6) band(w.sl, w.sr, t, t + 1.5); }); g.globalAlpha = 1; }
+  if (pull && jn.gap > 220) {   // 被縮短的那一段用薄霧帶過，只留下乾淨的路面和路線
+    const row = x => { const i = Math.max(1, Math.min(w.S.length - 1, Math.round((x - w.a0) / 3))), s = w.S[i], c = Math.cos(s.h * RAD), n = Math.sin(s.h * RAD); return [s.L - .35, s.R + .35, s.L, s.R, s.c - s.half + .12, s.c + s.half - .12].map(o => P(s.p[0] + c * o, s.p[1] - n * o, s.z + .05)); }, a = row(pull.a - 2), b = row(pull.b + 2), k = za * Math.min(1, (jn.gap - 220) / 70), y0 = b[2][1], y1 = a[2][1], q = (i, j) => { g.beginPath(); g.moveTo(a[i][0], a[i][1]); g.lineTo(b[i][0], b[i][1]); g.lineTo(b[j][0], b[j][1]); g.lineTo(a[j][0], a[j][1]); g.fill(); };
+    if (y1 - y0 > 6 && a.every(p => p[2] > NEAR)) { const f = g.createLinearGradient(0, y0 - 8, 0, y1 + 8); f.addColorStop(0, C.land + '00'); f.addColorStop(.3, C.land); f.addColorStop(.7, C.land); f.addColorStop(1, C.land + '00'); g.globalAlpha = k; g.fillStyle = f; g.fillRect(0, y0 - 8, W, y1 - y0 + 16); g.globalAlpha = k; g.fillStyle = z0 > 2 ? '#e9e7df' : C.curb; q(0, 1); g.fillStyle = C.road; q(2, 3); g.fillStyle = '#8450f2'; g.globalAlpha = k * .2; q(2, 3); g.globalAlpha = k; q(4, 5); g.globalAlpha = 1; }
+  }
   // 遠處淡出
   const fog = g.createLinearGradient(0, Math.max(0, hy), 0, Math.max(0, hy) + H * .16); fog.addColorStop(0, C.land); fog.addColorStop(1, C.land + '00'); if (hy > -H * .1) { g.globalAlpha = Math.max(0, 1 - q); g.fillStyle = fog; g.fillRect(0, Math.max(0, hy), W, H * .16); g.globalAlpha = 1; }
   // 文字
@@ -2376,7 +2397,10 @@ function paintLane(now, at, free) {
     boxes.push(b); if (n.road) { onRd[n.name] = (onRd[n.name] || 0) + 1; g.fillStyle = '#00573af0'; blob(g, ...[b[0], b[1], b[2] - b[0], 22, 3]); g.fill(); g.fillStyle = C.name; g.fillText(t, s[0], s[1]); } else { g.lineWidth = 3; g.strokeStyle = C.halo; g.strokeText(t, s[0], s[1]); g.fillStyle = C.text; g.fillText(t, s[0], s[1]); }
   }
   // 不能走的車道打叉
-  if (st && lanes?.length > 1 && gap < 120 && gap > 8) { const s = w.S.reduce((b, s) => Math.abs(s.at - st.at + 13) < Math.abs(b.at - st.at + 13) ? s : b); lanes.forEach((l, i) => { if (l.valid) return; const x = s.L + (s.R - s.L) * (i + .5) / lanes.length, c = P(s.p[0] + Math.cos(s.h * RAD) * x, s.p[1] - Math.sin(s.h * RAD) * x, s.z + .6); if (c[2] < NEAR) return; const e = Math.max(7, Math.min(17, F / c[2] * 1.05)); g.lineCap = 'butt'; for (const [lw, col] of [[e * .62, '#ffffff'], [e * .42, '#f0322b']]) { g.lineWidth = lw; g.strokeStyle = col; g.beginPath(); g.moveTo(c[0] - e, c[1] - e * .8); g.lineTo(c[0] + e, c[1] + e * .8); g.moveTo(c[0] + e, c[1] - e * .8); g.lineTo(c[0] - e, c[1] + e * .8); g.stroke(); } }); }
+  if (st && lanes?.length > 1 && gap < (jn.wide ? LD * .8 : 120) && gap > 8) { const s = w.S.reduce((b, s) => Math.abs(s.at - st.at + 13) < Math.abs(b.at - st.at + 13) ? s : b); lanes.forEach((l, i) => { if (l.valid) return; const x = s.L + (s.R - s.L) * (i + .5) / lanes.length, c = P(s.p[0] + Math.cos(s.h * RAD) * x, s.p[1] - Math.sin(s.h * RAD) * x, s.z + .6); if (c[2] < NEAR) return; const e = Math.max(7, Math.min(17, F / c[2] * 1.05)); g.lineCap = 'butt'; for (const [lw, col] of [[e * .62, '#ffffff'], [e * .42, '#f0322b']]) { g.lineWidth = lw; g.strokeStyle = col; g.beginPath(); g.moveTo(c[0] - e, c[1] - e * .8); g.lineTo(c[0] + e, c[1] + e * .8); g.moveTo(c[0] + e, c[1] - e * .8); g.lineTo(c[0] - e, c[1] + e * .8); g.stroke(); } }); }
+  if (pull && za > .5 && jn.gap > 220) {   // 中間的路縮短了：在路上標出還有多遠，才不會以為岔路就在眼前
+    const c = poseAt(w, pull.a), c2 = poseAt(w, pull.b + 2), q1 = P(c.p[0], c.p[1], c.z), q2 = P(c2.p[0], c2.p[1], c2.z), q = [(q1[0] + q2[0]) / 2, (q1[1] + q2[1]) / 2], t = '還有 ' + fmtDist(jn.gap); g.font = '800 17px -apple-system,"PingFang TC","Noto Sans TC",sans-serif'; const hw = g.measureText(t).width / 2 + 12, x = Math.max(hw + 8, Math.min(W - hw - 8, q[0])), y = q[1]; g.globalAlpha = Math.min(1, (za - .5) * 2, (jn.gap - 220) / 40); g.fillStyle = '#111'; blob(g, x - hw - 2, y - 17, hw * 2 + 4, 34, 17); g.fill(); g.fillStyle = '#fff'; blob(g, x - hw, y - 15, hw * 2, 30, 15); g.fill(); g.fillStyle = '#111'; g.fillText(t, x, y + 1); g.globalAlpha = 1; boxes.push([x - hw, y - 17, x + hw, y + 17]);
+  }
   // 立起來的物件，由遠到近
   const up = []; const put = (p, fn, z = 0) => { const s = P(p[0], p[1], z); if (s[2] > NEAR + 4 && s[2] < 300 && s[0] > -30 && s[0] < W + 30) up.push({ s, fn }); };
   const lamp = big => s => { const e = Math.max(big ? .62 : .4, Math.min(1.15, F / s[2] * (big ? .11 : .06))), x = s[0], y = s[1]; g.fillStyle = '#0004'; g.beginPath(); g.ellipse(x, y, 8 * e, 3 * e, 0, 0, 7); g.fill(); g.fillStyle = '#e9eef6'; blob(g, x - 9 * e, y - 46 * e, 18 * e, 43 * e, 8 * e); g.fill(); g.fillStyle = '#10151f'; blob(g, x - 7.4 * e, y - 44.4 * e, 14.8 * e, 39.8 * e, 6.8 * e); g.fill(); ['#ff3b30', '#ffc21f', '#22c55e'].forEach((c, i) => { g.fillStyle = c; g.beginPath(); g.arc(x, y - (37 - i * 12.5) * e, 4.900 * e, 0, 7); g.fill(); }); };
@@ -2386,14 +2410,14 @@ function paintLane(now, at, free) {
     else if (h.kind !== 'tunnel' && h.kind !== 'curve') { const c = poseAt(w, h.at), s = w.S.reduce((b, s) => Math.abs(s.at - h.at) < Math.abs(b.at - h.at) ? s : b), x = s.R + 1.5, pic = signPic[h.kind + h.limit] ||= sign(h.kind, h.limit); put([s.p[0] + Math.cos(s.h * RAD) * x, s.p[1] - Math.sin(s.h * RAD) * x], s2 => { const shot = 'csm'.includes(h.kind), e = Math.max(shot ? .7 : .45, Math.min(shot ? 1.7 : 1, F / s2[2] * (shot ? .13 : .08))), pw = pic.width / 2 * e, ph = pic.height / 2 * e; g.strokeStyle = '#6b7a93'; g.lineWidth = 2.5 * e; g.beginPath(); g.moveTo(s2[0], s2[1]); g.lineTo(s2[0], s2[1] - 14 * e); g.stroke(); g.drawImage(pic, s2[0] - pw / 2, s2[1] - 14 * e - ph, pw, ph); }, s.z); } }
   if (mine.length && sideFade > .3) { const o = mine.reduce((b, o) => Math.abs(o.at - jn.st.at - 27) < Math.abs(b.at - jn.st.at - 27) ? o : b); put(o.p, s => { const e = Math.max(.75, Math.min(1.25, F / s[2] * .075)), y = s[1] - 14 * e; g.globalAlpha = sideFade; g.fillStyle = '#fff'; g.beginPath(); g.arc(s[0], y, 16 * e, 0, 7); g.fill(); g.fillStyle = '#d8342b'; g.beginPath(); g.arc(s[0], y, 13.5 * e, 0, 7); g.fill(); g.fillStyle = '#fff'; g.fillRect(s[0] - 9 * e, y - 2.8 * e, 18 * e, 5.6 * e); g.font = `800 ${13 * e}px -apple-system,"PingFang TC",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 4; g.strokeStyle = '#d8342b'; g.strokeText('對向', s[0], y + 25 * e); g.fillText('對向', s[0], y + 25 * e); g.globalAlpha = 1; }); }
   const other = []; for (const p of z0 > 1 || highAt(r, at)?.c < 3 ? [] : w.sig) { if (used.some(u => hyp(u, p) < 42) || other.some(u => hyp(u, p) < 30) || w.mid.some(m => hyp(m, p) < 30)) continue; other.push(p); put(p, lamp(false)); }
-  for (const q of w.slopes || []) if (!(jn.st?.fast && !jn.passed && jn.gap < 330) && q.at > at - 3 && q.at < at + 240) { const s = w.S[q.i], x = s.R + 2.6; put([s.p[0] + Math.cos(s.h * RAD) * x, s.p[1] - Math.sin(s.h * RAD) * x], slopeTag(q.up), s.z); }
+  for (const q of w.slopes || []) if (!(jn.st?.fast && !jn.passed && jn.gap < LD) && q.at > at - 3 && q.at < at + 240) { const s = w.S[q.i], x = s.R + 2.6; put([s.p[0] + Math.cos(s.h * RAD) * x, s.p[1] - Math.sin(s.h * RAD) * x], slopeTag(q.up), s.z); }
   if (arms.length && !jn.passed) { const z = Math.max(...arms.map(o => o.z)), mine = Math.max(...[40, 70, 100].map(t => zRoute(w, jn.st.at + t))); if (z > mine + 2.5) jn.st.otherUp = true; }
-  if (jn.st && jn.st.fast && (jn.st.up || jn.st.down || jn.st.otherUp) && jn.gap < 330 && !jn.passed) { const c = poseAt(w, Math.min(r.total, jn.st.at + 52)); put(c.p, plate(jn.st.up ? '上高架' : jn.st.down ? '下高架' : '走平面', '#ffd400', '#111'), c.z); }
+  if (jn.st && jn.st.fast && (jn.st.up || jn.st.down || jn.st.otherUp) && jn.gap < LD && !jn.passed) { const c = poseAt(w, Math.min(r.total, jn.st.at + 52)); put(c.p, plate(jn.st.up ? '上高架' : jn.st.down ? '下高架' : '走平面', '#ffd400', '#111'), c.z); }
   function plate(t, c, f) { return s => { const e = Math.max(.9, Math.min(1.9, F / s[2] * .11)), x = s[0], y = Math.max(s[1] - 30 * e, (nav.topY || 0) + 16 * e + 6), w1 = (t.length * 18 + 30) * e; if (y > s[1] + 30 * e) return; g.fillStyle = '#111'; blob(g, x - w1 / 2 - 2 * e, y - 16 * e, w1 + 4 * e, 32 * e, 7 * e); g.fill(); g.fillStyle = c; blob(g, x - w1 / 2, y - 14 * e, w1, 28 * e, 6 * e); g.fill(); g.fillStyle = f; const u = t[0] === '上' ? -1 : 1; g.beginPath(); g.moveTo(x - w1 / 2 + 6 * e, y - 5 * u * e); g.lineTo(x - w1 / 2 + 20 * e, y - 5 * u * e); g.lineTo(x - w1 / 2 + 13 * e, y + 7 * u * e); g.fill(); g.font = `800 ${18 * e}px -apple-system,"PingFang TC",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, x + 9 * e, y + e); }; }
-  if (arms.length && jn.gap < 330 && !tagsR.armDone) { const o = arms.reduce((b, o) => Math.abs(o.t - (J > .5 ? 22 : 40)) < Math.abs(b.t - (J > .5 ? 22 : 40)) ? o : b); put(o.p, s => { const e = Math.max(.8, Math.min(1.5, F / s[2] * .085)), y = s[1] - 16 * e; g.fillStyle = '#fff'; g.beginPath(); g.arc(s[0], y, 16 * e, 0, 7); g.fill(); g.fillStyle = '#d8342b'; g.beginPath(); g.arc(s[0], y, 13.5 * e, 0, 7); g.fill(); g.fillStyle = '#fff'; g.fillRect(s[0] - 9 * e, y - 2.8 * e, 18 * e, 5.6 * e); g.font = `800 ${14 * e}px -apple-system,"PingFang TC",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 4; g.strokeStyle = '#d8342b'; const no = jn.st.up ? '平面 不走' : jn.st.otherUp || jn.st.down ? '高架 不走' : '不走'; g.strokeText(no, s[0], y + 26 * e); g.fillText(no, s[0], y + 26 * e); }, o.z); }
+  if (arms.length && jn.gap < LD && !tagsR.armDone) { const o = arms.reduce((b, o) => Math.abs(o.t - (J > .5 ? 22 : 40)) < Math.abs(b.t - (J > .5 ? 22 : 40)) ? o : b); put(o.p, s => { const e = Math.max(.8, Math.min(1.5, F / s[2] * .085)), y = s[1] - 16 * e; g.fillStyle = '#fff'; g.beginPath(); g.arc(s[0], y, 16 * e, 0, 7); g.fill(); g.fillStyle = '#d8342b'; g.beginPath(); g.arc(s[0], y, 13.5 * e, 0, 7); g.fill(); g.fillStyle = '#fff'; g.fillRect(s[0] - 9 * e, y - 2.8 * e, 18 * e, 5.6 * e); g.font = `800 ${14 * e}px -apple-system,"PingFang TC",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 4; g.strokeStyle = '#d8342b'; const no = jn.st.up ? '平面 不走' : jn.st.otherUp || jn.st.down ? '高架 不走' : '不走'; g.strokeText(no, s[0], y + 26 * e); g.fillText(no, s[0], y + 26 * e); }, o.z); }
   function slopeTag(rise) { return s => { const e = Math.max(.7, Math.min(1.25, F / s[2] * .085)), W1 = 74 * e, H1 = 30 * e, x = s[0], y = Math.max(s[1] - 46 * e, (nav.topY || 0) + H1 / 2 + 6); if (y > s[1] - H1 * .7) return; g.strokeStyle = '#8b918e'; g.lineWidth = 3.5 * e; g.beginPath(); g.moveTo(x, y); g.lineTo(x, s[1]); g.stroke(); g.fillStyle = '#111'; blob(g, x - W1 / 2, y - H1 / 2, W1, H1, 5 * e); g.fill(); g.fillStyle = '#ffd400'; blob(g, x - W1 / 2 + 2 * e, y - H1 / 2 + 2 * e, W1 - 4 * e, H1 - 4 * e, 4 * e); g.fill(); g.fillStyle = '#111'; const d = rise ? 1 : -1; g.beginPath(); g.moveTo(x - 30 * e, y + 7 * e); g.lineTo(x - 10 * e, y + 7 * e); g.lineTo(x - 20 * e + d * 10 * e, y - 8 * e); g.closePath(); g.fill(); g.font = `800 ${15 * e}px -apple-system,"PingFang TC",sans-serif`; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(rise ? '上坡' : '下坡', x - 4 * e, y + e); g.textAlign = 'center'; }; }
   // 藍色轉向牌
-  for (const s of r.steps.filter((s, i) => i > 0 && s.at > at + 18 && s.at < at + 330 && turning(s.maneuver) && !(s === jn.st && arms.length && jn.gap < 330)).slice(0, 2)) { const c = poseAt(w, s.at); put(c.p, sp => { const e = Math.max(.62, Math.min(1, F / sp[2] * .1)), sd = sideOf(s.maneuver) || 1, x = sp[0] - sd * 44 * e, y = sp[1] - 62 * e, a = arrow2D(s.maneuver); g.strokeStyle = '#8b918e'; g.lineWidth = 4 * e; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y + 20 * e); g.lineTo(sp[0], sp[1]); g.stroke(); g.save(); g.translate(x, y); g.rotate(Math.PI / 4); for (const [h, c] of [[23, '#ffffff'], [21.5, '#111111'], [19, '#ffd400']]) { g.fillStyle = c; blob(g, -h * e, -h * e, h * 2 * e, h * 2 * e, 5 * e); g.fill(); } g.restore(); g.save(); g.translate(x, y); g.scale(.55 * e * (a.flip ? -1 : 1), .55 * e); g.translate(-30, -30); g.strokeStyle = '#111'; g.lineWidth = 8.5; g.lineCap = 'round'; g.stroke(a.p); g.restore(); }, c.z); }
+  for (const s of r.steps.filter((s, i) => i > 0 && s.at > at + 18 && s.at < Math.max(at + 330, pull ? jn.st.at + 1 : 0) && turning(s.maneuver) && !(s === jn.st && arms.length) && !(pull && s !== jn.st)).slice(0, 2)) { const c = poseAt(w, s.at); put(c.p, sp => { const e = Math.max(.62, Math.min(1, F / sp[2] * .1)), sd = sideOf(s.maneuver) || 1, x = sp[0] - sd * 44 * e, y = sp[1] - 62 * e, a = arrow2D(s.maneuver); g.strokeStyle = '#8b918e'; g.lineWidth = 4 * e; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y + 20 * e); g.lineTo(sp[0], sp[1]); g.stroke(); g.save(); g.translate(x, y); g.rotate(Math.PI / 4); for (const [h, c] of [[23, '#ffffff'], [21.5, '#111111'], [19, '#ffd400']]) { g.fillStyle = c; blob(g, -h * e, -h * e, h * 2 * e, h * 2 * e, 5 * e); g.fill(); } g.restore(); g.save(); g.translate(x, y); g.scale(.55 * e * (a.flip ? -1 : 1), .55 * e); g.translate(-30, -30); g.strokeStyle = '#111'; g.lineWidth = 8.5; g.lineCap = 'round'; g.stroke(a.p); g.restore(); }, c.z); }
   if (r.total - at < 300) put(w.loc(r.line.at(-1)), s => { const e = Math.max(.6, Math.min(1.1, F / s[2] * .09)); g.fillStyle = '#e5281d'; g.beginPath(); g.arc(s[0], s[1] - 34 * e, 17 * e, Math.PI * .85, Math.PI * .15); g.lineTo(s[0], s[1]); g.fill(); g.fillStyle = '#fff'; g.font = `800 ${16 * e}px -apple-system,sans-serif`; g.fillText('終', s[0], s[1] - 33 * e); }, zRoute(w, r.total));
   up.sort((a, b) => b.s[2] - a.s[2]).forEach(u => u.fn(u.s));
   paintDecks(ink, true); tagsR.draw?.(); const zr = free ? 0 : zRoute(w, at), me2 = P(pose.p[0], pose.p[1], zr); if (me2[2] > NEAR + 2 && me2[1] < H + 60) paintRider(g, (x, y, z = 0) => P(x, y, z + zr), pose, F, hh, J);
@@ -2880,10 +2904,11 @@ function placeProgress(s, speed) {
   $('text').textContent = m.type === 'arrive' ? (step.stop ? '經過點' : '目的地') : turning(m) && name && !/round|rotary/.test(m.type) ? name : say(step);
   const lights = (r.hazards || []).filter(h => h.kind === 'sig' && h.at > s.at + 8 && h.at < step.at + 40), atLight = lights.some(h => Math.abs(h.at - step.at) < 40);
   const nth = atLight && d < 600 && turning(step.maneuver) ? lights.length : 0;
+  const fork = fwyFork(r, step) && turning(m), lead = fork ? leadOn(r, step, Math.max(speed, n.sim ? n.v || 0 : 0)) * 1.15 : 0, which = (() => { const ok = lanes?.length > 1 ? lanes.map((l, i) => l.valid ? i : -1).filter(i => i >= 0) : [], c = ok.length, N = lanes?.length; return !c || c === N ? '' : ok[0] === N - c ? c === 1 ? '走最右側車道' : '走右邊 ' + c + ' 線' : ok[c - 1] === c - 1 ? c === 1 ? '走最左側車道' : '走左邊 ' + c + ' 線' : '走中間車道'; })(), keep = fork && side && d < lead && d > 15 ? (side < 0 ? '靠左' : '靠右') : '';
   const multi = (world?.S || []).some(x => x.n > 1 && Math.abs(x.at - s.at) < 20), hint = turning(m) && side && !lanes?.length && d < 500 && d > 30 && multi ? (mode === 'moto' && /^(sharp )?left$/.test(m.modifier || '') ? '左轉請留意兩段式左轉標誌' : '請提前' + (side < 0 ? '靠左' : '靠右')) : '';
   const lift1 = step.fast && d < 1500 ? step.down ? '下高架' : step.up ? '上高架' : step.otherUp ? '走平面，不上高架' : '' : '';
-  const toward = lift1 ? (side < 0 ? '靠左' : '靠右') + lift1 : [fwyText(step) ? '往' + fwyText(step) : '', nth ? (nth > 1 ? '第 ' + nth + ' 個紅綠燈' : '下一個紅綠燈') : '', !step.fwy && step.destinations ? '去往 ' + step.destinations.split(/[,:]\s*/).slice(0, 2).join('、') : '', hint].filter(Boolean).join('　');
-  $('sign').classList.toggle('far', d > 400 && !ramp); show('toward', !!toward); $('toward').textContent = toward; $('toward').classList.toggle('tip', !!hint && !lift1); $('toward').classList.toggle('up', !!lift1);
+  const toward = keep && !lift1 ? '請' + keep + (which ? '，' + which : '') : lift1 && keep && which ? keep + lift1 + '，' + which : lift1 ? (side < 0 ? '靠左' : '靠右') + lift1 : [fwyText(step) ? '往' + fwyText(step) : '', nth ? (nth > 1 ? '第 ' + nth + ' 個紅綠燈' : '下一個紅綠燈') : '', !step.fwy && step.destinations ? '去往 ' + step.destinations.split(/[,:]\s*/).slice(0, 2).join('、') : '', hint].filter(Boolean).join('　');
+  $('sign').classList.toggle('far', d > 400 && !ramp && !(fork && d < lead)); show('toward', !!toward); $('toward').textContent = toward; $('toward').classList.toggle('tip', !!hint && !lift1); $('toward').classList.toggle('up', !!(lift1 || keep));
   $('arrow').innerHTML = arrowPath(step.maneuver);
   const soon = after && after.at - step.at < 350 && d < 1200; show('next', !!soon); if (soon) $('next').lastChild.innerHTML = arrowPath(after.maneuver);
   const here = cur.name || cur.ref || ''; n.here = here; const lim0 = limitAt(r, s.at); show('road', !!here); $('road').lastElementChild.textContent = here; $('road').firstElementChild.hidden = !lim0; $('road').firstElementChild.textContent = lim0 || '';
@@ -2902,7 +2927,7 @@ function placeProgress(s, speed) {
   lampCard(s, speed); eventTick(s, speed); tired(n, speed);
   const warn = driving() ? carAlerts(s, speed) : '';
   beamAt(s.at);
-  const marks = mode === 'car' && speed > 19 ? [2000, 800, 250] : ALERTS[mode];   // 快速道路提早提醒
+  const marks = mode === 'car' && speed > 19 ? [2000, 1000, 400] : ALERTS[mode];   // 快速道路提早提醒
   const hit = marks.map((a, i) => ({ a, i })).filter(x => d <= x.a).pop();
   if (hit && !n.said.has(k + ':' + hit.i) && !(n.mute > Date.now())) {
     for (let i = 0; i <= hit.i; i++) n.said.add(k + ':' + i);
@@ -3425,7 +3450,7 @@ function livePanel() {
     liveOn ? row('關閉即時路況', agreed('live') === '1' ? '這次先關掉，下次打開會再自動載入' : '', () => { setLive(false); back(); }) : '', row('路況金鑰', cred || ttKey ? '已儲存 ' + [cred && 'TDX', ttKey && 'TomTom'].filter(Boolean).join('、') : '', () => keyForm()), row('返回', '路況會繼續開著', back)); $('list').scrollTop = 0; livePaint();
 }
 /* ===== 版本：有新版時提示，導航中不出現，也不會自己重新整理 ===== */
-const VER = 47, BETA = /beta\.html$/.test(location.pathname); let newVer = 0, verAt = 0, verNo = 0;
+const VER = 48, BETA = /beta\.html$/.test(location.pathname); let newVer = 0, verAt = 0, verNo = 0;
 async function checkVer() {
   if (location.protocol === 'file:' || document.hidden) return;
   if (Date.now() - verAt > 3e5) { verAt = Date.now(); try { const d = await getJSON('version.json?t=' + Date.now(), {}, 8000), v = d[BETA ? 'beta' : 'live']; newVer = v > VER ? v : 0; } catch (e) { console.warn('version', e.message); } }
@@ -3627,13 +3652,13 @@ function animate(now) {
     const at = n.sim ? n.d : n.fix ? follow(n, now, dt) : ease(n.run.from, n.run.to, Math.min(1, (now - n.run.t) / n.run.ms)); n.shown = at; p = pointAt(r.line, r.cum, at);
     h = r.total - at > 3 ? bearing(pointAt(r.line, r.cum, Math.max(0, at - 5)), pointAt(r.line, r.cum, Math.min(r.total, at + 9))) : n.head || 0;
   } else return;
-  const lane = laneOn() && !n.hold && (n.painted && now - n.painted < 30 || paintLane(now, n.shown ?? n.at, n.free && { p, h })); if (lane && !(now - n.painted < 30)) n.painted = now; if ($('lane').hidden === lane) { show('lane', lane); if (!lane) autoLook(); }
+  const lane = laneOn() && !n.hold && (n.painted && now - n.painted < 30 || paintLane(now, n.shown ?? n.at, n.free && { p, h }) || !!n.drawn && now - n.drawn < 2500 && !$('lane').hidden); if (lane && world?.r === r) n.drawn = now; if (lane && !(now - n.painted < 30)) n.painted = now; if ($('lane').hidden === lane) { show('lane', lane); if (!lane) autoLook(); }
   n.head = h; const turn = ((h - (n.face ?? h) + 540) % 360) - 180; n.face = (n.face ?? h) + turn * soft(80); placeMe(p, n.face);
   diagLog(n); if (!n.hold) mapRes(lane); if (!n.follow || n.hold) { cam = null; return; }   // 手指按著時先停鏡頭，才拖得動地圖
   if (lane) { if (now - (n.synced || 0) < 900 || n.syncP && meters(n.syncP, p) < 90) return; n.synced = now; n.syncP = p; }   // 底圖只需偶爾跟上，供載入前方圖磚
   const st = r.steps.find((x, i) => i > 0 && x.at > (n.shown ?? 0)), gap = st ? st.at - (n.shown ?? 0) : 999, big = false, jn = junction(r, n.shown ?? 0, 10);
   const want = { b: n.north ? 0 : n.face, z: (mode === 'foot' ? 18 : gap < 600 || jn.passed ? 17.5 : 17) + jn.near * .4 + jn.close * 1 + Math.log2(zoomU) * (1 - jn.close), t: n.north ? 0 : 66, y: n.north ? 0 : Math.min(innerHeight * .5, innerHeight * (big ? .46 : .32)) };
-  if (lane) { cam = null; map.jumpTo({ center: p, bearing: n.face, pitch: 50, zoom: 16.2, padding: { top: innerHeight * .3, bottom: 0, left: 0, right: 0 } }); return; }
+  if (lane) { cam = null; map.jumpTo({ center: p, bearing: n.face, pitch: 50, zoom: farFork(r, n.shown ?? 0) ? 15.1 : 16.2, padding: { top: innerHeight * .3, bottom: 0, left: 0, right: 0 } }); return; }
   cam ||= { b: map.getBearing(), z: map.getZoom(), t: map.getPitch(), y: 0, w: 0 };
   { const g1 = jn.st && !jn.passed && !n.free && mode !== 'foot' ? Math.max(0, jn.gap) : 1e9, j = g1 < 170 && pointAt(r.line, r.cum, Math.min(r.total, jn.st.at + 12)); cam.w = ease(cam.w, j ? Math.min(1, (170 - g1) / 50) : 0, soft(260));
     if (j) { const u = map.project(p), k = map.project(j), dx = Math.abs(k.x - u.x), dy = Math.abs(k.y - u.y), side = innerWidth > innerHeight && innerHeight <= 560, fit = map.getZoom() + Math.log2(Math.min((side ? innerWidth * .3 : innerWidth * .52) / Math.max(1, dx), (side ? innerHeight * .5 : innerHeight * .4) / Math.max(1, dy))); want.z = ease(want.z, Math.min(18.9, fit), cam.w); cam.j = mix(p, j, .5); }
