@@ -1284,14 +1284,6 @@ async function* candidates(a, b, vs) {
   if (got.length < 2) { const r = await tryOne(() => askValhalla(all, 'auto', { use_tracks: 0, use_living_streets: 0, service_penalty: 60 }, vs.length ? {} : { alternates: 1 })); if (r) yield await keep(r); }
   if (got.some(r => r.fwy > 1500)) { const r = await tryOne(async () => (await askValhalla(all, 'auto', { use_highways: 0, use_tolls: 0, use_tracks: 0 }))[0]); if (r) { r.key = 'calm'; yield await keep([r]); } }
 }
-async function bestRoute(a, b, vs, key) {   // 導航中重新規劃：盡量維持原本選的走法
-  if (mode === 'car' && key) try {
-    if (key[0] === 'f' && !vs.length) { const s = await shapePts(key, a, b); if (s) { const r = (await askOsrm([a, ...s, b]))[0]; r.key = key; return markNarrow(r); } }
-    if (key === 'calm') { const r = (await askValhalla([a, ...vs, b], 'auto', { use_highways: 0, use_tolls: 0, use_tracks: 0 }))[0]; r.key = key; return markNarrow(r); }
-  } catch (e) { console.warn('keep', e); }
-  const rs = await fetchRoutes(a, b, mode === 'car', vs); if (mode !== 'car') return rs[0];
-  await Promise.all(rs.map(markNarrow)); const r = rs.reduce((x, y) => scoreOf(y) < scoreOf(x) ? y : x); return poor(r) > 200 ? await wider(a, b, vs, r).catch(() => null) || r : r;
-}
 async function plan() {
   const id = ++routeReq; touched = false; show('go', false); message('正在規劃路線…');
   let a = from?.p; if (!a) { try { a = (await startWatch()).p; } catch (e) { if (id === routeReq) { want = null; locHelp(e); goBar(); } return; } }
@@ -2619,7 +2611,7 @@ function trafficOn(r, features, dets = []) {   // 把路況貼到路線上，路
 async function drawLive() {
   if (!liveOn || !ready || !(cred || ttKey)) return;
   const my = ++liveRun, o = { alive: () => my === liveRun && liveOn }; let ok = 0, bad = '', fail = null; const features = [], dets = [], seen = new Map(); liveLog = new Map(); liveBusy = true; liveFail = ''; livePaint();
-  const tint = () => { for (const r of nav && !nav.choosing ? [nav.r] : routes) trafficOn(r, features, dets); if (routes[pick] && ready) { drawRoutes(); if (nav) beamMarks(); } };
+  const tint = () => { liveSeen = { features, dets, t: Date.now() }; for (const r of nav && !nav.choosing ? [nav.r] : routes) trafficOn(r, features, dets); if (routes[pick] && ready) { drawRoutes(); if (nav) beamMarks(); } };
   if (ttKey) { const t = await tomtomLive(); features.push(...t.features); bad = t.bad; if (!bad) ok++; liveStep('TomTom', bad ? '讀不到' : t.features.length + ' 段', features); }
   const high = (nav?.r || routes[pick])?.high; if (!o.alive()) return;
   if (cred) for (const a of areas(LIVE).filter(a => a !== 'Freeway' || !high || high.some(q => q.c < 3)).sort((a, b) => b.startsWith('City/') - a.startsWith('City/'))) {
@@ -2738,15 +2730,17 @@ function onFix(g) {
   let s = n.sim || !old ? nearestOn(r.line, r.cum, g.p, n.seg - 3, n.seg + 60) : matchOn(r, g, n);   // 先找目前路段附近，避免跳到平行路段
   if (g.at !== undefined) { let i = 0; while (i < r.line.length - 2 && r.cum[i + 1] < g.at) i++; s = { off: 0, at: g.at, i, p: g.p }; }
   else if (s.off > 40) { const all = nearestOn(r.line, r.cum, g.p, 0, r.line.length); if (all.off < s.off) s = all; }
-  const limit = Math.max(40, Math.min(100, (g.acc || 0) * 1.5));
+  const limit = !n.sim && s.at < 30 && r.line.length > 2 && (g.speed || 0) < 4 ? 150 : Math.max(40, Math.min(100, (g.acc || 0) * 1.5));   // 還在停車場、沒開上路時不算偏離
   $('speed').firstChild.textContent = Math.round((g.speed || 0) * 3.6);
-  const astray = !n.sim && g.speed > 4 && g.heading != null && s.off > Math.max(20, g.acc || 0) && turnGap(g.heading, headAt(r, s.at)) > 40;   // 已經往別條路開
+  const wry = !n.sim && g.speed > 4 && g.heading != null ? turnGap(g.heading, headAt(r, s.at)) : 0, astray = wry > 40 && s.off > Math.max(16, g.acc || 0);   // 已經往別條路開
+  if (!n.sim && (wry > 35 && s.off > 11 || s.off > limit && g.speed > 2.5)) askAhead(n, g);   // 一有疑似偏離就先去要路線，確定時馬上能換
   if (s.off > limit || astray) {
     n.free = { p: g.p, h: g.heading ?? n.head ?? map.getBearing(), v: g.speed || 0, t: performance.now() - (g.age || 0), from: n.free?.now || (n.head !== undefined && n.shown !== undefined ? pointAt(r.line, r.cum, n.shown) : g.p) }; n.fix = null;
-    if (++n.off >= 3) reroute(g.p);
+    n.off += astray ? s.off > limit || wry > 50 && (g.acc || 99) < 13 && s.off > 18 || missed(n, g) ? 2 : 1 : .7; if (n.off >= 2) reroute(g);   // 方向和位置都不對，一次就算；只有位置偏，要連續三次
     return;
   }
-  n.off = 0; n.free = null; if (!n.sim && old) s = blend(r, s, g, old, now);
+  n.off = 0; n.free = null; if (n.spec && Date.now() - n.spec.t > 5000) n.spec = null; if (n.swerve && (s.off < 12 && g.heading != null && turnGap(g.heading, headAt(r, s.at)) < 35 && r.steps.some((x, i) => i && turning(x.maneuver) && x.at < s.at - 30) || Date.now() - n.lastReroute > 3e5)) n.swerve = 0;
+  if (!n.sim && old) s = blend(r, s, g, old, now);
   if (!n.sim) { const v = g.speed || 0, age = g.age || 0, w = now - age, dt = old ? (w - old.w) / 1000 : 0, a = dt > .3 && dt < 3 ? Math.max(-3.5, Math.min(2, (v - old.v) / dt)) : 0; n.fix = { at: s.at, v, a: (old?.a || 0) * .3 + a * .7, t: performance.now() - age, w, p: g.p }; n.v = Math.max(3, v);
     const at = Math.min(r.total, s.at + leadOf(n.fix, performance.now())); if (at > s.at) { let i = s.i; while (i < r.line.length - 2 && r.cum[i + 1] < at) i++; s = { ...s, at, i, p: pointAt(r.line, r.cum, at) }; } }
   placeProgress(s, g.speed || 0);
@@ -2790,6 +2784,8 @@ function placeProgress(s, speed) {
   $('arrow').innerHTML = arrowPath(step.maneuver);
   const soon = after && after.at - step.at < 350 && d < 1200; show('next', !!soon); if (soon) $('next').lastChild.innerHTML = arrowPath(after.maneuver);
   const here = cur.name || cur.ref || ''; n.here = here; const lim0 = limitAt(r, s.at); show('road', !!here); $('road').lastElementChild.textContent = here; $('road').firstElementChild.hidden = !lim0; $('road').firstElementChild.textContent = lim0 || '';
+  if (!n.sim && d < 250 && Date.now() - (n.warm || 0) > 45000) { n.warm = Date.now(); warmUp(); }
+  if (!n.sim && mode === 'car' && turning(m) && speed > 3 && d > 45 && d < 60 + speed * 11 && n.missAt !== step) { n.missAt = step; aheadOf(n, r, step); }
   drawLanes(step, d); guideArrow(k);
   if (!(n.clock - n.boxed < 1)) { n.boxed = n.clock || 0; n.boxes = ['speed', 'alerts', 'beam', 'tools', 'road'].filter(i => !$(i).hidden).map(i => { const b = $(i).getBoundingClientRect(); return [b.left - 6, b.top - 4, b.right + 6, b.bottom + 4]; }); }
   // 剩餘時間
@@ -2805,10 +2801,10 @@ function placeProgress(s, speed) {
   beamAt(s.at);
   const marks = mode === 'car' && speed > 19 ? [2000, 800, 250] : ALERTS[mode];   // 快速道路提早提醒
   const hit = marks.map((a, i) => ({ a, i })).filter(x => d <= x.a).pop();
-  if (hit && !n.said.has(k + ':' + hit.i)) {
+  if (hit && !n.said.has(k + ':' + hit.i) && !(n.mute > Date.now())) {
     for (let i = 0; i <= hit.i; i++) n.said.add(k + ':' + i);
     const last = hit.i === marks.length - 1, brief = voiceMode < 2;
-    if (!(brief && hit.i === 0)) speak((last ? '' : '前方' + fmtDist(d) + '，') + (!last && nth && !brief ? (nth > 1 ? '第' + nth + '個紅綠燈，' : '下一個紅綠燈，') : '') + say(step) + (!last && !brief ? laneTalk(lanes) || (hint ? '，' + hint : '') : '') + (!last && soon ? '，隨後' + (TURN[after.maneuver.modifier] || '') : '') + (warn && '。' + warn));
+    if (!(brief && hit.i === 0) && !(n.swerve > 1 && (!last || /uturn/.test(m.modifier || ''))) && !(n.mute > Date.now())) speak((last ? '' : '前方' + fmtDist(d) + '，') + (!last && nth && !brief ? (nth > 1 ? '第' + nth + '個紅綠燈，' : '下一個紅綠燈，') : '') + say(step) + (!last && !brief ? laneTalk(lanes) || (hint ? '，' + hint : '') : '') + (!last && soon ? '，隨後' + (TURN[after.maneuver.modifier] || '') : '') + (warn && '。' + warn));
   } else if (warn) speak(warn, true);
 }
 function tired(n, speed) {   // 連續駕駛兩小時提醒休息；停超過 15 分鐘重新計算
@@ -3324,7 +3320,7 @@ function livePanel() {
     liveOn ? row('關閉即時路況', agreed('live') === '1' ? '這次先關掉，下次打開會再自動載入' : '', () => { setLive(false); back(); }) : '', row('路況金鑰', cred || ttKey ? '已儲存 ' + [cred && 'TDX', ttKey && 'TomTom'].filter(Boolean).join('、') : '', () => keyForm()), row('返回', '路況會繼續開著', back)); $('list').scrollTop = 0; livePaint();
 }
 /* ===== 版本：有新版時提示，導航中不出現，也不會自己重新整理 ===== */
-const VER = 44, BETA = /beta\.html$/.test(location.pathname); let newVer = 0, verAt = 0, verNo = 0;
+const VER = 45, BETA = /beta\.html$/.test(location.pathname); let newVer = 0, verAt = 0, verNo = 0;
 async function checkVer() {
   if (location.protocol === 'file:' || document.hidden) return;
   if (Date.now() - verAt > 3e5) { verAt = Date.now(); try { const d = await getJSON('version.json?t=' + Date.now(), {}, 8000), v = d[BETA ? 'beta' : 'live']; newVer = v > VER ? v : 0; } catch (e) { console.warn('version', e.message); } }
@@ -3545,13 +3541,65 @@ function resume() { if (!nav) return; clearTimeout(nav.back); if (nav.choosing) 
 function putRoute(n, r) {
   Object.assign(n, { r, key: keyOf(r), stops: [...r.stops], seg: 0, at: 0, off: 0, shown: 0, run: null, scene: null, zone: null, arrowK: -1, free: null, d: 0, sk: 1, look: undefined }); world = job = null; n.said.clear(); routes = [r]; pick = 0; buildHazards(r); drawRoutes(); beamMarks(); loadHazards(r); drawLive(); if (n.sim) onFix({ p: r.line[0], at: 0, acc: 5, speed: 0, dt: 0 }); else if (me) { n.fix = null; onFix({ ...me, age: Math.min(4000, me.age + Date.now() - me.t) }); } if (n.choosing) resume();
 }
-async function reroute(p, asked) {
-  const n = nav; if (!n || n.busy || !asked && Date.now() - n.lastReroute < 10000) return;
-  n.busy = true; n.lastReroute = Date.now(); speak(asked ? '重新規劃路線' : '已偏離路線，重新規劃'); toast('重新規劃路線…', 2500);
+const warmUp = () => { const l = document.createElement('link'); l.rel = 'preconnect'; l.crossOrigin = 'anonymous'; l.href = new URL(mode === 'moto' || calm ? API.valhalla : API.route.car).origin; document.head.append(l); setTimeout(() => l.remove(), 20000); };   // 快到路口先接好連線，走錯時少等一段
+const onward = g => { const v = g.speed || 0, t = (g.age || 0) / 1000 + .3, h = g.heading; return h == null || v < 2.5 ? { p: g.p } : { h: Math.round(h), p: [+(g.p[0] + Math.sin(h * RAD) * v * t / (111320 * Math.cos(g.p[1] * RAD))).toFixed(6), +(g.p[1] + Math.cos(h * RAD) * v * t / 110700).toFixed(6)] }; };   // 從車子現在的位置和方向出發
+function askAhead(n, g) {   // 同一次偏離只問一次
+  const a = onward(g), q = n.spec; if (n.busy || Date.now() - n.lastReroute < 3000 || q && Date.now() - q.t < 5000 && meters(q.p, a.p) < 90 && (q.h === undefined || a.h === undefined || turnGap(q.h, a.h) < 40)) return q;
+  if (q && Date.now() - q.t < 3000) return q; const job = freshRoutes(a, n.dest.p, n.vias, n.key); job.catch(() => {}); return n.spec = { ...a, t: Date.now(), job };
+}
+async function freshRoutes(a, b, vs, key) {   // 帶著車頭方向問，才不會叫人迴轉
+  const all = [a.p, ...vs, b];
+  if (mode === 'car' && key !== 'calm' && !calm) {
+    const ask = async (pts, h) => { const d = await getJSON(API.route.car + pts.map(p => (p.p || p).join()).join(';') + '?overview=full&geometries=geojson&steps=true&alternatives=' + (pts.length < 3 ? 2 : false) + (pts.some(p => p.p) ? '&waypoints=' + pts.map((p, i) => p.p ? -1 : i).filter(i => i >= 0).join(';') : '') + (h === undefined && !pts.some(p => p.p) ? '' : '&continue_straight=true&bearings=' + pts.map((p, i) => i ? p.p ? p.h + ',50' : '' : h === undefined ? '' : h + ',50').join(';')), {}, 9000); if (d.code !== 'Ok') throw new Error('no route'); return d.routes.map(prepare).filter(r => r.line.length > 1); };
+    const go = async pts => { try { return await ask(pts, a.h); } catch (e) { if (a.h === undefined || !/HTTP 400|no route/.test(e.message)) throw e; return ask(pts); } };
+    if (key?.[0] === 'f' && !vs.length) { const s = await shapePts(key, a.p, b).catch(() => null); if (s) { const rs = await go([a.p, ...s, b]); rs.forEach(r => { r.key = key; }); return rs; } }
+    const spare = () => askValhalla(all, 'auto', { use_tracks: 0, use_living_streets: 0, service_penalty: 60 }); let late; const first = go(all);   // 主要的路線服務 2.5 秒沒回應或失敗，就改問備用的
+    try { return await Promise.race([first, new Promise((ok, no) => { late = setTimeout(() => spare().then(ok, () => first.then(ok, no)), 2500); })]); } catch (e) { clearTimeout(late); return spare(); } finally { first.then(() => clearTimeout(late), () => {}); }
+  }
+  if (mode === 'car' || mode === 'moto') try {
+    const kind = mode === 'moto' ? 'motor_scooter' : 'auto', q = { locations: all.map((p, i) => ({ lon: p[0], lat: p[1], ...(i || a.h === undefined ? {} : { heading: a.h, heading_tolerance: 50 }) })), costing: kind, costing_options: { [kind]: mode === 'moto' ? { top_speed: 70, use_primary: 1 } : { use_highways: 0, use_tolls: 0, use_tracks: 0 } }, alternates: vs.length ? 0 : 1, format: 'osrm', shape_format: 'geojson' };
+    const rs = (await getJSON(API.valhalla + '?json=' + encodeURIComponent(JSON.stringify(q)), {}, 9000)).routes.map(prepare).filter(r => r.line.length > 1); if (mode === 'moto') await Promise.all(rs.map(markBan)); else rs.forEach(r => { r.key = key; }); if (rs.length) return rs;
+  } catch (e) { console.warn('fresh', e.message); }
+  return fetchRoutes(a.p, b, false, vs);
+}
+/* 分數是秒：時間為主；每個轉彎加 4 秒，窄路折算時間，所以時間相近時會選好走的。一直走自己的路時，不再急著把人叫回去 */
+function ease0(r, n) { let t = scoreOf(r); for (const [i, x] of r.steps.entries()) { if (!i || !turning(x.maneuver)) continue; t += 4; if (x.at < 700 && /uturn/.test(x.maneuver.modifier || '')) t += 90; else if (x.at < 500 && n.swerve > 1) t += 20 * Math.min(4, n.swerve); } return t; }
+let liveSeen = null;
+const shove = (p, h, d) => [+(p[0] + Math.sin(h * RAD) * d / (111320 * Math.cos(p[1] * RAD))).toFixed(6), +(p[1] + Math.cos(h * RAD) * d / 110700).toFixed(6)];
+async function aheadOf(n, r, st) {   // 快到路口時，先備好「沒有照指示走」的路線（最多兩個方向），真的走錯時不必等
+  n.miss = []; const in0 = bearing(pointAt(r.line, r.cum, Math.max(0, st.at - 30)), pointAt(r.line, r.cum, Math.max(1, st.at - 4))), x0 = st.intersections?.[0], ways = (x0?.bearings || []).filter((b, i) => x0.entry?.[i] && i !== x0.out && turnGap(b, in0) < 130).sort((a, b) => turnGap(a, in0) - turnGap(b, in0)).slice(0, 2);
+  for (const w of ways.length ? ways : [in0]) { const h = Math.round(w), p = shove(pointAt(r.line, r.cum, st.at), h, 45); if (nav !== n || n.r !== r || n.at > st.at - 15) return;
+    try { const rs = (await freshRoutes({ p, h }, n.dest.p, n.vias, n.key)).filter(x => { const o = onRoute(r, pointAt(x.line, x.cum, Math.min(x.total, 12)), 12); return !(o && o.at > st.at - 5 && turnGap(headAt(r, Math.max(o.at, st.at + 14)), headAt(x, 12)) < 60) && meters(x.line[0], p) < 45; }); if (nav === n && n.r === r && rs.length) { n.miss.push({ rs, a: { p, h }, t: Date.now() }); Promise.all(rs.map(markNarrow)); } } catch {} }
+}
+function missed(n, g) {   // 備好的路線和現在開的方向合不合
+  if (g.heading == null) return null; for (const q of n.miss || []) { if (Date.now() - q.t > 9e4) continue; const ok = q.rs.filter(x => { if (meters(x.line[0], g.p) < 65 && turnGap(q.a.h, g.heading) < 35) return true; const s = onRoute(x, g.p, 20); return s && s.at < 400 && turnGap(headAt(x, s.at), g.heading) < 35; }); if (ok.length) return { ...q, rs: ok, job: Promise.resolve(ok) }; } return null;
+}
+const backSoon = r => r.steps.find((x, i) => i && x.at < 900 && /uturn/.test(x.maneuver.modifier || ''));
+async function goOn(n, r, g) {   // 新路線一開始就要迴轉：再問一條順著現在方向走的
+  const st = backSoon(r), h = g.heading ?? headAt(r, 5), c = pointAt(r.line, r.cum, Math.max(0, st.at - 5)), k = headAt(r, Math.max(6, st.at - 20)), far = shove(c, k, 160); const kind = n.key?.[0] === 'f' ? '' : n.key; if (kind === 'calm' || calm || n.vias.length) return [];
+  const pts = [[onward(g).p, Math.round(h)], [far, Math.round(k)], [n.dest.p]], d = await getJSON(API.route.car + pts.map(p => p[0].join()).join(';') + '?overview=full&geometries=geojson&steps=true&alternatives=false&waypoints=0;2&continue_straight=true&bearings=' + pts.map(p => p[1] === undefined ? '' : p[1] + ',50').join(';'), {}, 6000); return d.code === 'Ok' ? d.routes.map(prepare).filter(x => x.line.length > 1) : [];
+}
+async function reroute(g, asked) {
+  const n = nav; if (!n || n.busy || !asked && (Date.now() - n.lastReroute < (n.rest || 3000) || n.askedAt && meters(n.askedAt, g.p) < 20)) return;
+  const q = !asked && (missed(n, g) || askAhead(n, g)), a = q || onward(g); n.busy = true; n.lastReroute = Date.now(); n.askedAt = g.p; if (asked) { n.swerve = 0; speak('重新規劃路線'); toast('重新規劃路線…', 2500); }
   try {
-    const r = await bestRoute(p, n.dest.p, n.vias, n.key); if (nav !== n || !r) return; const key = n.key; putRoute(n, r); n.key = key;
-  } catch { if (nav === n) toast('重新規劃失敗，稍後會再試'); }
+    const rs = await (q ? q.job : freshRoutes(a, n.dest.p, n.vias, n.key)); n.spec = null; if (nav !== n || !rs.length) return;
+    if (mode === 'car') await Promise.race([Promise.all(rs.map(markNarrow)), new Promise(r => setTimeout(r, 250))]);
+    if (nav !== n) return; if (!asked) n.swerve = (n.swerve || 0) + 1; const r = rs.reduce((x, y) => ease0(y, n) < ease0(x, n) ? y : x), key = n.key; const turnBack = !asked && mode === 'car' && backSoon(r); if (turnBack) n.mute = Date.now() + 3500; n.miss = null; putRoute(n, r); n.key = key; n.rest = 3000;
+    if (!asked && n.swerve === 1) { toast('已更新路線', 2000); speak('已更新路線', true); }   // 連續走自己的路時只換畫面，不再出聲
+    if (turnBack) { n.busy = false; const more = await goOn(n, r, g).catch(() => []); await Promise.race([Promise.all(more.map(markNarrow)), new Promise(ok => setTimeout(ok, 250))]); if (nav !== n || n.r !== r || n.free) return;
+      const b = more.filter(x => !backSoon(x) || backSoon(x).at > backSoon(r).at + 250).sort((x, y) => scoreOf(x) - scoreOf(y))[0]; n.mute = 0; if (b && scoreOf(b) < scoreOf(r) + (n.swerve > 1 ? 420 : 150)) { const key = n.key; putRoute(n, b); n.key = key; } return; }   // 第一次多花兩分半內、連續走自己的路時七分鐘內，就不叫人迴轉
+    if (mode === 'car') second(n, r, rs, a);
+  } catch (e) { console.warn('reroute', e.message); n.spec = null; n.rest = Math.min(20000, (n.rest || 1500) * 2); if (nav === n && (asked || n.rest > 6000)) toast('重新規劃失敗，稍後會再試', 2500); }
   finally { n.busy = false; }
+}
+async function second(n, r, rs, a) {   // 先讓新路線上畫面，再用路況和窄路資料比一次；差很多才換，而且只換一次
+  await new Promise(ok => setTimeout(ok, 1500)); await Promise.all(rs.map(markNarrow)); if (nav !== n || n.r !== r || n.busy || n.choosing) return;
+  const live = liveSeen && liveOn && Date.now() - liveSeen.t < 6e5 ? liveSeen : null; if (live) for (const x of rs) trafficOn(x, live.features, live.dets);
+  let list = rs.slice(), gain = 90; if (n.key?.[0] === 'f') { const q = await freshRoutes(a, n.dest.p, n.vias, '').catch(() => []); await Promise.all(q.map(markNarrow)); if (live) for (const x of q) trafficOn(x, live.features, live.dets); list.push(...q); gain = 300; }   // 自己選的國道，要差五分鐘以上才換
+  if (poor(r) > 200) { const w = await wider(a.p, n.dest.p, n.vias, r).catch(() => null); if (w) list.push(w); } if (nav !== n || n.r !== r || n.busy || n.free) return;
+  const best = list.reduce((x, y) => ease0(y, n) < ease0(x, n) ? y : x); if (best === r || ease0(r, n) - ease0(best, n) < Math.max(gain, r.duration * .06)) return;
+  const at = n.shown || 0, p = pointAt(r.line, r.cum, Math.min(r.total, at + 150)); if (!onRoute(best, p, 15) || !onRoute(best, pointAt(r.line, r.cum, at), 20)) return; const key = n.key; putRoute(n, best); n.key = key;   // 已經來不及轉就不換
 }
 function finish() {
   if (!nav) return; if (trk) trackEnd(false);
@@ -3566,7 +3614,7 @@ $('start').onclick = () => startTap(false);
 $('sim').onclick = () => startTap(true);
 $('end').onclick = () => { hush(); finish(); };
 $('voice').onclick = () => { voiceMode = (voiceMode + 2) % 3; voiceOn = voiceMode > 0; const t = ['靜音', '精簡', '詳細'][voiceMode]; $('voice').lastElementChild.textContent = t; $('voice').classList.toggle('off', !voiceMode); if (!voiceOn) hush(); toast(['已靜音', '精簡語音：只念轉彎、測速與超速', '詳細語音：含車道、紅綠燈與路況提醒'][voiceMode], 2200); };
-$('refresh').onclick = () => { const n = nav; if (!n) return; const p = n.sim ? pointAt(n.r.line, n.r.cum, n.d) : me?.p; p ? reroute(p, true) : toast('還沒收到定位'); };
+$('refresh').onclick = () => { const n = nav; if (!n) return; const p = n.sim ? pointAt(n.r.line, n.r.cum, n.d) : me?.p; p ? reroute(n.sim || !me ? { p } : { ...me, age: Math.min(4000, me.age + Date.now() - me.t) }, true) : toast('還沒收到定位'); };
 $('pause').onclick = () => { const n = nav; if (!n?.sim) return; n.paused = !n.paused; $('pause').textContent = n.paused ? '繼續' : '暫停'; };
 $('simrate').onclick = () => { const n = nav; if (!n?.sim) return; n.rate = { 1: 3, 3: 6, 6: 1 }[n.rate]; $('simrate').textContent = n.rate + ' 倍速'; };
 $('simpos').oninput = e => {   // 拖進度條可直接跳到任一路段
