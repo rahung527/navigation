@@ -1,0 +1,26 @@
+name: signals
+# 從警政署傷亡事故公開資料整理「哪些路口有號誌」，存到 signals 分支，再由 tools/signals.py 併入 road/
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/signals.yml', 'tools/signals_fetch.py']
+permissions:
+  contents: write
+concurrency: signals
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: mkdir -p sig && python3 -u tools/signals_fetch.py sig/signals.csv.gz 2>&1 | tee sig/log.txt; ls -la sig
+      - name: Save
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -q --orphan signals-new
+          git reset -q
+          git add -f sig
+          git commit -qm "signals $(TZ=Asia/Taipei date +%F)"
+          git push -q --force origin HEAD:signals
