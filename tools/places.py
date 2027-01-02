@@ -66,16 +66,18 @@ def city_toilets():   # 台北市有座標；新北市只有地址，用門牌�
         q = list(csv.DictReader(t.splitlines())); print(f, len(q), '欄位', list(q[0])[:20] if q else ''); return q
     num = lambda v: float(v) if re.fullmatch(r'\s*-?[\d.]+\s*', v or '') else 0
     pick = lambda r, *ks: next((r[k] for k in r for w in ks if k and w in k and r[k]), '')
-    res, seen, lost, part = [], set(), 0, []
+    res, seen, lost, part = [], {}, 0, []
     for f, city in (('wc_taipei.csv', '臺北市'), ('wc_ntpc.csv', '新北市')):
         n0 = len(res)
         for r in read(f):
             name, a, area = (pick(r, '公廁名稱', 'name').strip(), pick(r, '公廁地址', '地址', 'address').strip(), pick(r, '行政區', '鄉鎮', 'area', 'district').strip()); x, y = num(pick(r, '經度', 'longitude')), num(pick(r, '緯度', 'latitude'))
             p = (x, y) if inside(x, y) else door(a if a.startswith(city[1:]) or a.startswith(city) or a[:3].isdigit() else city + ('' if a.startswith(area) else area) + a)
             if not p: lost += 1; continue
-            k = (name, round(p[0] * 3000), round(p[1] * 3000))
-            if k in seen: continue
-            seen.add(k); res.append([name or '公廁', round(p[0], 5), round(p[1], 5), a[:40], ('a' if num(pick(r, '無障礙')) > 0 else '') + ('b' if num(pick(r, '親子')) > 0 else '')])
+            tags = ('a' if num(pick(r, '無障礙')) > 0 or '無障礙' in name else '') + ('b' if num(pick(r, '親子')) > 0 or '親子' in name else '')
+            name = re.sub(r'[-－_（(\s]*(?:(?:B?\d+|[一二三四五六七八九十]+)[F樓])?[-－_（(\s]*(男|女|無障礙|親子|性別友善|混合|身障|殘障)[廁室]?所?.*$', '', name).strip() or '公廁'   # 同一處的男廁、女廁合成一筆
+            k = (name, round(p[0] * 3000), round(p[1] * 3000)); e = seen.get(k)
+            if not e: e = seen[k] = [name, round(p[0], 5), round(p[1], 5), a[:40], '']; res.append(e)
+            e[4] = ''.join(c for c in 'ab' if c in e[4] + tags)
         if len(res) - n0 > 50: part.append(city)
     print('wc 各市資料', len(res), '找不到座標', lost, part)
     if part: save('wc.json', {'date': today, 'part': part, 'list': res})
