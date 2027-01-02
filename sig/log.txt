@@ -1,0 +1,115 @@
+111 B54126E8-2DE3-4C41-8A64-8FCDF66DF0D9 200 37380045 
+   111年度A1交通事故資料.csv 事故 1809
+   111年度A2交通事故資料_1.csv 事故 34433
+   111年度A2交通事故資料_10.csv 事故 32311
+   111年度A2交通事故資料_11.csv 事故 33995
+   111年度A2交通事故資料_12.csv 事故 37267
+   111年度A2交通事故資料_2.csv 事故 26303
+   111年度A2交通事故資料_3.csv 事故 32127
+   111年度A2交通事故資料_4.csv 事故 29534
+   111年度A2交通事故資料_5.csv 事故 27384
+   111年度A2交通事故資料_6.csv 事故 27526
+   111年度A2交通事故資料_7.csv 事故 31365
+   111年度A2交通事故資料_8.csv 事故 31126
+   111年度A2交通事故資料_9.csv 事故 30573
+  欄位不符 file.csv ['name', 'description']
+  欄位不符 manifest.csv ['序號', '年度', 'name', 'schema', 'description']
+  欄位不符 schema-file.csv ['name', 'title']
+113 0A260239-9958-4046-8834-E68E5EC38406 200 40598237 
+   113年度A1交通事故資料.csv 事故 1673
+   113年度A2交通事故資料_1.csv 事故 35716
+   113年度A2交通事故資料_10.csv 事故 31379
+   113年度A2交通事故資料_11.csv 事故 34067
+   113年度A2交通事故資料_12.csv 事故 37579
+   113年度A2交通事故資料_2.csv 事故 29290
+   113年度A2交通事故資料_3.csv 事故 32008
+   113年度A2交通事故資料_4.csv 事故 30457
+   113年度A2交通事故資料_5.csv 事故 32167
+   113年度A2交通事故資料_6.csv 事故 32463
+   113年度A2交通事故資料_7.csv 事故 32447
+   113年度A2交通事故資料_8.csv 事故 32292
+   113年度A2交通事故資料_9.csv 事故 32295
+  欄位不符 file.csv ['name', 'description']
+  欄位不符 manifest.csv ['序號', '年度', 'name', 'schema', 'description']
+  欄位不符 schema-file.csv ['name', 'title']
+114 EF9B9192-7E4D-4E48-BF8A-AA3D4B298788 200 43253520 
+   114年度A1交通事故資料.csv 事故 1600
+   114年度A2交通事故資料_1.csv 事故 36038
+   114年度A2交通事故資料_10.csv 事故 34311
+   114年度A2交通事故資料_11.csv 事故 34760
+   114年度A2交通事故資料_12.csv 事故 37894
+   114年度A2交通事故資料_2.csv 事故 29365
+   114年度A2交通事故資料_3.csv 事故 33706
+   114年度A2交通事故資料_4.csv 事故 32247
+   114年度A2交通事故資料_5.csv 事故 33151
+   114年度A2交通事故資料_6.csv 事故 32669
+   114年度A2交通事故資料_7.csv 事故 31805
+   114年度A2交通事故資料_8.csv 事故 32849
+   114年度A2交通事故資料_9.csv 事故 32657
+  欄位不符 file.csv ['name', 'description']
+  欄位不符 manifest.csv ['序號', '年度', 'name', 'schema', 'description']
+  欄位不符 schema-file.csv ['name', 'title']
+115 42949676-C88A-412A-B082-1805EF221603 200 3614211 
+  欄位不符 manifest.csv ['name', 'schema', 'description']
+  欄位不符 file.csv ['name', 'description']
+  欄位不符 schema-file.csv ['name', 'title']
+   NPA_TMA2_1.csv 事故 35709
+115 E0DC330A-CF5E-4BE1-A7F8-1EA6D412961D 200 3024360 
+  欄位不符 manifest.csv ['name', 'schema', 'description']
+  欄位不符 file.csv ['name', 'description']
+  欄位不符 schema-file.csv ['name', 'title']
+   NPA_TMA2_2.csv 事故 29547
+115 B245141E-02A7-4DF4-A044-A08DA3703FCB 200 3414047 
+  欄位不符 manifest.csv ['name', 'schema', 'description']
+  欄位不符 file.csv ['name', 'description']
+  欄位不符 schema-file.csv ['name', 'title']
+   NPA_TMA2_3.csv 事故 33682
+115 D96DE7E1-7579-4E9D-90AA-E357FACD6514 200 3133573 
+  欄位不符 manifest.csv ['name', 'schema', 'description']
+  欄位不符 file.csv ['name', 'description']
+  欄位不符 schema-file.csv ['name', 'title']
+   NPA_TMA2_4.csv 事故 30814
+115 780EDC40-4F2D-4F56-A236-8560AF4C4D6D 200 3197340 
+  欄位不符 manifest.csv ['name', 'schema', 'description']
+  欄位不符 file.csv ['name', 'description']
+  欄位不符 schema-file.csv ['name', 'title']
+   NPA_TMA2_5.csv 事故 31331
+115 01B1D0E1-5B4A-4F37-9307-257EB786D490 200 3065959 
+  欄位不符 manifest.csv ['name', 'schema', 'description']
+  欄位不符 file.csv ['name', 'description']
+  欄位不符 schema-file.csv ['name', 'title']
+   NPA_TMA2_6.csv 事故 30155
+115 CED6A65C-CA6D-4CB2-A500-A201560D8306 200 3281567 
+  欄位不符 manifest.csv ['name', 'schema', 'description']
+  欄位不符 file.csv ['name', 'description']
+  欄位不符 schema-file.csv ['name', 'title']
+   NPA_TMA2_7.csv 事故 32241
+115 CEA70F74-7665-4234-9CF5-830945DAA513 200 3277392 
+  欄位不符 manifest.csv ['name', 'schema', 'description']
+  欄位不符 file.csv ['name', 'description']
+  欄位不符 schema-file.csv ['name', 'title']
+   NPA_TMA2_8.csv 事故 32242
+115 260E0ADF-2617-460C-8E6E-87B58DFA649A 200 3653572 
+  欄位不符 manifest.csv ['name', 'schema', 'description']
+  欄位不符 file.csv ['name', 'description']
+  欄位不符 schema-file.csv ['name', 'title']
+   NPA_TMA2_9.csv 事故 36104
+115 51F0B427-6E94-414A-9FC8-9BEC1168A374 200 3546049 
+  欄位不符 manifest.csv ['name', 'schema', 'description']
+  欄位不符 file.csv ['name', 'description']
+  欄位不符 schema-file.csv ['name', 'title']
+   NPA_TMA2_10.csv 事故 34987
+115 DE5D92B9-72C3-4DF8-A3C5-70A77186CF2A 200 2689686 
+  欄位不符 manifest.csv ['name', 'schema', 'description']
+  欄位不符 file.csv ['name', 'description']
+  欄位不符 schema-file.csv ['name', 'title']
+   NPA_TMA2_11.csv 事故 27032
+115 D1B2D1E9-35BE-4ADF-9640-6D9E529D640F 200 1813332 
+  欄位不符 manifest.csv ['name', 'schema', 'description']
+  欄位不符 file.csv ['name', 'description']
+  欄位不符 schema-file.csv ['name', 'title']
+   NPA_TMA2_12.csv 事故 18521
+種類 [('無號誌', 911203), ('行車管制號誌', 401649), ('行車管制號誌(附設行人專用號誌)', 157175), ('閃光號誌', 74976)]
+動作 [('無號誌', 911203), ('正常', 630120), ('無動作', 2387), ('不正常', 1293)]
+型態 [('直路', 548592), ('四岔路', 515646), ('三岔路', 340295), ('多岔路', 64547), ('彎曲路及附近', 41807), ('其他', 12871), ('橋樑', 6916), ('坡路', 4800), ('圓環', 2989), ('高架道路', 2704), ('地下道', 1162), ('隧道', 939), ('巷弄', 849), ('涵洞', 602), ('廣場', 150), ('休息站或服務區', 69), ('有遮斷器', 60), ('輕軌共用道路', 3), ('無遮斷器', 2)]
+筆數 1394333
