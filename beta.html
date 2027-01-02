@@ -763,6 +763,8 @@ const TELL = {
   mic: ['要使用語音輸入嗎？', ['按下後，聲音會交給瀏覽器的語音辨識服務轉成文字。iPhone 由 Apple 處理，Chrome 由 Google 處理。', '本網頁只拿到文字，不錄音也不儲存聲音。', '只有按下麥克風時才會收音，講完就停止。'], '同意使用', '不使用'],
   look: ['要顯示附近的照片嗎？', ['會把你點的店家或目的地的位置，傳給 Panoramax 和維基共享資源這兩個公開照片網站，用來找附近的照片。不會傳你目前的位置和車速。', '如果目的地是你家，傳出去的就是你家的位置，有疑慮請不要開啟。', '照片由志工拍攝，可能是以前的樣子，不一定有拍到店家。', '會使用行動數據。行車中請由乘客查看。', '隨時可以在看外觀的畫面關閉。'], '同意顯示', '不使用'],
   live: ['要自動載入即時路況嗎？', ['之後每次打開網頁都會自動讀取路況，不用再按。規劃好的路線會自動標出壅塞的顏色，並把塞車時間算進去。', '會用你存在這支手機的金鑰，向交通部 TDX 或 TomTom 讀取地圖和路線附近的路況，所以對方會知道大概是哪個區域。不會傳你的車速和身分。', '會使用一些行動數據，並計入你金鑰的免費次數。', '可以隨時在「即時路況」裡關閉。'], '同意，自動載入', '不要自動'],
+  gyro: ['要用手機感應轉彎嗎？', ['手機的轉動感應器可以立刻知道車子轉了多少，轉彎時的位置會比只靠定位更準。', '只在導航時使用，只在這支手機裡計算，不會儲存，也不會上傳。不會用到相機和麥克風。', '手機要固定在架子上才準，拿在手上晃動時效果會變差。', 'iPhone 接著會再問一次「動作與方向」的權限。', '隨時可以在導航的「更多」關閉，不開也能照常導航。'], '同意並使用', '不使用'],
+  diag: ['要記錄轉彎時的定位嗎？', ['用來找出轉彎時畫面和實際位置差多少。', '只記路口前後 100 公尺：時間、座標、誤差、車速、方向、手機轉動，以及畫面上車子的位置。', '起點和終點 300 公尺內不記，避免留下住家位置。', '只存在這支手機，最多留 40 個路口，不會自動上傳。要不要把檔案傳給別人，由你自己決定。', '隨時可以關閉或刪除。'], '同意記錄', '不使用'],
   past: ['要自動記錄軌跡嗎？', ['導航時會記下走過的路、時間和抵達的地方。', '只存在這支手機的瀏覽器，不會上傳。', '拿得到這支手機的人可能看得到，可以隨時刪除或關閉。'], '同意記錄', '不使用']
 };
 function notice(k, yes, no) {
@@ -1090,7 +1092,7 @@ function openAbout() {
   const a = (t, u) => { const x = el('a', '', t); x.href = u; x.target = '_blank'; x.rel = 'noopener'; return x; }, item = (t, ...k) => { const d = el('div', 'src'); d.append(el('b', '', t), ...k); return d; }, s = t => el('small', '', t);
   const odbl = ['ODbL 授權', 'https://www.openstreetmap.org/copyright'], ogdl = ['政府資料開放授權條款', 'https://data.gov.tw/license'], by = ['CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'];
   $('list').replaceChildren(el('p', '', '使用前請注意'), s('這是個人製作的免費試用網頁，不是政府或任何地圖公司的官方服務，也沒有獲得它們背書。路線、速限、測速、紅綠燈、車道與路況可能有誤或過時。畫面上的中央線、邊線、分隔島、綠帶和護欄是依道路等級與車道數推估，橋的外型和國道跨越處的高度是示意，不能當成能否跨越或迴轉的依據。匝道的北上、南下是依開放街圖的道路走向推算，請以現場標誌為準。請以現場標誌、號誌和交通法規為準，行車中請勿操作手機。'),
-    el('p', '', '位置與隱私'), s('這個網頁不會把你的位置和車速存到伺服器。查詢別人回報的路況時，會送出附近約 2 公里的方格編號，不會儲存。紅綠燈倒數要你同意才會開啟，車速只在手機裡判斷，不會傳出去。語音輸入由瀏覽器的語音辨識服務處理，本網頁不錄音。「軌跡與去過的地方」預設關閉，開啟後也只存在這台手機。規劃路線和搜尋時，起點、終點、經過點與搜尋文字會傳給下列路線與搜尋服務。天氣資料是整份下載到手機再比對，不會送出你的位置。最近搜尋、喜愛項目與金鑰只存在這台裝置的瀏覽器。開啟「光線感應」時會使用後鏡頭，只在手機內計算亮度，影像不儲存也不上傳，也不收聲音。分享連結裡只有你選的地點；「用我的位置」當起點時不會附上你的位置。'), ...(shareUrl ? [s('共用回報：你同意後，才會把紅綠燈的路口、方向、燈色與時間，或測速、事故等通報的種類、地點與方向，連同一組隨機代碼傳到本站的 Cloudflare 資料庫。不含姓名、起訖點與軌跡。紅綠燈紀錄保留 30 天；臨時測速最多顯示 4 小時、事故最多 3 小時，過期一天後刪除；固定測速留到確認拆除，或 180 天沒有人再確認。回報內容未經查證。'), row(agreed('report') === '1' ? '✓ 通報功能已開啟，點一下關閉' : '通報功能已關閉，點一下開啟', '測速、臨時測速、事故等。關閉後仍會看到別人的通報，但不會問你，也不會送出', () => agreed('report') === '1' ? (agree('report', '0'), openAbout()) : notice('report', openAbout)), row(shareSay === 'yes' ? '✓ 已同意分享紅綠燈時間，點一下關閉' : '目前不分享紅綠燈時間，點一下開啟', '', () => { shareSay = shareSay === 'yes' ? 'no' : 'yes'; try { localStorage.setItem('nav-share', shareSay); } catch {} openAbout(); })] : [s('紅綠燈的按鈕紀錄只存在這台手機。')]), s('AI 規劃（選用）：同意並填入自己的 Google 金鑰後，你寫的那句話會直接傳給 Google Gemini，不經過本站，也不附上你的位置。免費金鑰的內容，Google 會用來改進產品，也可能有真人查看。'), s('網頁版本 ' + VER + (BETA ? '（測試版）' : '') + '。有新版本時會跳出提示，不會自己重新整理。'),
+    el('p', '', '位置與隱私'), s('這個網頁不會把你的位置和車速存到伺服器。查詢別人回報的路況時，會送出附近約 2 公里的方格編號，不會儲存。紅綠燈倒數要你同意才會開啟，車速只在手機裡判斷，不會傳出去。語音輸入由瀏覽器的語音辨識服務處理，本網頁不錄音。「軌跡與去過的地方」預設關閉，開啟後也只存在這台手機。「轉彎感應」要同意才會用手機的轉動感應器，只在手機裡計算、不儲存；「轉彎定位紀錄」預設關閉，只存在這台手機。規劃路線和搜尋時，起點、終點、經過點與搜尋文字會傳給下列路線與搜尋服務。天氣資料是整份下載到手機再比對，不會送出你的位置。最近搜尋、喜愛項目與金鑰只存在這台裝置的瀏覽器。開啟「光線感應」時會使用後鏡頭，只在手機內計算亮度，影像不儲存也不上傳，也不收聲音。分享連結裡只有你選的地點；「用我的位置」當起點時不會附上你的位置。'), ...(shareUrl ? [s('共用回報：你同意後，才會把紅綠燈的路口、方向、燈色與時間，或測速、事故等通報的種類、地點與方向，連同一組隨機代碼傳到本站的 Cloudflare 資料庫。不含姓名、起訖點與軌跡。紅綠燈紀錄保留 30 天；臨時測速最多顯示 4 小時、事故最多 3 小時，過期一天後刪除；固定測速留到確認拆除，或 180 天沒有人再確認。回報內容未經查證。'), row(agreed('report') === '1' ? '✓ 通報功能已開啟，點一下關閉' : '通報功能已關閉，點一下開啟', '測速、臨時測速、事故等。關閉後仍會看到別人的通報，但不會問你，也不會送出', () => agreed('report') === '1' ? (agree('report', '0'), openAbout()) : notice('report', openAbout)), row(shareSay === 'yes' ? '✓ 已同意分享紅綠燈時間，點一下關閉' : '目前不分享紅綠燈時間，點一下開啟', '', () => { shareSay = shareSay === 'yes' ? 'no' : 'yes'; try { localStorage.setItem('nav-share', shareSay); } catch {} openAbout(); })] : [s('紅綠燈的按鈕紀錄只存在這台手機。')]), s('AI 規劃（選用）：同意並填入自己的 Google 金鑰後，你寫的那句話會直接傳給 Google Gemini，不經過本站，也不附上你的位置。免費金鑰的內容，Google 會用來改進產品，也可能有真人查看。'), s('網頁版本 ' + VER + (BETA ? '（測試版）' : '') + '。有新版本時會跳出提示，不會自己重新整理。'),
     el('p', '', '資料來源與授權'),
     row('重新看一次使用前說明', '可以改變是否使用定位', () => notice('start', () => useMe())),
     item('停車場收費', s('臺北市停車場資訊、新北市路外公共停車場資訊、桃園市路外停車資訊，每天下載一次；其他縣市在有 TDX 金鑰時用 TDX 補充。收費與類型由公告文字整理，以現場為準。'), a(...ogdl)),
@@ -1119,7 +1121,7 @@ function home() {
   });
   const fav = Object.keys(FAV).map(k => row(favs[k] ? '到' + FAV[k] : '設定' + FAV[k], favs[k] ? favs[k].name : '設定後一按就能導航', () => { if (favs[k]) return choose('to', favs[k]); favSet = k; $('to').focus(); toast('請搜尋或點地圖選擇' + FAV[k] + '的位置'); }));
   if (favs.home || favs.work) fav.push(row('清除住家與公司', '', () => { favs = {}; try { localStorage.removeItem('nav-favs'); } catch {} home(); }));
-  $('list').dataset.v = ''; $('list').replaceChildren(...(me && !from ? [] : [hereRow()]), row('★ 喜愛路線與地點', trips.length + spots.length ? trips.length + ' 條路線，' + spots.length + ' 個地點' : '儲存後一按就能規劃', openFavs), row('AI 幫我規劃', aiKey ? '說一句話，就填好目的地、經過點和條件' : '選用，要填自己的 Google 金鑰', () => openAI()), row('語音音量', '調整導航語音的大小，可以試聽', () => { const g = el('div', 'go'), x = el('button', 'second', '關閉'); x.onclick = () => $('ask')?.remove(); g.append(x); ask(el('h2', '', '語音音量'), volBox(), g); }), row('匯入路線', 'Google、Apple 地圖的網址，或 GPX、KML 檔', openImport), row('軌跡與去過的地方', keepPast ? past.length + ' 條軌跡，' + been.length + ' 個地點' : '尚未開啟記錄，只會存在這台手機', openPast), ...(shareUrl ? [row('通報這裡的狀況', '臨時測速、測速照相、交通事故、故障車等', reportMenu)] : []), ...recents.map(r => row(r.name, r.sub, () => choose('to', r))), ...fav, Object.assign(demo, { id: 'demo' }), ...(noteOk ? [row('回報問題或建議', '店家、路線、收費有錯，或想要的功能', () => openNote())] : []), ...(noteOk && boxKey ? [row('看使用者的回報', '只有你看得到', () => openBox())] : []), row('配色：' + LOOKS[look], look === 'auto' ? '依日出日落、隧道與當地天氣切換' : look === 'light' ? '依實際明暗切換，只在導航時感應' : '點一下可以改', nextLook), row('資料來源、隱私與免責說明', '', openAbout));
+  $('list').dataset.v = ''; $('list').replaceChildren(...(me && !from ? [] : [hereRow()]), row('★ 喜愛路線與地點', trips.length + spots.length ? trips.length + ' 條路線，' + spots.length + ' 個地點' : '儲存後一按就能規劃', openFavs), row('AI 幫我規劃', aiKey ? '說一句話，就填好目的地、經過點和條件' : '選用，要填自己的 Google 金鑰', () => openAI()), row('語音音量', '調整導航語音的大小，可以試聽', () => { const g = el('div', 'go'), x = el('button', 'second', '關閉'); x.onclick = () => $('ask')?.remove(); g.append(x); ask(el('h2', '', '語音音量'), volBox(), g); }), row('匯入路線', 'Google、Apple 地圖的網址，或 GPX、KML 檔', openImport), row('軌跡與去過的地方', keepPast ? past.length + ' 條軌跡，' + been.length + ' 個地點' : '尚未開啟記錄，只會存在這台手機', openPast), ...(shareUrl ? [row('通報這裡的狀況', '臨時測速、測速照相、交通事故、故障車等', reportMenu)] : []), ...recents.map(r => row(r.name, r.sub, () => choose('to', r))), ...fav, Object.assign(demo, { id: 'demo' }), ...(noteOk ? [row('回報問題或建議', '店家、路線、收費有錯，或想要的功能', () => openNote())] : []), ...(noteOk && boxKey ? [row('看使用者的回報', '只有你看得到', () => openBox())] : []), row('配色：' + LOOKS[look], look === 'auto' ? '依日出日落、隧道與當地天氣切換' : look === 'light' ? '依實際明暗切換，只在導航時感應' : '點一下可以改', nextLook), row('轉彎定位紀錄', agreed('diag') === '1' ? '記錄中，已存 ' + diags.length + ' 個路口' : '測試用，預設關閉。轉彎位置不準時可以開啟', openDiag), row('資料來源、隱私與免責說明', '', openAbout));
 }
 $('addvia').onclick = () => addVia();
 $('swap').onclick = () => {
@@ -1189,7 +1191,7 @@ function prepare(r) {
 async function markBan(r) {   // 路線上登記禁行機車的長度
   r.ban = 0; try {
     const pts = []; for (let a = 0; a < r.total; a += 700) pts.push(pointAt(r.line, r.cum, a)); pts.push(r.line.at(-1));
-    for (const [k, d] of await packsFor('road', cellsAlong(pts, .001))) for (const w of d.l || []) if (w[1]) for (let i = 5; i < w.length; i += 2) {
+    for (const [k, d] of await packsFor('road', cellsAlong(pts, .001))) for (const w of d.l || []) if (w[1]) for (let i = 4; i < w.length; i += 2) {
       const a = unpack(k, w[i - 2], w[i - 1]), b = unpack(k, w[i], w[i + 1]), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], s = onRoute(r, m, 4), g = s && turnGap(bearing(a, b), headAt(r, s.at)); if (s && (g < 20 || g > 160)) r.ban += meters(a, b);
     }
   } catch (e) { console.warn(e); }
@@ -1374,7 +1376,7 @@ function goBar() {
   show('sim', !!(to && !which)); if ($('start').lastChild.textContent !== t) $('start').replaceChildren('開始導航', el('small', '', t));
 }
 const wants = () => want && Date.now() - want.t < 6e4;
-function startNow(sim) { want = null; if (!sim && from && routes[pick] && me && meters(me.p, routes[pick].line[0]) > 1000) toast('你不在起點附近，將從目前位置重新規劃'); begin(sim); }
+function startNow(sim) { want = null; if (!sim && from && routes[pick] && me && meters(me.p, routes[pick].line[0]) > 1000) toast('你不在起點附近，將從目前位置重新規劃'); if (!sim && hasGyro && agreed('gyro') === '') return notice('gyro', () => { gyroAsk(); begin(false); }, () => begin(false)); if (!sim) gyroAsk(); begin(sim); }
 function startTap(sim) {
   const which = unset(); if (!which && to && routes[pick]) return startNow(sim);
   document.activeElement?.blur?.(); if ($('panel').classList.contains('folded')) foldPanel(false);
@@ -1758,6 +1760,13 @@ function* liftRoads(w, tick) {
   }
   // 護欄：沿路每幾公尺判斷一次。伸進別條路面的那一段不畫；和同方向匝道只隔一點點的是匝道口，鋪成路面、不畫護欄；兩頭都被切掉的短碎片也一樣，才不會像障礙物橫在路上
   for (const d of T) { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const p of d.pl) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); } d.box = [x0, x1, y0, y1]; }
+  const on = (d, p, m) => { for (let i = 1; i < d.pl.length; i++) if (footOf(d.pl[i - 1], d.pl[i], p).off < m) return true; return false; }, joints = [];
+  for (const d of T) { if (tick(2)) yield; d.twin = new Set(); }
+  for (const d of T) if (d.one) for (const e of [0, 1]) {   // 真正匯入或分出的點
+    if (tick(4)) yield; const N = d.pl.length - 1, p = d.pl[e ? N : 0], b = d.pl[e ? N - 1 : 1], L = hyp(p, b), back = mix(p, b, Math.min(1, 15 / (L || 1))), h = e ? dirOf(b, p) : dirOf(p, b), set = T.filter(o => o !== d && o.one && o.box[0] < p[0] + 3 && o.box[1] > p[0] - 3 && o.box[2] < p[1] + 3 && o.box[3] > p[1] - 3 && on(o, p, 2.5) && Math.abs(o.pz[0] - d.pz[e ? N : 0]) < 40);
+    for (const o of set) if (o.ramp === d.ramp && on(o, back, 1)) { d.twin.add(o); o.twin.add(d); } const real = set.filter(o => !d.twin.has(o)); if (real.length) joints.push({ p, set: new Set([d, ...real]), h });
+  }
+  const open = (d, o, p) => joints.some(j => hyp(j.p, p) < 110 && j.set.has(o) && (j.set.has(d) || [...d.twin].some(t => j.set.has(t))) || hyp(j.p, p) < 110 && j.set.has(d) && [...o.twin].some(t => j.set.has(t)));
   for (const d of T) {
     d.n2 = d.pl.map((p, i) => { const h = dirOf(d.pl[Math.max(0, i - 1)], d.pl[Math.min(d.pl.length - 1, i + 1)]) * RAD; return [Math.cos(h), -Math.sin(h)]; }); d.rails = [];
     const near = T.filter(o => o !== d && o.box[0] < d.box[1] + 20 && o.box[1] > d.box[0] - 20 && o.box[2] < d.box[3] + 20 && o.box[3] > d.box[2] - 20), R = d.w / 2 + .3, cum = [0]; for (let i = 1; i < d.pl.length; i++) cum.push(cum[i - 1] + hyp(d.pl[i - 1], d.pl[i])); const end = cum.at(-1);
@@ -1765,18 +1774,24 @@ function* liftRoads(w, tick) {
       const Q = [];   // 每個取樣點：rail 要不要護欄，gap 到旁邊那條路的空隙
       for (let i = 1; i < d.pl.length; i++) {
         if (tick(6)) yield; const a = d.pl[i - 1], b = d.pl[i], L = cum[i] - cum[i - 1], seg = []; if (L < .01) continue; const hd = dirOf(a, b);
-        for (const o of near) for (let j = 1; j < o.pl.length; j++) { const u = o.pl[j - 1], v = o.pl[j], m = R + o.w / 2 + 9; if (Math.min(u[0], v[0]) < Math.max(a[0], b[0]) + m && Math.max(u[0], v[0]) > Math.min(a[0], b[0]) - m && Math.min(u[1], v[1]) < Math.max(a[1], b[1]) + m && Math.max(u[1], v[1]) > Math.min(a[1], b[1]) - m) seg.push([u, v, o.w / 2 - (o.cut[j - 1] + o.cut[j]) / 2, o.pz[j - 1], o.pz[j], d.one && o.one && (d.ramp || o.ramp) && turnGap(dirOf(u, v), hd) < 30, Math.abs(turnGap(dirOf(u, v), hd) - 90) > 80]); }
+        for (const o of near) for (let j = 1; j < o.pl.length; j++) { const u = o.pl[j - 1], v = o.pl[j], m = R + o.w / 2 + 9; if (Math.min(u[0], v[0]) < Math.max(a[0], b[0]) + m && Math.max(u[0], v[0]) > Math.min(a[0], b[0]) - m && Math.min(u[1], v[1]) < Math.max(a[1], b[1]) + m && Math.max(u[1], v[1]) > Math.min(a[1], b[1]) - m) seg.push([u, v, o.w / 2 - (o.cut[j - 1] + o.cut[j]) / 2, o.pz[j - 1], o.pz[j], d.one && o.one && (d.ramp || o.ramp) && turnGap(dirOf(u, v), hd) < 30 && o, Math.abs(turnGap(dirOf(u, v), hd) - 90) > 80]); }
         const n = seg.length ? Math.max(1, Math.ceil(L / 4)) : 1; for (let j = Q.length ? 1 : 0; j <= n; j++) {
           const t = j / n, c = d.cut[i - 1] + (d.cut[i] - d.cut[i - 1]) * t, z = d.pz[i - 1] + (d.pz[i] - d.pz[i - 1]) * t, q = { c, p: mix(a, b, t), n: mix(d.n2[i - 1], d.n2[i], t), z, s: cum[i - 1] + L * t, rail: z > .8 || d.rank > 4 && !d.ramp, gap: 99 }, e = [q.p[0] + q.n[0] * k * (R - c), q.p[1] + q.n[1] * k * (R - c)];
-          for (const [u, v, m, zu, zv, kin, par] of seg) { const g = footOf(u, v, e); if (Math.abs(zu + (zv - zu) * g.t - z) > 2.5) continue; const gap = g.off - m - (par && footOf(u, v, q.p).off < 1.5 ? -.5 : .4);   // 同一條路重疊的兩段，護欄照畫
+          for (const [u, v, m, zu, zv, kin, par] of seg) { const g = footOf(u, v, e); if (Math.abs(zu + (zv - zu) * g.t - z) > 2.5) continue; const f0 = footOf(u, v, q.p), twin = par && f0.off < 1.5, gap = g.off - m - (twin ? -.5 : .4);   // 同一條路重疊的兩段，護欄照畫
+            if (kin && !twin && gap < 2.6 && !(q.near ||= new Map()).has(kin)) q.near.set(kin, open(d, kin, q.p));
+            if (kin && !twin && gap < 2.6 && !q.near.get(kin)) { if (((f0.q[0] - q.p[0]) * q.n[0] + (f0.q[1] - q.p[1]) * q.n[1]) * k > 0) q.c = Math.max(q.c, R + .35 - f0.off * (d.w / (d.w + kin.w))); continue; }   // 只是並行，沒有接在一起
             if (gap < 0) { q.rail = false; q.gap = 0; break; } if (kin && gap < 8.5 && gap < q.gap && ((g.q[0] - e[0]) * q.n[0] + (g.q[1] - e[1]) * q.n[1]) * k > 0) q.gap = gap; }
           if (q.gap > 0 && q.gap < 2.6) { q.rail = false; q.fill = true; } Q.push(q);
         }
       }
       for (let i = 0; i < Q.length;) { if (!Q[i].rail) { i++; continue; } let j = i; while (j < Q.length - 1 && Q[j + 1].rail) j++; const L = Q[j].s - Q[i].s, cutL = i > 0, cutR = j < Q.length - 1;
-        if (cutL && cutR && L < 70 && (L < 16 || Q.slice(i, j + 1).every(q => q.gap < 8.5)) || L < .6) for (let m = i; m <= j; m++) { Q[m].rail = false; Q[m].fill = Q[m].gap < 8.5; } i = j + 1; }
+        if (cutL && cutR && L < 16 || L < .6) for (let m = i; m <= j; m++) { Q[m].rail = false; Q[m].fill = Q[m].gap < 8.5; } i = j + 1; }
       for (let i = 1; i < Q.length; i++) { const a = Q[i - 1], b = Q[i]; if (a.rail && b.rail) { const l = d.rails.at(-1); if (l && l.k === k && l.b === a && b.s - l.a.s < 40 && Math.abs(l.a.n[0] - b.n[0]) + Math.abs(l.a.n[1] - b.n[1]) < .004 && Math.abs(b.c - l.a.c) < .05 && Math.abs(b.z - 2 * a.z + l.a.z) < .05 + Math.abs(b.s - 2 * a.s + l.a.s) * .1) l.b = b; else d.rails.push({ k, a, b }); continue; }
-        if (!(a.fill || b.fill) || a.rail && b.rail) continue; const o = (q, x) => [q.p[0] + q.n[0] * k * (x - q.c), q.p[1] + q.n[1] * k * (x - q.c)], x0 = d.w / 2, ga = Math.min(a.gap, 8.5), gb = Math.min(b.gap, 8.5), pts = [o(a, x0), o(b, x0), o(b, R + (b.fill ? gb : 0) + .5), o(a, R + (a.fill ? ga : 0) + .5)]; pts.z = (a.z + b.z) / 2 + .01; pts.lay = d.lay; w.topFills.push(pts); }
+        if (!(a.fill || b.fill) || a.rail && b.rail) continue; const o = (q, x) => [q.p[0] + q.n[0] * k * (x - q.c), q.p[1] + q.n[1] * k * (x - q.c)], x0 = d.w / 2, ga = Math.min(a.gap, 8.5), gb = Math.min(b.gap, 8.5), pts = [o(a, x0), o(b, x0), o(b, R + (b.fill ? gb : 0) + .5), o(a, R + (a.fill ? ga : 0) + .5)]; pts.z = (a.z + b.z) / 2 + .01; pts.lay = d.lay; w.topFills.push(pts);
+        const big = !d.ramp, line = (x0, x1, A = a, B = b) => { const q = [o(A, x0), o(B, x0), o(B, x1), o(A, x1)]; q.z = pts.z + .02; w.topWhite.push(q); }; if (a.fill && b.fill && a.gap > 0 && b.gap > 0) {
+          line(d.w / 2 - .48, d.w / 2 - .28); if (big && ga + gb > 1.6) { const A = R + .1, m = Math.floor(b.s / 8) !== Math.floor(a.s / 8); if (m) { const q = [o(a, A), mix(o(a, A), o(b, A), .22), mix(o(b, R + gb), o(a, R + ga), .1), mix(o(b, R + gb), o(a, R + ga), .32)]; q.z = pts.z + .02; w.topWhite.push(q); } } }   // 槽化線
+      }
+      if (!d.ramp) for (let i = 1; i < Q.length; i++) { const a = Q[i - 1], b = Q[i]; if (a.gap || b.gap || !a.near && !b.near || Math.floor(b.s / 4) % 2) continue; const e = [d.w / 2 - .5, d.w / 2 - .2].map(x => [a, b].map(q => [q.p[0] + q.n[0] * k * (x - q.c), q.p[1] + q.n[1] * k * (x - q.c)])), q = [e[0][0], e[0][1], e[1][1], e[1][0]]; q.z = (a.z + b.z) / 2 + .03; w.topWhite.push(q); }   // 匯入口的穿越虛線
     }
   }
 }
@@ -2053,21 +2068,29 @@ function* worldParts(r, at, me = at) {
   const area = (layer, ok, out) => { let fs = []; try { fs = map.querySourceFeatures('openmaptiles', { sourceLayer: layer }); } catch {} for (const f of fs) if (ok(f.properties)) for (const g of f.geometry.type === 'Polygon' ? [f.geometry.coordinates] : f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : []) { const q = g[0].map(loc); if (q.some(inside) || q.length < 9) out.push(q); } };
   yield; area('water', () => true, w.water); yield; area('park', () => true, w.park); yield; area('landcover', q => /grass|wood/.test(q.class), w.park);
 
+  // 套用登記的車道數；中途車道數改變的路分成兩段，寬度才會對
+  w.packs = nearPacks(o); const known = [];
+  for (const [k, d] of w.packs) for (const q of d.l || []) { if (tick(300)) yield; if (q[0]) for (let i = 4; i < q.length; i += 2) { const a = loc(unpack(k, q[i - 2], q[i - 1])), b = loc(unpack(k, q[i], q[i + 1])); if (Math.min(a[0], b[0]) < VIEW && Math.max(a[0], b[0]) > -VIEW && Math.min(a[1], b[1]) < VIEW && Math.max(a[1], b[1]) > -VIEW) known.push({ a, b, n: q[0], h: dirOf(a, b) }); } } yield;
+  { const out = [], set = (d, n) => { if (n) { d.n = n; d.sure = true; d.w = n * LANE + (n === 1 ? 1.6 : .6); } return d; };
+    for (const d of w.roads) {
+      if (d.c === 'service' || !known.length) { out.push(d); continue; } if (tick(3)) yield;
+      let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const p of d.l) { x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
+      const ks = known.filter(s => Math.min(s.a[0], s.b[0]) < x1 + 3 && Math.max(s.a[0], s.b[0]) > x0 - 3 && Math.min(s.a[1], s.b[1]) < y1 + 3 && Math.max(s.a[1], s.b[1]) > y0 - 3); if (!ks.length) { out.push(d); continue; }
+      const Q = [{ p: d.l[0], s: 0 }]; let L = 0; for (let i = 1; i < d.l.length; i++) { const a = d.l[i - 1], b = d.l[i], len = hyp(a, b), m = Math.max(1, Math.ceil(len / 10)), h = dirOf(a, b); for (let j = 1; j <= m; j++) { const c = mix(a, b, (j - .5) / m); let best = null; for (const s of ks) { const g = turnGap(s.h, h); if (g > 15 && g < 165) continue; const f = footOf(s.a, s.b, c); if (f.off < 2.5 && (!best || f.off < best.off)) best = { off: f.off, n: s.n }; } Q.push({ p: j === m ? b : mix(a, b, j / m), v: j === m, n: best ? best.n : 0, s: L + len * j / m }); } L += len; }
+      const runs = []; for (let i = 1; i < Q.length; i++) { const r = runs.at(-1); if (r && r.n === Q[i].n) r.b = i; else runs.push({ n: Q[i].n, a: i - 1, b: i }); }
+      for (let i = 0; i < runs.length && runs.length > 1;) { const r = runs[i]; if (Q[r.b].s - Q[r.a].s > 32) { i++; continue; } const o = runs[i - 1] || runs[i + 1]; o.a = Math.min(o.a, r.a); o.b = Math.max(o.b, r.b); runs.splice(i, 1); i = Math.max(0, i - 1); }
+      const part = []; for (const r of runs) { const q = part.at(-1); if (q && q.n === r.n) q.b = r.b; else part.push({ ...r }); }
+      if (part.length < 2) { out.push(set(d, part[0].n)); continue; }
+      for (const r of part) out.push(set({ ...d, l: Q.slice(r.a, r.b + 1).filter((q, i, l) => !i || i === l.length - 1 || q.v).map(q => q.p) }, r.n));
+    }
+    w.roads = out; }
+
   yield* buildingParts(w, tick); yield; yield* roundRoads(w, tick); bridgeGaps(w); if (r.high) liftFork(w, r); yield* bankUp(w, r); yield;
   // 格子索引
   const grid = new Map(), G = 40, segs = [];
   for (const d of w.roads) { if (tick(40)) yield; d.cum = [0]; for (let i = 1; i < d.l.length; i++) { const a = d.l[i - 1], b = d.l[i], L = hyp(a, b); d.cum.push(d.cum[i - 1] + L); const s = { a, b, d, i, L, h: dirOf(a, b) }; segs.push(s); for (let x = Math.floor(Math.min(a[0], b[0]) / G); x <= Math.floor(Math.max(a[0], b[0]) / G); x++) for (let y = Math.floor(Math.min(a[1], b[1]) / G); y <= Math.floor(Math.max(a[1], b[1]) / G); y++) { const k = x + ',' + y; grid.has(k) ? grid.get(k).push(s) : grid.set(k, [s]); } } }
   const around = (p, m = 0) => { const out = new Set(), n = m ? 1 : 0, x = Math.floor(p[0] / G), y = Math.floor(p[1] / G); for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) for (const s of grid.get((x + i) + ',' + (y + j)) || []) out.add(s); return out; };
   w.around = around;
-
-  // 套用登記的車道數
-  w.packs = nearPacks(o); const known = [];
-  for (const [k, d] of w.packs) for (const q of d.l || []) { if (tick(300)) yield; if (q[0]) for (let i = 5; i < q.length; i += 2) { const a = loc(unpack(k, q[i - 2], q[i - 1])), b = loc(unpack(k, q[i], q[i + 1])); if (Math.min(a[0], b[0]) < VIEW && Math.max(a[0], b[0]) > -VIEW && Math.min(a[1], b[1]) < VIEW && Math.max(a[1], b[1]) > -VIEW) known.push({ a, b, n: q[0], h: dirOf(a, b) }); } } yield;
-  for (const d of w.roads) {
-    if (d.c === 'service') continue; if (tick(4)) yield; let i = 1; while (i < d.l.length - 1 && d.cum[i] < d.cum.at(-1) / 2) i++; const m = mix(d.l[i - 1], d.l[i], .5), h = dirOf(d.l[i - 1], d.l[i]); let best = null;
-    for (const s of known) { const g = turnGap(s.h, h); if (g > 15 && g < 165) continue; const f = footOf(s.a, s.b, m); if (f.off < 2.5 && (!best || f.off < best.off)) best = { off: f.off, n: s.n }; }
-    if (best) { d.n = d.one ? best.n : Math.max(1, best.n); d.sure = true; d.w = d.n * LANE + (d.n === 1 ? 1.6 : .6); }
-  }
 
   // 對向車道之間的分隔島
   for (const s of segs) if (s.d.one && !s.d.ramp && s.d.rank > 1 && s.L > 4) {
@@ -2762,6 +2785,7 @@ function begin(sim) {
 function onFix(g) {
   const n = nav, r = n.r, now = Date.now(); trackFix(g);
   n.clock += g.dt ?? (n.last ? Math.min(10, (now - n.last) / 1000) : 0); n.last = now;
+  if (!n.sim) gyroSet(g, performance.now() - (g.age || 0));
   const old = n.fix; if (!n.sim && g.speed == null && old?.p) { const t = (now - (g.age || 0) - old.w) / 1000; g.speed = t > .4 ? Math.min(45, meters(old.p, g.p) / t) : old.v; }
   let s = n.sim || !old ? nearestOn(r.line, r.cum, g.p, n.seg - 3, n.seg + 60) : matchOn(r, g, n);   // 先找目前路段附近，避免跳到平行路段
   if (g.at !== undefined) { let i = 0; while (i < r.line.length - 2 && r.cum[i + 1] < g.at) i++; s = { off: 0, at: g.at, i, p: g.p }; }
@@ -2779,14 +2803,57 @@ function onFix(g) {
   if (!n.sim && old) s = blend(r, s, g, old, now);
   if (!n.sim) { const v = g.speed || 0, age = g.age || 0, w = now - age, dt = old ? (w - old.w) / 1000 : 0, a = dt > .3 && dt < 3 ? Math.max(-3.5, Math.min(2, (v - old.v) / dt)) : 0; n.fix = { at: s.at, v, a: (old?.a || 0) * .3 + a * .7, t: performance.now() - age, w, p: g.p }; n.v = Math.max(3, v);
     const at = Math.min(r.total, s.at + leadOf(n.fix, performance.now())); if (at > s.at) { let i = s.i; while (i < r.line.length - 2 && r.cum[i + 1] < at) i++; s = { ...s, at, i, p: pointAt(r.line, r.cum, at) }; } }
-  placeProgress(s, g.speed || 0);
+  placeProgress(s, g.speed || 0); diagLog(n, g);
 }
 /* 定位一秒才來一次，而且到手時已經晚了。用車速往前推到「現在」的位置，畫面才不會落後 */
 function leadOf(f, now) { let t = Math.max(0, Math.min(2.5, (now - f.t) / 1000)); if (f.v < .7) return 0; if (f.a < 0) t = Math.min(t, -f.v / f.a); return Math.max(0, f.v * t + f.a * t * t / 2); }
+/* 手機轉動（陀螺儀）：定位的方向會慢一秒左右，轉彎時用手機自己的轉動來判斷車子轉了多少。只在使用者同意後開啟，只在手機裡計算 */
+const gyro = { on: false, buf: [], off: null, n: 0, bad: 0, tau: 0 };   // tau：這支手機的定位平均晚幾秒，從每次轉彎學來
+const hasGyro = typeof DeviceOrientationEvent !== 'undefined' && 'ontouchstart' in window;
+async function gyroAsk() {   // 要在按下按鈕的當下呼叫，iPhone 才會跳出權限
+  if (!hasGyro || agreed('gyro') !== '1') return gyroOff(); Object.assign(gyro, { buf: [], off: null, n: 0, bad: 0 }); gyro.was = null;
+  try { if (DeviceOrientationEvent.requestPermission && await DeviceOrientationEvent.requestPermission() !== 'granted') { toast('沒有「動作與方向」權限，轉彎改用一般定位', 5000); return; } } catch (e) { console.warn('gyro', e); return; }
+  await null; if (nav && !nav.sim && agreed('gyro') === '1') { gyro.on = true; removeEventListener('deviceorientation', onSpin); addEventListener('deviceorientation', onSpin); }
+}
+function gyroOff() { gyro.on = false; gyro.buf = []; gyro.off = null; gyro.n = 0; removeEventListener('deviceorientation', onSpin); }
+function onSpin(e) {   // 手機直放、平放都能用：看機身上緣和背面哪個比較水平，用它在水平面上轉了幾度
+  if (e.alpha == null) return; const a = e.alpha * RAD, b = e.beta * RAD, c = e.gamma * RAD, top = [-Math.sin(a) * Math.cos(b), Math.cos(a) * Math.cos(b)], back = [-(Math.cos(a) * Math.sin(c) + Math.sin(a) * Math.sin(b) * Math.cos(c)), -(Math.sin(a) * Math.sin(c) - Math.cos(a) * Math.sin(b) * Math.cos(c))], dir = q => Math.atan2(q[0], q[1]) / RAD, w = gyro.was, now = { t: dir(top), b: dir(back) }; gyro.was = now; if (!w) { spin(0, performance.now()); return; }
+  spin((gyro.buf.at(-1)?.[1] || 0) + (Math.hypot(...top) > Math.hypot(...back) ? wrap(now.t - w.t) : wrap(now.b - w.b)), performance.now());
+}
+/* 轉彎定位紀錄：使用者同意才記，只記路口前後 100 公尺，只存在手機 */
+let diag = null, diags = load('nav-diag');
+function diagLog(n, g) {
+  if (n.sim || agreed('diag') !== '1') return; const now = performance.now(), r = n.r, x = n.shown ?? n.at, st = r.steps.find((s, i) => i && turning(s.maneuver) && Math.abs(s.at - x) < 100), ok = st && x > 300 && x < r.total - 300;
+  if (!ok || diag && diag.st !== st) { if (diag?.q.length > 8) { diags = [{ t: diag.t, v: VER, turn: st0(diag.st), line: diag.line, q: diag.q }, ...diags].slice(0, 40); store('nav-diag', diags); } diag = null; if (!ok) return; }
+  if (!diag) { const L = []; for (let a = st.at - 110; a <= st.at + 110; a += 5) { const p = pointAt(r.line, r.cum, Math.max(0, Math.min(r.total, a))); L.push([+p[0].toFixed(6), +p[1].toFixed(6)]); } diag = { st, t: Date.now(), t0: now, last: 0, line: L, q: [] }; }
+  if (!g && now - diag.last < 250) return; if (!g) diag.last = now; const f1 = v => v == null ? null : +v.toFixed(1), t = Math.round(now - diag.t0), y = gyro.on ? yawAt(now) : null;
+  diag.q.push(g ? ['定位', t, Math.round(g.age || 0), +g.p[0].toFixed(6), +g.p[1].toFixed(6), Math.round(g.acc || 0), f1(g.speed), f1(g.heading), f1(y)] : ['畫面', t, f1(x - st.at), f1(n.face), f1(y), f1(gyroHead(now))]); if (diag.q.length > 900) diag.q.shift();
+}
+const st0 = s => [s.maneuver.type, s.maneuver.modifier || ''].join(' ');
+function openDiag() {
+  const on = agreed('diag') === '1', g = el('div', 'go'), x = el('button', 'second', '關閉視窗'); x.onclick = () => $('ask')?.remove(); g.append(x);
+  ask(el('h2', '', '轉彎定位紀錄'), el('p', '', on ? '記錄已開啟，已存 ' + diags.length + ' 個路口。' : '記錄沒有開啟' + (diags.length ? '，還留著 ' + diags.length + ' 個路口。' : '。')),
+    row(on ? '關閉記錄' : '開啟記錄', on ? '已存的紀錄會留著' : '會先說明記什麼', () => { if (on) { agree('diag', '0'); diag = null; openDiag(); } else notice('diag', openDiag, openDiag); }),
+    ...(diags.length ? [row('匯出檔案', '檔案裡有這些路口的座標，要不要傳給別人由你決定', () => { const file = new File([JSON.stringify({ ver: VER, tau: +gyro.tau.toFixed(2), ua: navigator.userAgent, list: diags })], '轉彎定位紀錄.json', { type: 'application/json' }); giveFile(file); }), row('全部刪除', '', () => { diags = []; store('nav-diag', diags); openDiag(); })] : []), g);
+}
+const wrap = a => ((a + 540) % 360 + 360) % 360 - 180;
+function spin(yaw, t) { const b = gyro.buf, q = b.find(q => q[0] > t - 300); if (q && t - q[0] > 120 && Math.abs(yaw - q[1]) > (t - q[0]) * .09 + 4) gyro.n = 0;   // 每秒轉超過 90 度不是車子在轉，是手機被拿起來，重新校正
+  b.push([t, yaw]); while (b.length > 2 && b[0][0] < t - 7000) b.shift(); }
+function yawAt(t) { const b = gyro.buf; if (!b.length || t < b[0][0] - 60 || t > b.at(-1)[0] + 400) return null; let i = b.length - 1; while (i > 0 && b[i - 1][0] > t) i--; const q = b[i], p = b[i - 1]; return !p || q[0] <= t ? q[1] : p[1] + (q[1] - p[1]) * (t - p[0]) / ((q[0] - p[0]) || 1); }
+const gyroHead = t => { if (gyro.off == null || gyro.n < 3 || gyro.bad) return null; const y = yawAt(t); return y == null ? null : (y + gyro.off + 720) % 360; };
+function gyroSet(g, t) {   // 直走時用定位的方向校正
+  if (!gyro.on || g.heading == null || !(g.speed > 4)) return; const a = yawAt(t), b = gyro.buf; if (a == null) return; let lo = a, hi = a; for (const q of b) if (q[0] > t - 2600 && q[0] <= t) { lo = Math.min(lo, q[1]); hi = Math.max(hi, q[1]); } if (hi - lo > 6 || b[0][0] > t - 2000) return;
+  const o = g.heading - a; if (gyro.off == null) { gyro.off = o; gyro.n = 1; return; } const d = wrap(o - gyro.off); if (Math.abs(d) > 30) { if (++gyro.bad > 2) { gyro.off = o; gyro.n = 1; gyro.bad = 0; } return; } gyro.bad = 0; gyro.n++; gyro.off += d * (gyro.n < 6 ? .4 : .15);
+}
+function turnFit(r, at, head) {   // 在推算位置前後找方向最合的一點；附近沒有轉彎就不動
+  const hd = x => bearing(pointAt(r.line, r.cum, Math.max(0, x - 8)), pointAt(r.line, r.cum, Math.min(r.total, x + 8))); if (turnGap(hd(at - 30), hd(at)) < 25 && turnGap(hd(at), hd(at + 30)) < 25) return at;
+  let best = 1e9, to = at; for (let x = Math.max(0, at - 30); x <= Math.min(r.total, at + 30); x += 1.5) { const c = ((x - at) / 7) ** 2 + (Math.min(60, turnGap(hd(x), head)) / 10) ** 2; if (c < best) { best = c; to = x; } } return to;
+}
 function blend(r, s, g, f, now) {   // 定位有幾公尺誤差、車速很準：兩者折衷；附近有轉彎時，再用車頭方向判斷轉過去了沒
-  const dt = (now - (g.age || 0) - f.w) / 1000, v = g.speed || 0; if (!(dt > 0 && dt < 4)) return s; const pred = f.at + (f.v + v) / 2 * dt, d = s.at - pred, k = v < .7 ? .3 : Math.abs(d) < 12 ? .45 : Math.abs(d) < 25 ? .7 : 1; let at = pred + d * k;
+  const dt = (now - (g.age || 0) - f.w) / 1000, v = g.speed || 0; if (!(dt > 0 && dt < 4)) return s; const pred = f.at + (f.v + v) / 2 * dt, d = s.at - pred, k = v < .7 ? .3 : Math.abs(d) < 12 ? .45 : Math.abs(d) < 25 ? .7 : 1; let at = pred + (d + v * gyro.tau) * k;
   const hd = x => bearing(pointAt(r.line, r.cum, Math.max(0, x - 4)), pointAt(r.line, r.cum, Math.min(r.total, x + 4)));
-  if (v > 2.5 && g.heading != null && turnGap(hd(at - 22), hd(at + 22)) > 30) { let best = 1e9, to = at; for (let x = at - 20; x <= at + 20; x += 2) { const c = ((x - at) / 5) ** 2 + (turnGap(hd(x - v * .4), g.heading) / 25) ** 2; if (c < best) { best = c; to = x; } } at = to; }
+  const gh = gyroHead(performance.now() - (g.age || 0)); if (gh != null) { if (v > .7) { const to = turnFit(r, at, gh); if (v > 2.5 && to !== at) gyro.tau = Math.max(0, Math.min(1.5, gyro.tau + Math.max(-.8, Math.min(.8, (to - s.at) / v - gyro.tau)) * .12)); at = to; } }
+  else if (v > 2.5 && g.heading != null && turnGap(hd(at - 22), hd(at + 22)) > 30) { let best = 1e9, to = at; for (let x = at - 20; x <= at + 20; x += 2) { const c = ((x - at) / 5) ** 2 + (turnGap(hd(x - v * .4), g.heading) / 25) ** 2; if (c < best) { best = c; to = x; } } at = to; }
   at = Math.max(0, Math.min(r.total, at)); let i = s.i; while (i > 0 && r.cum[i] > at) i--; while (i < r.line.length - 2 && r.cum[i + 1] < at) i++; return { ...s, at, i, p: pointAt(r.line, r.cum, at) };
 }
 function matchOn(r, g, n) {   // 除了離路線多近，也看開往哪個方向、和推算的位置合不合
@@ -3263,6 +3330,8 @@ try { const t = JSON.parse(localStorage.getItem('nav-trk')); if (t) { localStora
 const renameOf = (x, save) => { const n = prompt('自訂名稱', x.name); if (n?.trim()) { x.name = n.trim().slice(0, 40); save(); } };
 function drawTrack(l) { if (!ready) return; map.getSource('track') ? map.getSource('track').setData(l ? line(l) : EMPTY) : l && (map.addSource('track', { type: 'geojson', data: line(l) }), map.addLayer({ id: 'track', type: 'line', source: 'track', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': '#e0457b', 'line-width': 5, 'line-opacity': .85 } })); if (l) fit(l); }
 function gpxOf(t) { const x = s => s.replace(/[<>&"]/g, c => '&#' + c.charCodeAt(0) + ';'); return '<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="navigation" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>' + x(t.name) + '</name><trkseg>' + unb36(t.pts).map(p => `<trkpt lat="${p[1].toFixed(5)}" lon="${p[0].toFixed(5)}"/>`).join('') + '</trkseg></trk></gpx>'; }
+async function giveFile(f) { try { if (navigator.canShare?.({ files: [f] })) return await navigator.share({ files: [f] }); } catch (e) { if (e.name === 'AbortError') return; }
+  const a = el('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4); }
 async function saveGpx(t) {
   const f = new File([gpxOf(t)], t.name.replace(/[\\/:*?"<>|]/g, ' ') + '.gpx', { type: 'application/gpx+xml' }); try { if (navigator.canShare?.({ files: [f] })) return await navigator.share({ files: [f], title: t.name }); } catch (e) { if (e.name === 'AbortError') return; }
   const a = el('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4);
@@ -3356,7 +3425,7 @@ function livePanel() {
     liveOn ? row('關閉即時路況', agreed('live') === '1' ? '這次先關掉，下次打開會再自動載入' : '', () => { setLive(false); back(); }) : '', row('路況金鑰', cred || ttKey ? '已儲存 ' + [cred && 'TDX', ttKey && 'TomTom'].filter(Boolean).join('、') : '', () => keyForm()), row('返回', '路況會繼續開著', back)); $('list').scrollTop = 0; livePaint();
 }
 /* ===== 版本：有新版時提示，導航中不出現，也不會自己重新整理 ===== */
-const VER = 46, BETA = /beta\.html$/.test(location.pathname); let newVer = 0, verAt = 0, verNo = 0;
+const VER = 47, BETA = /beta\.html$/.test(location.pathname); let newVer = 0, verAt = 0, verNo = 0;
 async function checkVer() {
   if (location.protocol === 'file:' || document.hidden) return;
   if (Date.now() - verAt > 3e5) { verAt = Date.now(); try { const d = await getJSON('version.json?t=' + Date.now(), {}, 8000), v = d[BETA ? 'beta' : 'live']; newVer = v > VER ? v : 0; } catch (e) { console.warn('version', e.message); } }
@@ -3545,7 +3614,7 @@ function drive(n, now) {   // 模擬：每一格畫面依實際經過的時間�
 }
 const ease = (a, b, t) => a + (b - a) * t;
 function follow(n, now, dt) {   // 顯示位置跟著推算的現在位置走；差一點就慢慢修，不倒退
-  const f = n.fix, goal = Math.min(n.r.total, f.at + leadOf(f, now)), x = n.shown ?? goal, miss = goal - x; if (Math.abs(miss) > 80) return goal; if (f.v < .7 && Math.abs(miss) < 8) return x;
+  const f = n.fix; let goal = Math.min(n.r.total, f.at + leadOf(f, now)); const gh = f.v > .7 ? gyroHead(now) : null; if (gh == null) n.fit = null; else { if (!n.fit || n.fit.f !== f || now - n.fit.t > 90) n.fit = { f, t: now, d: turnFit(n.r, goal, gh) - goal }; goal = Math.max(0, Math.min(n.r.total, goal + n.fit.d)); } const x = n.shown ?? goal, miss = goal - x; if (Math.abs(miss) > 80) return goal; if (f.v < .7 && Math.abs(miss) < 8) return x;
   const v = Math.max(0, f.v + f.a * Math.min(2.5, (now - f.t) / 1000)); return Math.max(miss < -25 ? x + miss * (1 - Math.exp(-dt * 2)) : x, x + (v * dt) + (miss - v * dt) * (1 - Math.exp(-dt * 1000 / 320)));
 }
 function animate(now) {
@@ -3560,7 +3629,7 @@ function animate(now) {
   } else return;
   const lane = laneOn() && !n.hold && (n.painted && now - n.painted < 30 || paintLane(now, n.shown ?? n.at, n.free && { p, h })); if (lane && !(now - n.painted < 30)) n.painted = now; if ($('lane').hidden === lane) { show('lane', lane); if (!lane) autoLook(); }
   n.head = h; const turn = ((h - (n.face ?? h) + 540) % 360) - 180; n.face = (n.face ?? h) + turn * soft(80); placeMe(p, n.face);
-  if (!n.hold) mapRes(lane); if (!n.follow || n.hold) { cam = null; return; }   // 手指按著時先停鏡頭，才拖得動地圖
+  diagLog(n); if (!n.hold) mapRes(lane); if (!n.follow || n.hold) { cam = null; return; }   // 手指按著時先停鏡頭，才拖得動地圖
   if (lane) { if (now - (n.synced || 0) < 900 || n.syncP && meters(n.syncP, p) < 90) return; n.synced = now; n.syncP = p; }   // 底圖只需偶爾跟上，供載入前方圖磚
   const st = r.steps.find((x, i) => i > 0 && x.at > (n.shown ?? 0)), gap = st ? st.at - (n.shown ?? 0) : 999, big = false, jn = junction(r, n.shown ?? 0, 10);
   const want = { b: n.north ? 0 : n.face, z: (mode === 'foot' ? 18 : gap < 600 || jn.passed ? 17.5 : 17) + jn.near * .4 + jn.close * 1 + Math.log2(zoomU) * (1 - jn.close), t: n.north ? 0 : 66, y: n.north ? 0 : Math.min(innerHeight * .5, innerHeight * (big ? .46 : .32)) };
@@ -3638,7 +3707,7 @@ async function second(n, r, rs, a) {   // 先讓新路線上畫面，再用路�
   const at = n.shown || 0, p = pointAt(r.line, r.cum, Math.min(r.total, at + 150)); if (!onRoute(best, p, 15) || !onRoute(best, pointAt(r.line, r.cum, at), 20)) return; const key = n.key; putRoute(n, best); n.key = key;   // 已經來不及轉就不換
 }
 function finish() {
-  if (!nav) return; if (trk) trackEnd(false);
+  if (!nav) return; if (trk) trackEnd(false); gyroOff(); diag = null;
   clearTimeout(nav.back); const n = nav; nav = null; document.body.classList.remove('nav', 'choosing'); world = job = null; document.body.classList.remove('zoomed'); still?.pause(); demoClear(); if (n.sim) { routes = n.plan.routes; pick = n.plan.pick; } else { const left = n.vias.map(p => stopsNow().find(v => meters(v.p, p) < 1) || { p, name: '經過點' }); setVias(left); routes = [n.r]; pick = 0; } wake?.release?.().catch(() => {}); wake = null;
   lampDrop(); for (const id of [...HUD, 'destlook', 'lamp', 'still', 'train', 'road', 'recenter', 'alerts', 'edge', 'lane', 'sheet', 'simbar']) show(id, false);
   show('panel', true); show('locate', true); autoLook(); roadDetail(false); if (ready) map.getSource('turn').setData(EMPTY);
@@ -3662,7 +3731,7 @@ const sheetOn = on => { show('sheet', on); $('more').setAttribute('aria-expanded
 function openSheet() {
   const btn = (t, fn, on) => { const b = el('button', '', t); if (on !== undefined) b.setAttribute('aria-pressed', on); b.onclick = fn; return b; }, grid = (...k) => { const d = el('div', 'grid'); d.append(...k); return d; };
   $('sheet').replaceChildren(el('h3', '', '語音音量'), volBox(), el('h3', '', '沿途停靠'), grid(...Object.entries(STOPS).filter(([k]) => mode === 'moto' ? k !== 'p' : k !== 'm').map(([k, t]) => btn(t, () => sheetStops(k)))),
-    el('h3', '', '顯示與行程' + (awakeOk ? '　螢幕保持開啟中' : '')), grid(btn('配色：' + LOOKS[look], nextLook), btn('喜愛目的地', () => { toggleSpot(nav.dest); openSheet(); }, hasSpot(nav.dest)), btn('終點停車', () => sheetStops(mode === 'moto' ? 'm' : 'p', true)), btn('終點外觀', () => openLook(nav.dest, null)), btn('分享行程', shareTrip), btn('紅綠燈倒數：' + (agreed('lamp') === '1' ? '開' : '關'), () => { const off = () => { lampDrop(); openSheet(); }; if (agreed('lamp') === '1') { agree('lamp', '0'); off(); } else notice('lamp', openSheet, off); }, agreed('lamp') === '1'), ...(shareUrl ? [btn('通報', reportMenu)] : []), btn('Google', () => window.open(googleTrip(me && !nav.sim ? me.p : pointAt(nav.r.line, nav.r.cum, nav.at), nav.dest.p), '_blank', 'noopener')), ...(nav.vias.length ? [btn('取消經過', () => { nav.vias = []; sheetOn(false); $('refresh').onclick(); })] : [])));
+    el('h3', '', '顯示與行程' + (awakeOk ? '　螢幕保持開啟中' : '')), grid(btn('配色：' + LOOKS[look], nextLook), btn('喜愛目的地', () => { toggleSpot(nav.dest); openSheet(); }, hasSpot(nav.dest)), btn('終點停車', () => sheetStops(mode === 'moto' ? 'm' : 'p', true)), btn('終點外觀', () => openLook(nav.dest, null)), btn('分享行程', shareTrip), btn('紅綠燈倒數：' + (agreed('lamp') === '1' ? '開' : '關'), () => { const off = () => { lampDrop(); openSheet(); }; if (agreed('lamp') === '1') { agree('lamp', '0'); off(); } else notice('lamp', openSheet, off); }, agreed('lamp') === '1'), ...(hasGyro && !nav.sim ? [btn('轉彎感應：' + (agreed('gyro') === '1' ? '開' : '關'), () => { if (agreed('gyro') === '1') { agree('gyro', '0'); gyroOff(); openSheet(); } else notice('gyro', () => { gyroAsk(); openSheet(); }, openSheet); }, agreed('gyro') === '1')] : []), ...(shareUrl ? [btn('通報', reportMenu)] : []), btn('Google', () => window.open(googleTrip(me && !nav.sim ? me.p : pointAt(nav.r.line, nav.r.cum, nav.at), nav.dest.p), '_blank', 'noopener')), ...(nav.vias.length ? [btn('取消經過', () => { nav.vias = []; sheetOn(false); $('refresh').onclick(); })] : [])));
   sheetOn(true);
 }
 async function sheetStops(kind, end) {
