@@ -52,13 +52,41 @@ def charge():
         a = re.sub(r'^(\d{3,6})?(桃園市|臺北市|台北市)?', '', a); e = [n.strip(), round(x, 5), round(y, 5), a[:40], k, b, '' if re.fullmatch(r'(00:00\s*[-~]\s*24:00|24小時|-|)', h.strip()) else h.strip()[:30]]; res.append(e); grid[g].append(e)
     print('charge', len(L), '沒有座標', lost, '改用門牌', moved, collections.Counter(x[4] for x in res)); save('charge.json', {'date': today, 'list': res})
 
+def city_toilets():   # 台北市有座標；新北市只有地址，用門牌資料換成座標
+    old = None
+    try: old = json.load(open(os.path.join(out, 'wc.json'), encoding='utf8'))
+    except (OSError, ValueError): pass
+    if old and not old.get('part'): print('wc 環境部讀不到，沿用上一次的全國資料', old.get('date')); return
+    def read(f):
+        try: b = open(os.path.join(src, f), 'rb').read()
+        except OSError: return []
+        for enc in ('utf-8-sig', 'cp950'):
+            try: t = b.decode(enc); break
+            except UnicodeDecodeError: t = b.decode('cp950', 'replace')
+        q = list(csv.DictReader(t.splitlines())); print(f, len(q), '欄位', list(q[0])[:20] if q else ''); return q
+    num = lambda v: float(v) if re.fullmatch(r'\s*-?[\d.]+\s*', v or '') else 0
+    pick = lambda r, *ks: next((r[k] for k in r for w in ks if k and w in k and r[k]), '')
+    res, seen, lost, part = [], set(), 0, []
+    for f, city in (('wc_taipei.csv', '臺北市'), ('wc_ntpc.csv', '新北市')):
+        n0 = len(res)
+        for r in read(f):
+            name, a, area = (pick(r, '公廁名稱', 'name').strip(), pick(r, '公廁地址', '地址', 'address').strip(), pick(r, '行政區', '鄉鎮', 'area', 'district').strip()); x, y = num(pick(r, '經度', 'longitude')), num(pick(r, '緯度', 'latitude'))
+            p = (x, y) if inside(x, y) else door(a if a.startswith(city[1:]) or a.startswith(city) or a[:3].isdigit() else city + ('' if a.startswith(area) else area) + a)
+            if not p: lost += 1; continue
+            k = (name, round(p[0] * 3000), round(p[1] * 3000))
+            if k in seen: continue
+            seen.add(k); res.append([name or '公廁', round(p[0], 5), round(p[1], 5), a[:40], ('a' if num(pick(r, '無障礙')) > 0 else '') + ('b' if num(pick(r, '親子')) > 0 else '')])
+        if len(res) - n0 > 50: part.append(city)
+    print('wc 各市資料', len(res), '找不到座標', lost, part)
+    if part: save('wc.json', {'date': today, 'part': part, 'list': res})
+
 def toilets():
     rows = []
     for f in glob.glob(os.path.join(src, 'wc*.json')):
         try: d = json.load(open(f, encoding='utf-8-sig'))
         except ValueError: continue
         rows += d if isinstance(d, list) else d.get('records', [])
-    if len(rows) < 1000: print('wc 沒有資料，沿用上一次'); return
+    if len(rows) < 1000: return city_toilets()   # 環境部的公開代碼大家共用，當天次數用完就改用各市自己的資料
     by, res = collections.defaultdict(list), []
     for r in rows:
         try: x, y = float(r['longitude']), float(r['latitude'])
